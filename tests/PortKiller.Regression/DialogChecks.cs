@@ -1,3 +1,4 @@
+using PortKiller.Features.Ports;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
@@ -17,6 +18,7 @@ namespace PortKiller.Regression;
 
 internal static class DialogChecks
 {
+    private static PortKiller.Desktop.Application.Coordination.ConfirmationCoordinator? _confirmations;
     internal static async Task RoundedCardsAndInteraction()
     {
         var app = Application.Current!;
@@ -27,12 +29,14 @@ internal static class DialogChecks
         // 先显示空宿主，避免启动扫描、托盘或连接真实终止服务。
         var window = new MainWindow { Width = 1600, Height = 900, ShowActivated = false,
             WindowStartupLocation = WindowStartupLocation.Manual, Position = new PixelPoint(-20000, -20000) };
-        var vm = new MainViewModel { InterceptHasForceable = true };
+        using var runtime = DesktopTestRuntime.Create();
+        var vm = runtime.ViewModel; _confirmations = runtime.Confirmations;
+        vm.InterceptHasForceable = true;
         try
         {
             // 固定帧验证不采样 120ms 动画的中间色；过渡开关另外检查。
             window.Classes.Add("nomotion");
-            window.Show(); window.DataContext = vm;
+            window.Show(); window.DataContext = vm.Shell;
             foreach (var theme in new[] { ThemeVariant.Light, ThemeVariant.Dark })
             {
                 app.RequestedThemeVariant = theme;
@@ -95,12 +99,16 @@ internal static class DialogChecks
 
     private static async Task Layout(MainWindow window) => await Dispatcher.UIThread.InvokeAsync(window.UpdateLayout, DispatcherPriority.Background);
 
-    private static void Show(MainViewModel vm, string? name)
+    private static void Show(PortsViewModel vm, string? name)
     {
+        _confirmations!.Clear();
+        // No execution lease is granted: the visual fixture can cancel, but never terminate a real target.
+        if (name == "Family") _confirmations.Publish(new PortKiller.Desktop.Application.Ports.FamilyOperationRequest([], [], 0, []));
+        if (name == "Intercept") _confirmations.Publish(new PortKiller.Desktop.Application.Ports.InterceptOperationRequest([], "single"));
         vm.IsExitConfirmVisible = name == "Exit"; vm.IsFamilyConfirmVisible = name == "Family"; vm.IsInterceptVisible = name == "Intercept";
     }
 
-    private static void Populate(MainViewModel vm, bool longContent)
+    private static void Populate(PortsViewModel vm, bool longContent)
     {
         string details = longContent ? string.Join("\n", Enumerable.Repeat("目标说明：关联服务仍可能重新启动，请核对目标及影响后再继续。", 20))
             : "PID 4180 (Example.Service.exe) 属系统特权服务。强制终止可能影响依赖服务，请先确认目标与风险。";
@@ -145,7 +153,7 @@ internal static class DialogChecks
         }
     }
 
-    private static async Task CheckKeyboard(MainWindow window, MainViewModel vm, string name)
+    private static async Task CheckKeyboard(MainWindow window, PortsViewModel vm, string name)
     {
         var card = window.FindControl<ContentControl>(name + "Card")!;
         var cancel = window.FindControl<Button>(name + "CancelButton")!;
@@ -174,29 +182,30 @@ internal static class DialogChecks
         Program.Assert(!card.IsEffectivelyVisible, $"{name} Enter 未激活当前取消按钮。");
         Program.Assert(ReferenceEquals(window.FocusManager?.GetFocusedElement(), underlying), $"{name} 关闭后未恢复原焦点。");
         Show(vm, name); await Layout(window);
-        card.GetVisualDescendants().OfType<Button>().Single(b => b.Classes.Contains("dialogClose")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        var close = card.GetVisualDescendants().OfType<Button>().Single(b => b.Classes.Contains("dialogClose"));
+        ((Avalonia.Automation.Provider.IInvokeProvider)new Avalonia.Automation.Peers.ButtonAutomationPeer(close)).Invoke();
         await Layout(window);
         Program.Assert(!card.IsEffectivelyVisible, $"{name} 右上关闭未走取消路径。");
     }
 
-    private static async Task CheckRiskGuards(MainWindow window, MainViewModel vm)
+    private static async Task CheckRiskGuards(MainWindow window, PortsViewModel vm)
     {
         vm.InterceptHasForceable = true; vm.InterceptRiskChecked = false; Show(vm, "Intercept"); await Layout(window);
         var check = window.FindControl<CheckBox>("InterceptRiskCheckBox")!;
         var confirm = window.FindControl<Button>("InterceptConfirmButton")!;
         Program.Assert(!confirm.IsEnabled, "未确认风险时仍可终止。");
-        confirm.RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); await vm.ConfirmInterceptAsync();
+        confirm.RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); await vm.ConfirmInterceptAsync(vm.ConfirmationId);
         Program.Assert(vm.IsInterceptVisible, "未勾选风险绕过业务校验。");
         check.Focus(); Key(window, Avalonia.Input.Key.Space); await Layout(window);
         Program.Assert(vm.InterceptRiskChecked && confirm.IsEnabled, "Space 未切换风险复选框。");
         vm.InterceptHasForceable = false; await Layout(window);
         Program.Assert(!confirm.IsEffectivelyVisible && !check.IsEffectivelyVisible, "绝对保护目标仍显示强制入口。");
-        await vm.ConfirmInterceptAsync();
+        await vm.ConfirmInterceptAsync(vm.ConfirmationId);
         Program.Assert(vm.IsInterceptVisible, "绝对保护目标绕过业务校验。");
         Show(vm, null); await Layout(window);
     }
 
-    private static async Task CheckCloseHover(MainWindow window, MainViewModel vm)
+    private static async Task CheckCloseHover(MainWindow window, PortsViewModel vm)
     {
         window.Classes.Remove("nomotion");
         foreach (var theme in new[] { ThemeVariant.Dark, ThemeVariant.Light })

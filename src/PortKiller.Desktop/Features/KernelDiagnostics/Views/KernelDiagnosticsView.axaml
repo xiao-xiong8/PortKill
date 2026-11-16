@@ -1,11 +1,11 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:vm="using:PortKiller.ViewModels"
+             xmlns:vm="using:PortKiller.Features.KernelDiagnostics"
              xmlns:m="using:PortKiller.Models"
              xmlns:svc="using:PortKiller.Services"
              xmlns:views="using:PortKiller.Views"
              x:Class="PortKiller.Features.KernelDiagnostics.KernelDiagnosticsView"
-             x:DataType="vm:MainViewModel">
+             x:DataType="vm:KernelDiagnosticsViewModel">
 <ScrollViewer >
                         <StackPanel Margin="26" Spacing="18">
                             <StackPanel Spacing="5">
@@ -162,9 +162,9 @@
 
                                 <StackPanel Orientation="Horizontal" Spacing="8">
                                     <Button Classes="primary" Height="34" Padding="14,0"
-                                            Content="打开 services.msc" Click="OnOpenServices" />
+                                            Content="打开 services.msc" Command="{Binding OpenServicesManagerCommand}" />
                                     <Button Classes="tool" Height="34" Padding="14,0"
-                                            Content="复制诊断报告" Click="OnCopyReport" />
+                                            Content="复制诊断报告" Command="{Binding CopyReportCommand}" />
                                 </StackPanel>
                             </StackPanel>
                         </StackPanel>

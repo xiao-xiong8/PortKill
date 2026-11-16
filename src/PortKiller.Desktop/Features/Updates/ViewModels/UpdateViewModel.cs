@@ -1,3 +1,5 @@
+using PortKiller.Desktop.Application.Updates;
+using PortKiller.Desktop.Application.Capabilities;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -5,7 +7,6 @@ using System.Globalization;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using PortKiller.Updates;
@@ -15,7 +16,11 @@ namespace PortKiller.Features.Updates;
 /// <summary>更新窗口的呈现和交互；不持有窗口，不修改安装目录。</summary>
 public partial class UpdateViewModel : ObservableObject, IDisposable
 {
-    private UpdateService? _service;
+    private readonly PortKiller.Desktop.Application.Coordination.ConfirmationCoordinator _confirmation = new();
+    public Guid? RestartConfirmationId => _confirmation.Id;
+    private readonly PortKiller.Desktop.Application.Coordination.DesktopTaskScope _tasks;
+    private IDesktopUpdateSource? _service;
+    private readonly IDesktopUi _ui;
     private readonly CancellationToken _lifetime;
     private readonly Func<bool>? _beginInstall;
     private readonly Func<Task<string?>>? _install;
@@ -137,7 +142,9 @@ public partial class UpdateViewModel : ObservableObject, IDisposable
     /// 供主窗口版本徽章和托盘入口使用的统一操作入口。
     /// 入口只复用当前服务和当前窗口状态，不创建第二个下载或安装流程。
     /// </summary>
-    public async Task OpenOrRunUpdateAsync()
+    public Task OpenOrRunUpdateAsync()
+     => _tasks.Run(() => OpenOrRunUpdateAsyncCore());
+    private async Task OpenOrRunUpdateAsyncCore()
     {
         if (_disposed || IsBusy || IsConfirming || IsLatest) return;
         if (IsReady)
@@ -154,7 +161,7 @@ public partial class UpdateViewModel : ObservableObject, IDisposable
 
         if (IsAvailable || IsPaused)
         {
-            await _service.DownloadAvailableAsync(_lifetime);
+            await _service.DownloadAsync(_lifetime);
             return;
         }
 
@@ -163,16 +170,19 @@ public partial class UpdateViewModel : ObservableObject, IDisposable
         await CheckAsync();
     }
 
-    public UpdateViewModel(CancellationToken lifetime = default, Func<bool>? beginInstall = null,
+    internal UpdateViewModel(CancellationToken lifetime = default, Func<bool>? beginInstall = null,
         Func<Task<string?>>? install = null, Action? cancelInstall = null, Func<bool, bool>? saveAutomaticCheck = null,
-        string? currentVersion = null)
+        string? currentVersion = null, IDesktopUi? ui = null)
     {
+        _tasks = new(error => { if (!_disposed) Notice = error.Message; });
+        _ui = ui ?? new PortKiller.Presentation.DesktopUi();
         _lifetime = lifetime; _beginInstall = beginInstall; _install = install;
         _cancelInstall = cancelInstall; _saveAutomaticCheck = saveAutomaticCheck;
         _currentVersion = currentVersion ?? UpdateService.CurrentVersion;
     }
 
-    public void Attach(UpdateService service)
+    public void Attach(UpdateService service) => Attach(new UpdateServiceSource(service));
+    internal void Attach(IDesktopUpdateSource service)
     {
         if (_service != null) _service.Changed -= OnChanged;
         _service = service; _service.Changed += OnChanged;
@@ -183,12 +193,12 @@ public partial class UpdateViewModel : ObservableObject, IDisposable
     {
         Interlocked.Exchange(ref _pendingSnapshot, snapshot);
         if (Interlocked.Exchange(ref _updatePosted, 1) != 0) return;
-        Dispatcher.UIThread.Post(() =>
+        _ui.Post(() =>
         {
             Interlocked.Exchange(ref _updatePosted, 0);
             var latest = Interlocked.Exchange(ref _pendingSnapshot, null);
             if (!_disposed && latest != null) Apply(latest);
-        }, DispatcherPriority.Background);
+        }, UiPriority.Background);
     }
 
     internal void Apply(UpdateSnapshot snapshot)
@@ -240,25 +250,29 @@ public partial class UpdateViewModel : ObservableObject, IDisposable
     partial void OnNoticeChanged(string value) => OnPropertyChanged(nameof(HasNotice));
 
     [RelayCommand]
-    private async Task PrimaryAsync()
+    private Task PrimaryAsync()
+     => _tasks.Run(() => PrimaryAsyncCore());
+    private async Task PrimaryAsyncCore()
     {
         if (!CanPrimary || _disposed) return;
         if (IsLatest) { RequestHide?.Invoke(); return; }
         if (IsReady) { RequestRestartConfirmation(); return; }
         if (_service == null) { Notice = "更新服务尚未就绪，请稍后重试。"; return; }
-        if (IsAvailable || IsPaused) await _service.DownloadAvailableAsync(_lifetime);
+        if (IsAvailable || IsPaused) await _service.DownloadAsync(_lifetime);
         else await CheckAsync();
     }
 
     [RelayCommand]
-    public async Task CheckAsync()
+    public Task CheckAsync()
+     => _tasks.Run(() => CheckAsyncCore());
+    private async Task CheckAsyncCore()
     {
         if (_disposed || IsBusy || IsConfirming || _service == null) return;
         Notice = "";
         _manualChecking = true;
         NotifyChecking();
         long started = Stopwatch.GetTimestamp();
-        try { await _service.CheckAsync(_lifetime, download: false); }
+        try { await _service.CheckAsync(_lifetime); }
         finally
         {
             // A fast cached response should still show a complete, readable check animation.
@@ -281,14 +295,16 @@ public partial class UpdateViewModel : ObservableObject, IDisposable
 
     public void RequestRestartConfirmation()
     {
-        if (!IsReady || IsInstalling || IsConfirming) return;
+        if (_disposed || !IsReady || IsInstalling || IsConfirming) return;
         if (_beginInstall?.Invoke() != true)
         { Notice = "请先完成当前排查操作，再重启安装。"; return; }
+        _confirmation.Publish(new PortKiller.Desktop.Application.Coordination.UpdateRestartConfirmationRequest(_snapshot.Manifest?.Version ?? ""));
+        OnPropertyChanged(nameof(RestartConfirmationId));
         IsConfirming = true;
         OnPropertyChanged(nameof(CanPrimary));
     }
 
-    [RelayCommand] private void Pause() => _service?.PauseDownload();
+    [RelayCommand] private void Pause() => _service?.Pause();
     [RelayCommand] private void CopyDetails() => RequestCopy?.Invoke(DetailText);
     [RelayCommand] private void ViewReleaseNotes() { if (HasReleaseNotes) IsViewingReleaseNotes = true; }
     [RelayCommand] private void ReturnToStatus() => IsViewingReleaseNotes = false;
@@ -301,19 +317,23 @@ public partial class UpdateViewModel : ObservableObject, IDisposable
     {
         if (IsInstalling) return;
         IsViewingReleaseNotes = false;
-        CancelConfirmation();
+        CancelConfirmation(RestartConfirmationId);
         RequestHide?.Invoke();
     }
-    [RelayCommand] private void CancelConfirmation()
+    [RelayCommand] private void CancelConfirmation(Guid? requestId = null)
     {
-        if (IsInstalling) return;
+        if (IsInstalling || !_confirmation.Cancel(requestId)) return;
         IsConfirming = false; _cancelInstall?.Invoke();
+        OnPropertyChanged(nameof(RestartConfirmationId));
         OnPropertyChanged(nameof(CanPrimary));
     }
     [RelayCommand]
-    private async Task ConfirmRestartAsync()
+    private Task ConfirmRestartAsync(Guid? requestId = null)
+     => _tasks.Run(() => ConfirmRestartAsyncCore(requestId));
+    private async Task ConfirmRestartAsyncCore(Guid? requestId = null)
     {
-        if (!IsConfirming || IsInstalling || _install == null) return;
+        if (_disposed || !IsConfirming || IsInstalling || _install == null ||
+            _confirmation.Peek<PortKiller.Desktop.Application.Coordination.UpdateRestartConfirmationRequest>(requestId) == null) return;
         IsInstalling = true;
         OnPropertyChanged(string.Empty);
         try
@@ -321,13 +341,17 @@ public partial class UpdateViewModel : ObservableObject, IDisposable
             string? error = await _install();
             if (error != null) Notice = error;
         }
-        catch (Exception ex) { App.WriteLog("UpdateWindowInstall", ex); Notice = "安装未启动：" + ex.Message; }
+        catch (Exception ex) { Notice = "安装未启动：" + ex.Message; }
         finally { IsInstalling = false; OnPropertyChanged(string.Empty); }
     }
     public void SetNotice(string notice) => Notice = notice;
     public static string FormatBytes(long bytes) => (bytes / 1048576d).ToString("0.0", CultureInfo.InvariantCulture) + " MB";
+    internal Task DrainAsync() => _tasks.CloseAndDrainAsync();
     public void Dispose()
     {
+        if (_disposed) return;
+        CancelConfirmation(RestartConfirmationId);
+        _confirmation.Clear();
         _disposed = true;
         Interlocked.Exchange(ref _pendingSnapshot, null);
         if (_service != null) _service.Changed -= OnChanged;

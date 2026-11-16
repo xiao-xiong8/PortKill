@@ -1,3 +1,4 @@
+using PortKiller.Features.Ports;
 using System.Collections.Specialized;
 using PortKiller.Models;
 using PortKiller.Native;
@@ -10,7 +11,7 @@ internal static class RefreshChecks
 {
     internal static void BulkSelection_PublishesOneSummaryAndStaysAccurate()
     {
-        var vm = new MainViewModel();
+        var vm = DesktopTestRuntime.Create().ViewModel;
         try
         {
             Publish(vm, Enumerable.Range(10000, 2000).Select(p => Row(p)).ToList());
@@ -35,18 +36,18 @@ internal static class RefreshChecks
 
     internal static void EmptySnapshot_ClearsHudDuringInteraction()
     {
-        var vm = new MainViewModel();
+        var vm = DesktopTestRuntime.Create().ViewModel;
         try
         {
             Publish(vm, new() { Row(10000, MibTcpState.Listen) });
-            vm.IsHudVisible = true;
+            vm.Hud.IsHudVisible = true;
             vm.SetListInteractionHold(true);
             Publish(vm, new());
-            Program.Assert(vm.FilteredItems.Count == 1 && vm.TotalCount == 0 && vm.HudRows.Count == 0,
+            Program.Assert(vm.FilteredItems.Count == 1 && vm.TotalCount == 0 && vm.Hud.HudRows.Count == 0,
                 "空快照被旧列表回填为仍在监听的 HUD 记录。");
             Publish(vm, new() { Row(11000, MibTcpState.Listen) }, force: true);
             int changes = 0;
-            vm.InspPorts.CollectionChanged += (_, _) => changes++;
+            vm.Inspector.InspPorts.CollectionChanged += (_, _) => changes++;
             vm.SetListInteractionHold(false);
             Program.Assert(vm.FilteredItems.Single().LocalPort == 11000 && changes == 0,
                 "强制刷新后交互结束再次合入旧快照。");
@@ -75,13 +76,13 @@ internal static class RefreshChecks
         RawState = state, Pid = 123456, ProcessName = process, IsSystemProtected = protect
     };
 
-    internal static void Publish(MainViewModel vm, List<PortConnectionItem> rows, bool force = false) =>
+    internal static void Publish(PortsViewModel vm, List<PortConnectionItem> rows, bool force = false) =>
         vm.ApplyScanResult(new ScanResult { Items = rows, HasChanged = true, Fingerprint = 1,
             ListeningCount = rows.Count(x => x.IsListening) }, force);
 
     internal static void StateAndFlags_KeepRowsAndNotify()
     {
-        var vm = new MainViewModel();
+        var vm = DesktopTestRuntime.Create().ViewModel;
         try
         {
             Publish(vm, Enumerable.Range(10000, 500).Select(p => Row(p)).ToList());
@@ -118,7 +119,7 @@ internal static class RefreshChecks
 
     internal static void ChurnDuplicatesAndOrdering_AreAccurate()
     {
-        var vm = new MainViewModel();
+        var vm = DesktopTestRuntime.Create().ViewModel;
         try
         {
             Publish(vm, Enumerable.Range(10000, 500).Select(p => Row(p)).ToList());
@@ -159,20 +160,20 @@ internal static class RefreshChecks
 
     internal static void InteractionAndHud_ConvergeToLatestSnapshot()
     {
-        var vm = new MainViewModel();
+        var vm = DesktopTestRuntime.Create().ViewModel;
         try
         {
             Publish(vm, new() { Row(10000, MibTcpState.Listen) });
-            vm.IsHudVisible = true;
+            vm.Hud.IsHudVisible = true;
             int hudChanges = 0, chipChanges = 0;
-            vm.HudRows.CollectionChanged += (_, _) => hudChanges++;
-            vm.InspPorts.CollectionChanged += (_, _) => chipChanges++;
+            vm.Hud.HudRows.CollectionChanged += (_, _) => hudChanges++;
+            vm.Inspector.InspPorts.CollectionChanged += (_, _) => chipChanges++;
             var unrelated = Row(11000);
             unrelated.Pid++;
             Publish(vm, new() { Row(10000, MibTcpState.Listen), unrelated });
             Program.Assert(hudChanges == 0 && chipChanges == 0,
                 "无关连接改变仍重建 HUD 或详情端口。");
-            vm.IsHudVisible = false;
+            vm.Hud.IsHudVisible = false;
             vm.SetListInteractionHold(true);
             for (int port = 12000; port < 12020; port++)
                 Publish(vm, new() { Row(port, MibTcpState.Listen) });
@@ -181,8 +182,8 @@ internal static class RefreshChecks
             vm.SetListInteractionHold(false);
             Program.Assert(vm.FilteredItems.Count == 1 && vm.FilteredItems[0].LocalPort == 12019,
                 "交互结束未合入最新快照。");
-            vm.IsHudVisible = true;
-            Program.Assert(vm.HudRows.Count == 1 && vm.HudRows[0].Port == "12019", "HUD 恢复显示旧快照。");
+            vm.Hud.IsHudVisible = true;
+            Program.Assert(vm.Hud.HudRows.Count == 1 && vm.Hud.HudRows[0].Port == "12019", "HUD 恢复显示旧快照。");
         }
         finally { vm.PrepareShutdown(); }
     }

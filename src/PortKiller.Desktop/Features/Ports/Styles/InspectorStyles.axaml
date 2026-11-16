@@ -1,0 +1,64 @@
+<Styles xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+<Style Selector="TextBlock.kvLabel">
+            <Setter Property="FontSize" Value="{DynamicResource TypeMicro}" />
+            <Setter Property="Foreground" Value="{DynamicResource TextDim}" />
+        </Style>
+        <Style Selector="TextBlock.kvValue">
+            <Setter Property="FontSize" Value="{DynamicResource TypeMonoCaption}" />
+            <Setter Property="FontFamily" Value="{DynamicResource AppFontMono}" />
+            <Setter Property="Foreground" Value="{DynamicResource TextTertiary}" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+        </Style>
+        <Style Selector="TextBlock.copyable">
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="ToolTip.Tip" Value="点击复制路径" />
+        </Style>
+        <Style Selector="TextBlock.copyable:pointerover">
+            <Setter Property="Foreground" Value="{DynamicResource AccentFg}" />
+        </Style>
+
+        <!-- 详情面板：进程端口小胶囊 -->
+        <Style Selector="Border.portChip">
+            <Setter Property="Height" Value="26" />
+            <Setter Property="CornerRadius" Value="6" />
+            <Setter Property="Padding" Value="9,0" />
+            <Setter Property="Background" Value="{DynamicResource BgHover}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderStrong}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Transitions">
+                <Transitions>
+                    <BrushTransition Property="BorderBrush" Duration="0:0:0.12" />
+                </Transitions>
+            </Setter>
+        </Style>
+        <Style Selector="Border.portChip:pointerover">
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderHover}" />
+        </Style>
+        <Style Selector="Border.portChip > TextBlock">
+            <Setter Property="FontSize" Value="{DynamicResource TypeMonoCaption}" />
+            <Setter Property="FontFamily" Value="{DynamicResource AppFontMono}" />
+            <Setter Property="Foreground" Value="{DynamicResource TextTertiary}" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+
+        <!-- 进程树行 -->
+        <Style Selector="Border.treeRow">
+            <Setter Property="Height" Value="30" />
+            <Setter Property="CornerRadius" Value="5" />
+        </Style>
+        <Style Selector="Border.treeRow.root">
+            <Setter Property="Background" Value="{DynamicResource AccentSurface}" />
+        </Style>
+        <Style Selector="Border.treeRow > TextBlock">
+            <Setter Property="FontSize" Value="{DynamicResource TypeMonoCaption}" />
+            <Setter Property="FontFamily" Value="{DynamicResource AppFontMono}" />
+            <Setter Property="Foreground" Value="{DynamicResource TextTertiary}" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+        </Style>
+        <Style Selector="Border.treeRow.root > TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondary}" />
+            <Setter Property="FontWeight" Value="Medium" />
+        </Style>
+</Styles>

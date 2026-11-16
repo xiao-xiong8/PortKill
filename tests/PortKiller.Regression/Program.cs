@@ -1,3 +1,4 @@
+using PortKiller.Features.Ports;
 using System.Net;
 using System.Diagnostics;
 using System.Net.Sockets;
@@ -36,6 +37,24 @@ internal static class Program
         }
         try
         {
+            if (args.Contains("--mock-only") || args.Contains("--mock-ui-only"))
+            {
+                Run("Mock 请求租约竞争与过期确认", DesktopOperationGateChecks.RequestOwnership);
+                Run("Mock 确认身份、冻结目标与共享快照隔离", DesktopCoordinationChecks.ConfirmationAndSnapshotIsolation);
+                RunAsync("Mock 任务排空与失败观察", DesktopCoordinationChecks.TaskScopeDrainsAndObservesFailures).GetAwaiter().GetResult();
+                Run("Mock 配置加载、快照隔离与合并", SettingsCoordinatorChecks.LoadingAndPartialUpdates);
+                Run("Mock 保存失败、重试与并发串行化", SettingsCoordinatorChecks.StagingFailureAndSerialization);
+                Run("Mock 自启动失败回滚", SettingsCoordinatorChecks.AutoStartRollback);
+                Run("桌面分层源码依赖约束", ArchitectureChecks.DesktopLayerBoundaries);
+                int mockUi = Array.IndexOf(args, "--mock-ui-only");
+                if (mockUi >= 0)
+                {
+                    Assert(mockUi + 1 < args.Length, "Mock 界面验收需要指定截图输出目录。");
+                    UiChecks.Run(mockScreenshotOutput: args[mockUi + 1]);
+                }
+                Console.WriteLine($"通过 {_passed} 项 Mock/架构检查。{(mockUi >= 0 ? "Mock 离屏截图验证通过。" : "未运行界面验证。")}");
+                return 0;
+            }
             int dpiProbe = Array.IndexOf(args, "--update-dpi-probe");
             if (dpiProbe >= 0) { UpdateDpiProbe.Run(args[dpiProbe + 1], dpiProbe + 2 < args.Length ? args[dpiProbe + 2] : "badge"); return 0; }
             int probeIndex = Array.IndexOf(args, "--application-name-probe");
@@ -87,6 +106,14 @@ internal static class Program
             RunAsync("已取消扫描不返回快照", Scan_Cancelled_ThrowsCancellation).GetAwaiter().GetResult();
             RunAsync("陈旧连接与不支持连接分别统计", Release_StaleAndUnsupported_Reported).GetAwaiter().GetResult();
             Run("纯快照隔离、显示行复用及模块依赖", ArchitectureChecks.Snapshot_IsIndependentAndRowsAreReused);
+            RunAsync("桌面显式装配、共享资源归属及幂等关停", DesktopRuntimeChecks.OwnershipAndShutdown).GetAwaiter().GetResult();
+            Run("桌面请求租约竞争与过期确认", DesktopOperationGateChecks.RequestOwnership);
+            Run("确认身份、冻结目标与共享快照隔离", DesktopCoordinationChecks.ConfirmationAndSnapshotIsolation);
+            RunAsync("桌面任务封入口、排空与失败观察", DesktopCoordinationChecks.TaskScopeDrainsAndObservesFailures).GetAwaiter().GetResult();
+            Run("桌面分层源码依赖约束", ArchitectureChecks.DesktopLayerBoundaries);
+            Run("配置单次加载、快照隔离与局部合并", SettingsCoordinatorChecks.LoadingAndPartialUpdates);
+            Run("配置暂存、保存失败重试与并发串行化", SettingsCoordinatorChecks.StagingFailureAndSerialization);
+            Run("配置协调下自启动意愿与系统失败回滚", SettingsCoordinatorChecks.AutoStartRollback);
             Run("刷新复用行并通知状态和保护标志", RefreshChecks.StateAndFlags_KeepRowsAndNotify);
             Run("高变化、重复行、筛选和排序准确", RefreshChecks.ChurnDuplicatesAndOrdering_AreAccurate);
             Run("交互和 HUD 收敛到最新快照", RefreshChecks.InteractionAndHud_ConvergeToLatestSnapshot);
@@ -111,6 +138,11 @@ internal static class Program
             return 0;
         }
         catch (Exception ex) { Console.Error.WriteLine(ex); return 1; }
+        finally
+        {
+            DesktopTestRuntime.StopAllAsync().GetAwaiter().GetResult();
+            DesktopTestRuntime.Cleanup();
+        }
     }
 
     /// <summary>执行同步检查并在断言成功后计数。</summary>
@@ -144,7 +176,7 @@ internal static class Program
         var second = new PortConnectionItem { IpVersion = "IPv6", LocalPort = 8080,
             LocalAddress = NetworkScannerService.FormatIpv6Address(address, 4), State = "LISTENING" };
         Assert(first.LocalAddress == "fe80::1234%3" && second.LocalAddress == "fe80::1234%4" &&
-            first.Identity != second.Identity && !MainViewModel.PortStillOccupied(first, second),
+            first.Identity != second.Identity && !PortsViewModel.PortStillOccupied(first, second),
             "IPv6 不同网卡作用域被混淆。");
         Assert(first.LocalEndpoint == "[fe80::1234%3]:8080" && first.RemoteEndpoint == "[fe80::abcd%3]:12345",
             "IPv6 端点未用方括号分隔端口。");
@@ -188,11 +220,11 @@ internal static class Program
     {
         var origin = new PortConnectionItem { LocalAddress = "127.0.0.1", LocalPort = 8000 };
         var current = new PortConnectionItem { LocalAddress = "127.0.0.2", LocalPort = 8000, State = "LISTENING" };
-        Assert(!MainViewModel.PortStillOccupied(origin, current), "不同地址被当作相同绑定。");
+        Assert(!PortsViewModel.PortStillOccupied(origin, current), "不同地址被当作相同绑定。");
         current.LocalAddress = "0.0.0.0";
-        Assert(MainViewModel.PortStillOccupied(origin, current), "通配监听未被识别。");
+        Assert(PortsViewModel.PortStillOccupied(origin, current), "通配监听未被识别。");
         current.IpVersion = "IPv6";
-        Assert(!MainViewModel.PortStillOccupied(origin, current), "IPv4/IPv6 被混淆。");
+        Assert(!PortsViewModel.PortStillOccupied(origin, current), "IPv4/IPv6 被混淆。");
     }
 
     /// <summary>worker 能关联 master，但独立同名实例不会被误杀。</summary>

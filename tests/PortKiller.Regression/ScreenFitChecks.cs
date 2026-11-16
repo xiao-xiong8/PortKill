@@ -62,8 +62,8 @@ internal static class ScreenFitChecks
                 && window.Position.Y + Math.Ceiling(window.ClientSize.Height * window.RenderScaling) <= area.Bottom,
                 $"默认启动窗口超出工作区：{window.Position}/{window.ClientSize}/{window.RenderScaling}，work={area}。");
             Console.WriteLine($"METRIC 默认启动 size={window.ClientSize}, scale={window.RenderScaling}, work={area}");
-            var main = new MainViewModel();
-            window.DataContext = main;
+            var main = DesktopTestRuntime.Create().ViewModel;
+            window.DataContext = main.Shell;
             main.UpdateUi.Apply(new(UpdateStage.Available, "测试", new UpdateManifest { Version = "0.1.3" }));
             var toolbar = window.GetVisualDescendants().OfType<Grid>().Single(c => c.Name == "PortToolbar");
             var search = window.GetVisualDescendants().OfType<Border>().Single(c => c.Name == "SearchField");

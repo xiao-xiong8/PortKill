@@ -1,50 +1,30 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using Avalonia.Controls;
-using Avalonia.Media;
 using CommunityToolkit.Mvvm.ComponentModel;
-
+using CommunityToolkit.Mvvm.Input;
+using PortKiller.Features.Ports;
+using PortKiller.Features.Settings;
+using PortKiller.Features.KernelDiagnostics;
+using PortKiller.Features.Updates;
 namespace PortKiller.Shell;
-
 public sealed partial class ToolEntry : ObservableObject
 {
     private readonly ToolRegistration _registration;
-    private Control? _view;
-    private Geometry? _icon;
-
-    internal ToolEntry(ToolRegistration registration)
-    {
-        _registration = registration;
-    }
-
+    private object? _page;
+    internal ToolEntry(ToolRegistration registration) => _registration = registration;
     public string Id => _registration.Id;
     public string Title => _registration.Title;
-    public Geometry Icon => _icon ??= StreamGeometry.Parse(_registration.IconPath);
-    public int? LegacyIndex => _registration.LegacyIndex;
+    public string IconPath => _registration.IconPath;
+    public object Page => _page ??= _registration.ViewModelFactory();
     [ObservableProperty] private bool _isActive;
     [ObservableProperty] private string _badge = "";
-
-    internal Control? View => _view ??= _registration.ViewFactory?.Invoke();
-    internal void Activate()
-    {
-        IsActive = true;
-        if (!LegacyIndex.HasValue && View?.DataContext is IToolPageLifecycle lifecycle) lifecycle.Activate();
-    }
-    internal void Deactivate()
-    {
-        IsActive = false;
-        if (_view?.DataContext is IToolPageLifecycle lifecycle) lifecycle.Deactivate();
-    }
-    internal void DisposeView()
-    {
-        if (_view?.DataContext is IDisposable lifetime) lifetime.Dispose();
-        if (_view is IDisposable disposable) disposable.Dispose();
-    }
+    internal void Activate() { if (Page is IToolPageLifecycle lifecycle) lifecycle.Activate(); IsActive = true; }
+    internal void Deactivate() { try { if (_page is IToolPageLifecycle lifecycle) lifecycle.Deactivate(); } finally { IsActive = false; } }
+    internal void DisposePage() { if (_page is IDisposable lifetime) lifetime.Dispose(); }
 }
-
-/// <summary>导航及扩展页面生命周期。业务模块不依赖此 UI 类型。</summary>
-public sealed class ShellViewModel : ObservableObject, IDisposable
+/// <summary>窗口根模型只组合独立页面及稳定 ID 导航，不持有控件或 Geometry。</summary>
+public sealed partial class ShellViewModel : ObservableObject, IDisposable
 {
     private ToolEntry _selected;
     private bool _disposed;
@@ -53,56 +33,63 @@ public sealed class ShellViewModel : ObservableObject, IDisposable
         var items = registrations.ToArray();
         if (items.Length == 0 || items.Any(x => string.IsNullOrWhiteSpace(x.Id)
             || x.Id.Any(c => !char.IsAsciiLetterLower(c) && !char.IsAsciiDigit(c) && c != '-')
-            || string.IsNullOrWhiteSpace(x.Title)
-            || (!x.LegacyIndex.HasValue && x.ViewFactory == null))
-            || items.Select(x => x.Id).Distinct(StringComparer.Ordinal).Count() != items.Length
-            || items.Where(x => x.LegacyIndex.HasValue).Select(x => x.LegacyIndex).Distinct().Count()
-                != items.Count(x => x.LegacyIndex.HasValue))
-            throw new ArgumentException("工具需要唯一的稳定 ID、标题及页面工厂或兼容映射。", nameof(registrations));
+            || string.IsNullOrWhiteSpace(x.Title) || x.ViewModelFactory == null)
+            || items.Select(x => x.Id).Distinct(StringComparer.Ordinal).Count() != items.Length)
+            throw new ArgumentException("工具需要唯一稳定 ID、标题及明确的 VM 工厂。", nameof(registrations));
         Tools = Array.AsReadOnly(items.Select(x => new ToolEntry(x)).ToArray());
         _selected = Tools[0];
-        _selected.Activate();
+        try { _selected.Activate(); }
+        catch { _selected.DisposePage(); throw; }
     }
-
     public IReadOnlyList<ToolEntry> Tools { get; }
     public ToolEntry Selected => _selected;
-    public bool IsExtensionSelected => !_selected.LegacyIndex.HasValue;
-    public Control? ExtensionView => IsExtensionSelected ? _selected.View : null;
+    public object SelectedPage => _selected.Page;
+    public string CurrentViewTitle => _selected.Title;
+    public bool IsPortsViewVisible => _selected.Id == "ports";
+    public bool IsKernelViewVisible => _selected.Id == "kernel-diagnostics";
+    public bool IsSettingsViewVisible => _selected.Id == "settings";
+    public bool IsExtensionSelected => !IsPortsViewVisible && !IsKernelViewVisible && !IsSettingsViewVisible;
+    public PortsViewModel Ports { get; private set; } = null!;
+    public SettingsViewModel Settings { get; private set; } = null!;
+    public KernelDiagnosticsViewModel Kernel { get; private set; } = null!;
+    public ProcessInspectorViewModel Inspector { get; private set; } = null!;
+    public UpdateViewModel Updates { get; private set; } = null!;
+    public HudViewModel Hud { get; private set; } = null!;
+    internal void Compose(PortsViewModel ports, SettingsViewModel settings, KernelDiagnosticsViewModel kernel,
+        ProcessInspectorViewModel inspector, UpdateViewModel updates, HudViewModel hud)
+    { Ports = ports; Settings = settings; Kernel = kernel; Inspector = inspector; Updates = updates; Hud = hud; }
     public event Action<ToolEntry>? SelectionChanged;
-
+    [RelayCommand] private void SwitchTool(string id) => Select(id);
     public bool Select(string id)
     {
         if (_disposed) return false;
         var next = Tools.FirstOrDefault(x => x.Id == id);
         if (next == null) return false;
         if (ReferenceEquals(next, _selected)) return true;
-        _selected.Deactivate();
+        _ = next.Page;
+        var previous = _selected;
+        previous.Deactivate();
+        try { next.Activate(); }
+        catch (Exception activationError)
+        {
+            var errors = new List<Exception> { activationError };
+            try { next.Deactivate(); } catch (Exception error) { errors.Add(error); }
+            try { previous.Activate(); } catch (Exception error) { errors.Add(error); }
+            if (errors.Count > 1) throw new AggregateException(errors);
+            throw;
+        }
         _selected = next;
-        _selected.Activate();
-        OnPropertyChanged(nameof(Selected));
-        OnPropertyChanged(nameof(IsExtensionSelected));
-        OnPropertyChanged(nameof(ExtensionView));
-        SelectionChanged?.Invoke(_selected);
-        return true;
+        OnPropertyChanged(string.Empty); SelectionChanged?.Invoke(_selected); return true;
     }
-
-    public void SelectLegacy(int index)
-    {
-        var entry = Tools.FirstOrDefault(x => x.LegacyIndex == index);
-        if (entry != null) Select(entry.Id);
-    }
-
     public void UpdatePortCount(int count)
-    {
-        var ports = Tools.FirstOrDefault(x => x.Id == "ports");
-        if (ports != null) ports.Badge = count.ToString();
-    }
-
+    { var ports = Tools.FirstOrDefault(x => x.Id == "ports"); if (ports != null) ports.Badge = count.ToString(); }
     public void Dispose()
     {
-        if (_disposed) return;
-        _disposed = true;
-        _selected.Deactivate();
-        foreach (var tool in Tools) tool.DisposeView();
+        if (_disposed) return; _disposed = true;
+        var errors = new List<Exception>();
+        try { _selected.Deactivate(); } catch (Exception error) { errors.Add(error); }
+        foreach (var tool in Tools)
+            try { tool.DisposePage(); } catch (Exception error) { errors.Add(error); }
+        if (errors.Count > 0) throw new AggregateException(errors);
     }
 }

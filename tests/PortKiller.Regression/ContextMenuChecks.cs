@@ -21,7 +21,7 @@ internal static class ContextMenuChecks
         // 无 VM 的离屏宿主不启动扫描；真实弹出菜单但不触发任何复制或终止动作。
         var window = new MainWindow { ShowActivated = false, WindowStartupLocation = WindowStartupLocation.Manual,
             Position = new PixelPoint(-20000, -20000) };
-        var menu = (ContextMenu)window.FindResource("RowCtxMenu")!;
+        var menu = (ContextMenu)window.FindControl<PortKiller.Features.Ports.PortsView>("PortsPage")!.FindResource("RowCtxMenu")!;
         menu.Placement = PlacementMode.Bottom;
         menu.PlacementConstraintAdjustment = PopupPositionerConstraintAdjustment.None;
         // 捕获动画期间阻止外部桌面焦点变化提前收起菜单，结束后正常关闭。

@@ -25,7 +25,7 @@ internal static class ApplicationNameUiChecks
         var provider = new FakeProvider();
         var services = new PortKiller.Modules.Ports.PortToolServices(new NetworkScannerService(), new ProcessManagerService(),
             new ProcessDetailService(), new HttpSysDiagnosticService(), provider);
-        var vm = new MainViewModel(services);
+        var vm = DesktopTestRuntime.Create(services).ViewModel;
         var window = new MainWindow { Width = 1600, Height = 900, ShowActivated = false,
             Position = new PixelPoint(-20000, -20000), WindowStartupLocation = WindowStartupLocation.Manual };
         string? output = Environment.GetEnvironmentVariable("PORTKILLER_APP_NAME_ARTIFACTS");
@@ -33,7 +33,7 @@ internal static class ApplicationNameUiChecks
         try
         {
             window.Classes.Add("nomotion");
-            window.Show(); window.DataContext = vm; // 显示后绑定，跳过托盘和自动启动，不读写用户配置。
+            window.Show(); window.DataContext = vm.Shell; // 显示后绑定，跳过托盘和自动启动，不读写用户配置。
             var rows = Enumerable.Range(18000, 500).Select(x => ApplicationNameChecks.Row(x, 7000 + x % 2, x % 2 == 0 ? "wechat.exe" : "browser.exe")).ToArray();
             vm.ApplyScanResult(new ScanResult { Items = rows }, true);
             var first = vm.FilteredItems[0]; first.IsChecked = true;
@@ -52,7 +52,7 @@ internal static class ApplicationNameUiChecks
                 app.RequestedThemeVariant = theme;
                 foreach (string tool in new[] { "settings", "kernel-diagnostics", "ports" })
                 {
-                    vm.SwitchToolCommand.Execute(tool); await Pump(window);
+                    vm.Shell.SwitchToolCommand.Execute(tool); await Pump(window);
                     var buttons = window.GetVisualDescendants().OfType<Button>().Where(x => x.Classes.Contains("nav")).ToArray();
                     Program.Assert(buttons.Length == 3 && buttons.Count(x => x.Classes.Contains("active")) == 1,
                         "导航没有保持唯一选中状态。");
@@ -185,8 +185,8 @@ internal static class ApplicationNameUiChecks
             vm.SetListInteractionHold(false);
             await ApplicationNameChecks.WaitUntil(() => vm.FilteredCount == 0);
             vm.SearchText = "已改名";
-            vm.CurrentView = 2; await Pump(window);
-            vm.CurrentView = 0;
+            vm.Shell.Select("settings"); await Pump(window);
+            vm.Shell.Select("ports");
             await ApplicationNameChecks.WaitUntil(() => vm.FilteredCount == 250);
             if (output != null)
             {
@@ -249,10 +249,12 @@ internal static class ApplicationNameUiChecks
         var scanner = new InspectorScanner();
         var services = new PortKiller.Modules.Ports.PortToolServices(scanner, new ProcessManagerService(),
             new ProcessDetailService(), new HttpSysDiagnosticService(), provider);
-        var vm = new MainViewModel(services);
+        var vm = DesktopTestRuntime.Create(services).ViewModel;
         var rows = Enumerable.Range(18000, 2)
             .Select(port => ApplicationNameChecks.Row(port, Environment.ProcessId, System.IO.Path.GetFileName(Environment.ProcessPath!)))
             .ToArray();
+        using var process = System.Diagnostics.Process.GetCurrentProcess();
+        foreach (var row in rows) row.ProcessCreationTime = process.StartTime.ToFileTimeUtc();
         try
         {
             vm.ApplyScanResult(new ScanResult { Items = rows }, true);
@@ -263,7 +265,7 @@ internal static class ApplicationNameUiChecks
             // 名称回调先进入 UI 队列，随后强制刷新入队；回调处理时必须保留刷新详情的意图。
             provider.Publish(rows[0].ProcessIdentity, "补全名称");
             vm.ApplyScanResult(new ScanResult { Items = rows, HasChanged = false }, true);
-            await ApplicationNameChecks.WaitUntil(() => vm.InspChildren.Any(node => node.Pid == scanner.ChildPid));
+            await ApplicationNameChecks.WaitUntil(() => vm.Inspector.InspChildren.Any(node => node.Pid == scanner.ChildPid));
             Program.Assert(vm.CaptureMemoryDiagnosticState().InspectorQueries == previousQueries + 1,
                 "名称回调覆盖强制刷新，未重查进程子树或重复重查详情。");
 
@@ -295,7 +297,7 @@ internal static class ApplicationNameUiChecks
             vm.ApplyScanResult(new ScanResult { Items = rows }, true);
             // 再来一轮普通扫描，也不能把尚未提交的手动刷新降为后台交互策略。
             vm.ApplyScanResult(new ScanResult { Items = rows }, false);
-            await ApplicationNameChecks.WaitUntil(() => vm.InspChildren.Any(node => node.Pid == scanner.ChildPid));
+            await ApplicationNameChecks.WaitUntil(() => vm.Inspector.InspChildren.Any(node => node.Pid == scanner.ChildPid));
             Program.Assert(vm.CaptureMemoryDiagnosticState().InspectorQueries == previousQueries + 1,
                 "连续扫描或补名丢失了手动刷新的详情更新意图。");
             vm.SetListInteractionHold(false);

@@ -23,7 +23,10 @@ internal static class FontLicenseChecks
             foreach (var theme in new[] { ThemeVariant.Light, ThemeVariant.Dark })
             {
                 Application.Current.RequestedThemeVariant = theme;
-                var settings = new SettingsView { DataContext = new MainViewModel { SettingsTab = "fonts" } };
+                using var runtime = DesktopTestRuntime.Create();
+                var main = runtime.SettingsViewModel;
+                main.SettingsTab = "fonts";
+                var settings = new SettingsView { DataContext = main };
                 var owner = new Window { Content = settings, Width = 1040, Height = 840, ShowActivated = false,
                     WindowStartupLocation = WindowStartupLocation.Manual, Position = new PixelPoint(-20000, -20000) };
                 FontLicensesWindow? window = null;

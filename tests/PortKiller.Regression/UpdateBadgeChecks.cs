@@ -20,12 +20,12 @@ internal static class UpdateBadgeChecks
 {
     internal static async Task Run()
     {
-        var main = new MainViewModel();
+        var main = DesktopTestRuntime.Create().ViewModel;
         // 先显示无 DataContext 的测试窗口，避免启动真实后台扫描和线上更新服务。
         var window = new MainWindow { ShowActivated = false, Width = 1180, Height = 700,
             WindowStartupLocation = WindowStartupLocation.Manual, Position = new PixelPoint(-20000, -20000) };
         window.Show();
-        window.DataContext = main;
+        window.DataContext = main.Shell;
         var previousTheme = Application.Current!.RequestedThemeVariant;
         string? output = Environment.GetEnvironmentVariable("PORTKILLER_UI_ARTIFACTS");
         if (output != null) Directory.CreateDirectory(output);
@@ -158,7 +158,7 @@ internal static class UpdateBadgeChecks
             }));
             var service = new UpdateService(new UpdateOptions { Enabled = true, ManifestUrl = "https://example.com/manifest.json",
                 PublicKeyPem = rsa.ExportSubjectPublicKeyInfoPem() }, root, http, "1.0.1", trustPath: Path.Combine(root, "trust.json"));
-            var main = new MainViewModel();
+            var main = DesktopTestRuntime.Create().ViewModel;
             main.UpdateUi.Attach(service);
             await service.CheckAsync(CancellationToken.None, download: false);
             await Dispatcher.UIThread.InvokeAsync(() => {}, DispatcherPriority.Background);

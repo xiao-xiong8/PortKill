@@ -1,3 +1,4 @@
+using PortKiller.Desktop.Application.Ports;
 using System.Collections.Immutable;
 using System.Diagnostics;
 using PortKiller.Features.Ports.Services;
@@ -177,7 +178,7 @@ internal static class ApplicationNameChecks
     {
         var services = new PortKiller.Modules.Ports.PortToolServices(new NoSnapshotScanner(), new ProcessManagerService(),
             new ProcessDetailService(), new HttpSysDiagnosticService());
-        var vm = new PortKiller.ViewModels.MainViewModel(services);
+        var vm = DesktopTestRuntime.Create(services).ViewModel;
         try
         {
             var source = new[] { Row(18080, 6000, "first.exe"), Row(19090, 6001, "second.exe") };

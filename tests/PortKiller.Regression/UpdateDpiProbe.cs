@@ -25,11 +25,11 @@ internal static class UpdateDpiProbe
         Dispatcher.UIThread.UnhandledException += (_, e) => { failure = e.Exception; e.Handled = true; stop.Cancel(); };
         Dispatcher.UIThread.Post(() =>
         {
-            var main = new MainViewModel();
+            var main = DesktopTestRuntime.Create().ViewModel;
             // Show 无 DataContext，跳过正式启动中的扫描、托盘和线上更新服务。
             var window = new MainWindow { Width = 1180, Height = 700, Title = "PortKiller · 更新 DPI 验收" };
             window.Show();
-            window.DataContext = main;
+            window.DataContext = main.Shell;
             var updateVm = new UpdateViewModel(beginInstall: () => true,
                 install: () => Task.FromResult<string?>("验收宿主禁止安装"), currentVersion: "0.1.1");
             var updates = new UpdateWindow(updateVm);
@@ -72,7 +72,7 @@ internal static class UpdateDpiProbe
             }
             void Set(UpdateStage stage, bool dark, bool show, bool confirm = false)
             {
-                updateVm.CancelConfirmationCommand.Execute(null);
+                updateVm.CancelConfirmationCommand.Execute(updateVm.RestartConfirmationId);
                 Application.Current!.RequestedThemeVariant = dark ? ThemeVariant.Dark : ThemeVariant.Light;
                 var snapshot = new UpdateSnapshot(stage, "桌面验收状态", manifest, 9_500_000, 1_250_000);
                 main.UpdateUi.Apply(snapshot);

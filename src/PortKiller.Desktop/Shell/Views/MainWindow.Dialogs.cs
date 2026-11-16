@@ -80,10 +80,10 @@ public partial class MainWindow
         if (_activeConfirmationCard is not { } card) return;
         if (e.Key == Key.Escape)
         {
-            if (card == ExitCard) Vm?.CancelExitCommand.Execute(null);
-            else if (card == DockerCard) Vm?.CloseDockerDialogCommand.Execute(null);
-            else if (card == InterceptCard) Vm?.CancelInterceptCommand.Execute(null);
-            else Vm?.CancelFamilyKillCommand.Execute(null);
+            if (card == ExitCard) Vm?.CancelExitCommand.Execute(Vm?.ExitConfirmationId);
+            else if (card == DockerCard) Vm?.CloseDockerDialogCommand.Execute(Vm?.ConfirmationId);
+            else if (card == InterceptCard) Vm?.CancelInterceptCommand.Execute(Vm?.ConfirmationId);
+            else Vm?.CancelFamilyKillCommand.Execute(Vm?.ConfirmationId);
             e.Handled = true;
         }
         else if (e.Key == Key.Tab)

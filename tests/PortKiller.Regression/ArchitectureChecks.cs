@@ -7,6 +7,34 @@ namespace PortKiller.Regression;
 
 internal static class ArchitectureChecks
 {
+    internal static void DesktopLayerBoundaries()
+    {
+        var directory = new DirectoryInfo(AppContext.BaseDirectory);
+        while (directory != null && !File.Exists(Path.Combine(directory.FullName, "PortKill.Desktop.slnx")))
+            directory = directory.Parent;
+        Program.Assert(directory != null, "源码约束需要仓库工作区。");
+        string desktop = Path.Combine(directory!.FullName, "src", "PortKiller.Desktop");
+        foreach (string file in Directory.EnumerateFiles(Path.Combine(desktop, "Application"), "*.cs", SearchOption.AllDirectories))
+        {
+            string source = File.ReadAllText(file);
+            Program.Assert(!System.Text.RegularExpressions.Regex.IsMatch(source,
+                @"\b(Avalonia|CommunityToolkit|PortConnectionItem|ViewModel|Dispatcher)\b|PortKiller\.(Features|Bootstrap|Hosting|Presentation)"),
+                $"Application 反向依赖界面或宿主：{Path.GetRelativePath(desktop, file)}。");
+        }
+        foreach (string feature in new[] { "Ports", "Settings", "KernelDiagnostics", "Updates" })
+        foreach (string file in Directory.EnumerateFiles(Path.Combine(desktop, "Features", feature, "ViewModels"), "*.cs"))
+        {
+            string source = File.ReadAllText(file);
+            Program.Assert(!System.Text.RegularExpressions.Regex.IsMatch(source,
+                @"PortKiller\.Bootstrap|Application\.Current|\bDispatcher\b|new\s+(NetworkScannerService|ProcessManagerService|HttpSysDiagnosticService|PortToolServices)\b"),
+                $"功能 VM 构建系统服务或直接操作全局 UI：{Path.GetRelativePath(desktop, file)}。");
+        }
+        var project = System.Xml.Linq.XDocument.Load(Path.Combine(desktop, "PortKiller.Desktop.csproj"));
+        Program.Assert(project.Descendants("PublishAot").Any(x => x.Value == "true") &&
+            project.Descendants("AvaloniaUseCompiledBindingsByDefault").Any(x => x.Value == "true"),
+            "迁移关闭了 AOT 或编译绑定。");
+    }
+
     internal static void Snapshot_IsIndependentAndRowsAreReused()
     {
         var references = typeof(PortConnection).Assembly.GetReferencedAssemblies();
@@ -15,7 +43,7 @@ internal static class ArchitectureChecks
             "端口模块反向依赖桌面或界面框架。");
         Program.Assert(!typeof(INotifyPropertyChanged).IsAssignableFrom(typeof(PortConnection)),
             "系统快照包含界面通知状态。");
-        var vm = new MainViewModel();
+        var vm = DesktopTestRuntime.Create().ViewModel;
         try
         {
             PortConnection Make(MibTcpState state, uint rawPort) => new()

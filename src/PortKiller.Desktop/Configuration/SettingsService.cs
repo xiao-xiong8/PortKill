@@ -78,6 +78,9 @@ public class AppSettings
     /// </summary>
     public double? HudX { get; set; }
     public double? HudY { get; set; }
+
+    /// <summary>字段均为值或不可变字符串；复制不改变 JSON 契约，也不依赖反射序列化。</summary>
+    internal AppSettings Copy() => (AppSettings)MemberwiseClone();
 }
 
 public static class SettingsService

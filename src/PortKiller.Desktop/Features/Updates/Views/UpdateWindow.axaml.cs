@@ -27,12 +27,12 @@ public partial class UpdateWindow : Window
         {
             if (_closingForShutdown) return;
             e.Cancel = true;
-            if (!viewModel.IsInstalling) { viewModel.CancelConfirmationCommand.Execute(null); Hide(); }
+            if (!viewModel.IsInstalling) { viewModel.CancelConfirmationCommand.Execute(viewModel.RestartConfirmationId); Hide(); }
         };
         KeyDown += (_, e) =>
         {
             if (e.Key != Key.Escape || viewModel.IsInstalling) return;
-            if (viewModel.IsConfirming) viewModel.CancelConfirmationCommand.Execute(null);
+            if (viewModel.IsConfirming) viewModel.CancelConfirmationCommand.Execute(viewModel.RestartConfirmationId);
             else Hide();
             e.Handled = true;
         };

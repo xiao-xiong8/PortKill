@@ -1,3 +1,4 @@
+using PortKiller.Desktop.Application.Ports;
 using System.IO.Pipes;
 using System.Net;
 using System.Net.Sockets;
@@ -339,27 +340,28 @@ internal static class DockerChecks
     public static async Task WindowAndIndependentMetadata()
     {
         var engine = new FakeEngine();
-        using var services = new PortKiller.Modules.Ports.PortToolServices(new NetworkScannerService(), new ProcessManagerService(),
+        var services = new PortKiller.Modules.Ports.PortToolServices(new NetworkScannerService(), new ProcessManagerService(),
             new ProcessDetailService(), new HttpSysDiagnosticService(), dockerEngine: engine, dockerPolicies: new MemoryJournal());
-        var vm = new MainViewModel(services);
+        using var runtime = DesktopTestRuntime.Create(services);
+        var vm = runtime.ViewModel;
         vm.EnableBackgroundConnectionQueries();
         var window = new MainWindow { Width = 1180, Height = 700, ShowActivated = false,
             WindowStartupLocation = WindowStartupLocation.Manual, Position = new PixelPoint(-20000, -20000) };
         try
         {
-            window.Show(); window.DataContext = vm;
+            window.Show(); window.DataContext = vm.Shell;
             vm.ApplyScanResult(new ScanResult { Items = new[] { ProxyRow() }, ListeningCount = 1 }, true);
-            services.DockerInventory.Start();
+            runtime.Workspace.StartInventory();
             await Until(() => vm.FilteredItems.Any(r => r.IsDockerPublication));
             Assert(vm.TotalCount == 1 && vm.FilteredItems.Count == 2, "发布记录污染宿主计数或未展示。");
             var row = vm.FilteredItems.Single(r => r.IsDockerPublication); row.IsChecked = true;
             vm.FocusRow(row);
-            Assert(vm.InspName == engine.Current.Name && vm.InspExePath == "—" && row.PidDisplay == "—"
+            Assert(vm.Inspector.InspName == engine.Current.Name && vm.Inspector.InspExePath == "—" && row.PidDisplay == "—"
                 && row.ContextKillLabel.Contains("容器") && row.CopySummary.Contains(Identity.Id), "容器详情、菜单或复制仍冒用 Windows PID。");
             engine.Current = engine.Current with { Name = "renamed-service", Identity = new(Identity.EngineId, new string('c', 64)) };
             await Until(() => row.ApplicationName == "renamed-service");
             Assert(!row.IsChecked, "网络端点未变化时，旧容器选择未失效。");
-            Assert(vm.InspName == "renamed-service" && vm.InspPorts.Count == 1, "独立元数据刷新未更新容器详情。");
+            Assert(vm.Inspector.InspName == "renamed-service" && vm.Inspector.InspPorts.Count == 1, "独立元数据刷新未更新容器详情。");
             vm.ExactFamily = "IPv6";
             await Until(() => vm.FilteredItems.Count == 0);
             vm.ClearExactFiltersCommand.Execute(null);
@@ -373,6 +375,8 @@ internal static class DockerChecks
             await Until(() => vm.FilteredItems.Count == 2 && vm.FilteredItems.All(r => r.RemotePort == 0));
             vm.DockerDialogTitle = "停止 Docker 容器";
             vm.DockerConfirmDetails = string.Join("\n", Enumerable.Repeat(engine.Current.Description, 8));
+            runtime.Confirmations.Publish(new PortKiller.Desktop.Application.Ports.DockerOperationRequest(
+                PortKiller.Desktop.Application.Ports.DockerConfirmationStep.Stop));
             vm.IsDockerConfirmVisible = true;
             await Dispatcher.UIThread.InvokeAsync(window.UpdateLayout, DispatcherPriority.Background);
             var card = window.FindControl<ContentControl>("DockerCard")!;
@@ -398,12 +402,13 @@ internal static class DockerChecks
             var second = Container("second-target", Endpoint(port: 18081)) with { Identity = new(Identity.EngineId, new string('b', 64)), StopSignal = "09" };
             var third = Container("third-unexecuted", Endpoint(port: 18082)) with { Identity = new(Identity.EngineId, new string('c', 64)) };
             fixture.Engine.Others = new[] { second, third };
-            using var services = new PortKiller.Modules.Ports.PortToolServices(new NetworkScannerService(), new ProcessManagerService(),
+            var services = new PortKiller.Modules.Ports.PortToolServices(new NetworkScannerService(), new ProcessManagerService(),
                 new ProcessDetailService(), new HttpSysDiagnosticService(), dockerEngine: fixture.Engine, dockerPolicies: fixture.Journal, containerStops: fixture.Coordinator);
-            var vm = new MainViewModel(services);
+            using var runtime = DesktopTestRuntime.Create(services);
+            var vm = runtime.ViewModel;
             try
             {
-                services.DockerInventory.Start();
+                runtime.Workspace.StartInventory();
                 vm.ApplyScanResult(new ScanResult { Items = new[] { ProxyRow(), new PortConnection { Protocol = "TCP", IpVersion = "IPv4",
                     LocalAddress = "127.0.0.1", LocalPort = 18083, ProcessName = "native-unexecuted.exe", Pid = 9876, State = "LISTENING" } } }, true);
                 foreach (var row in vm.FilteredItems) row.IsChecked = row.IsDockerPublication || row.ProcessName == "native-unexecuted.exe";
@@ -411,8 +416,8 @@ internal static class DockerChecks
                 Assert(vm.IsDockerConfirmVisible, "批量容器确认未建立。");
                 // 确认后第一个目标完成；第二个在操作前消失，或进入单独强杀确认。
                 fixture.Engine.OnStop = () => fixture.Engine.Others = pendingSecond ? new[] { second, third } : new[] { third };
-                await vm.ConfirmDockerStopCommand.ExecuteAsync(null);
-                string report = (string)typeof(MainViewModel).GetField("_lastOperationReport", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.GetValue(vm)!;
+                await vm.ConfirmDockerStopCommand.ExecuteAsync(vm.ConfirmationId);
+                string report = vm.LastOperationReport;
                 Assert(report.Contains("first-completed") && report.Contains("[Released]") && report.Contains(second.Identity.Id)
                     && report.Contains(third.Identity.Id) && report.Contains("[NotExecuted]") && report.Contains("native-unexecuted.exe")
                     && fixture.Engine.StopCalls == 1 && fixture.Engine.KillCalls == 0 && third.Running,
@@ -421,8 +426,8 @@ internal static class DockerChecks
                 {
                     Assert(report.Contains("[AwaitingForceConfirmation]") && vm.HasPendingDockerStop && vm.DockerCanForce,
                         "后续等待强杀确认时未保留累计报告或观察入口。");
-                    vm.CloseDockerDialogCommand.Execute(null);
-                    await vm.ContinueDockerStopCommand.ExecuteAsync(null);
+                    vm.CloseDockerDialogCommand.Execute(vm.ConfirmationId);
+                    await vm.ContinueDockerStopCommand.ExecuteAsync(vm.ConfirmationId);
                     Assert(vm.IsDockerConfirmVisible && fixture.Engine.StopCalls == 1 && fixture.Engine.KillCalls == 0,
                         "关闭/继续观察重复发送停止或自动强杀。");
                 }
@@ -430,7 +435,7 @@ internal static class DockerChecks
                 {
                     Assert(report.Contains("[Failed]") && !vm.IsDockerConfirmVisible && !vm.HasPendingDockerStop,
                         "失效目标未终结本批次。");
-                    await vm.ConfirmDockerStopCommand.ExecuteAsync(null);
+                    await vm.ConfirmDockerStopCommand.ExecuteAsync(vm.ConfirmationId);
                     Assert(!vm.IsDockerConfirmVisible && fixture.Engine.StopCalls == 1, "再次确认仍重试失效旧目标。");
                 }
             }

@@ -28,8 +28,8 @@ internal static class TitleBarChecks
         {
             // Show 后才绑定 VM，跳过正式启动服务，同时让菜单/模态层处于真实的关闭状态。
             window.Show();
-            var vm = new MainViewModel();
-            window.DataContext = vm;
+            var vm = DesktopTestRuntime.Create().ViewModel;
+            window.DataContext = vm.Shell;
             foreach (var theme in new[] { ThemeVariant.Light, ThemeVariant.Dark })
             foreach (var state in new[] { WindowState.Normal, WindowState.Maximized, WindowState.Normal })
             {
@@ -156,6 +156,7 @@ internal static class TitleBarChecks
             bool closed = false;
             window.Closed += (_, _) => closed = true;
             controls[2].RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            for (int attempt = 0; attempt < 100 && !closed; attempt++) await Task.Delay(10);
             Program.Assert(closed, "关闭按钮没有关闭无托盘的验收窗口。");
         }
         finally

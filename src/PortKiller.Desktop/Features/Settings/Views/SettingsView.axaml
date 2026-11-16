@@ -1,11 +1,11 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:vm="using:PortKiller.ViewModels"
+             xmlns:vm="using:PortKiller.Features.Settings"
              xmlns:m="using:PortKiller.Models"
              xmlns:svc="using:PortKiller.Services"
              xmlns:views="using:PortKiller.Views"
              x:Class="PortKiller.Features.Settings.SettingsView"
-             x:DataType="vm:MainViewModel">
+             x:DataType="vm:SettingsViewModel">
     <UserControl.Resources>
         <ResourceDictionary>
             <ResourceDictionary.ThemeDictionaries>
@@ -166,15 +166,15 @@
                                                    FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" />
                                         <TextBlock Text="管理更新状态；主界面版本号旁也可直接下载或重启更新。"
                                                    TextWrapping="Wrap" Foreground="{DynamicResource TextMuted}" />
-                                        <TextBlock Text="{Binding ApplicationVersion}" Foreground="{DynamicResource TextSecondary}" />
-                                        <TextBlock Text="{Binding UpdateStatus}" TextWrapping="Wrap"
+                                        <TextBlock Text="{Binding Updates.CurrentVersion}" Foreground="{DynamicResource TextSecondary}" />
+                                        <TextBlock Text="{Binding Updates.DetailText}" TextWrapping="Wrap"
                                                    Foreground="{DynamicResource TextMuted}" />
                                         <WrapPanel Margin="0,6,-12,-12">
                                             <Button Classes="updateAction primary" Content="打开更新窗口" Command="{Binding OpenUpdatesCommand}" />
-                                            <Button Classes="updateAction" Content="{Binding UpdateUi.CheckButtonText}" Command="{Binding CheckForUpdatesCommand}"
-                                                    IsEnabled="{Binding UpdateUi.CanPrimary}" />
+                                            <Button Classes="updateAction" Content="{Binding Updates.CheckButtonText}" Command="{Binding Updates.CheckCommand}"
+                                                    IsEnabled="{Binding Updates.CanPrimary}" />
                                             <Button Classes="updateAction" Content="重启并安装…" Command="{Binding RequestInstallUpdateCommand}"
-                                                    IsVisible="{Binding IsUpdateReady}" />
+                                                    IsVisible="{Binding Updates.IsReady}" />
                                         </WrapPanel>
                                     </StackPanel>
                                 </Border>

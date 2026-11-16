@@ -6,13 +6,15 @@ using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
 using Avalonia.Threading;
-using PortKiller.ViewModels;
+using PortKiller.Bootstrap;
 using PortKiller.Views;
 
 namespace PortKiller;
 
 public partial class App : Application
 {
+    private DesktopRuntime? _runtime;
+
     public override void Initialize()
     {
         InstallCrashLogger();
@@ -23,16 +25,23 @@ public partial class App : Application
     {
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
-            desktop.MainWindow = new MainWindow { DataContext = new MainViewModel() };
-            desktop.ShutdownRequested += (_, _) => (desktop.MainWindow as MainWindow)?.PrepareClose();
+            _runtime = ApplicationComposition.CreateDesktopRuntime();
+            desktop.MainWindow = new MainWindow { DataContext = _runtime.Shell };
+            desktop.ShutdownRequested += (_, _) => PrepareShutdown(desktop);
             desktop.Exit += (_, _) =>
             {
-                (desktop.MainWindow as MainWindow)?.PrepareClose();
+                PrepareShutdown(desktop);
                 Native.SingleInstanceGuard.Release();
             };
         }
 
         base.OnFrameworkInitializationCompleted();
+    }
+
+    private void PrepareShutdown(IClassicDesktopStyleApplicationLifetime desktop)
+    {
+        try { (desktop.MainWindow as MainWindow)?.PrepareClose(); }
+        finally { _runtime?.Dispose(); }
     }
 
     /// <summary>

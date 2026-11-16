@@ -5,7 +5,7 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Media;
 using PortKiller.Models;
-using PortKiller.ViewModels;
+using PortKiller.Features.Ports;
 
 namespace PortKiller.Views;
 
@@ -15,7 +15,7 @@ namespace PortKiller.Views;
 /// </summary>
 public partial class HudWindow : Window
 {
-    private MainViewModel? Vm => DataContext as MainViewModel;
+    private HudViewModel? Vm => DataContext as HudViewModel;
 
     public HudWindow()
     {
@@ -76,18 +76,18 @@ public partial class HudWindow : Window
     /// <summary>点击端口行 → 唤起主窗口（HUD 本身不抢焦点语义交给系统处理）。</summary>
     private void OnRowPressed(object? sender, PointerPressedEventArgs e)
     {
-        Vm?.ShowMainFromTrayCommand.Execute(null);
+        Vm?.ShowMainCommand.Execute(null);
     }
 
     private void OnExpandMain(object? sender, RoutedEventArgs e)
     {
-        Vm?.ShowMainFromTrayCommand.Execute(null);
+        Vm?.ShowMainCommand.Execute(null);
     }
 
     private void SavePosition()
     {
         if (Vm == null) return;
-        Vm.SaveHudPosition(Position.X, Position.Y);
+        Vm.SavePosition(Position.X, Position.Y);
     }
 
     protected override void OnClosing(WindowClosingEventArgs e)

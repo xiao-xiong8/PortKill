@@ -1,3 +1,4 @@
+using System.Threading;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -240,17 +241,34 @@ public static class TypographyService
     /// <summary>
     /// 枚举本机字体；字体后端仍在 UI 线程访问，每约 4ms 让出一次输入和渲染调度。
     /// </summary>
-    public static void RequestFontList()
+    private static Task _fontListTask = Task.CompletedTask;
+    internal static Task FontListCompletion => _fontListTask;
+    public static void RequestFontList(CancellationToken cancellationToken = default)
     {
         if (_fontCache != null || _fontCacheBuilding) return;
         _fontCacheBuilding = true;
 
-        Dispatcher.UIThread.Post(async () =>
+        var completion = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        _fontListTask = completion.Task;
+        try { Dispatcher.UIThread.Post(() => _ = CompleteFontListAsync(completion, cancellationToken), DispatcherPriority.Background); }
+        catch (Exception error)
         {
-            try { _fontCache = await BuildFontListAsync(); }
-            finally { _fontCacheBuilding = false; }
-            FontListReady?.Invoke();
-        }, DispatcherPriority.Background);
+            _fontCacheBuilding = false;
+            completion.TrySetException(error); _ = completion.Task.Exception;
+        }
+    }
+
+    private static async Task CompleteFontListAsync(TaskCompletionSource completion, CancellationToken token)
+    {
+        try
+        {
+            var fonts = await BuildFontListAsync(cancellationToken: token);
+            token.ThrowIfCancellationRequested();
+            _fontCache = fonts; _fontCacheBuilding = false; FontListReady?.Invoke(); completion.TrySetResult();
+        }
+        catch (OperationCanceledException) when (token.IsCancellationRequested) { completion.TrySetCanceled(token); }
+        catch (Exception error) { App.WriteLog("FontList", error); completion.TrySetException(error); _ = completion.Task.Exception; }
+        finally { _fontCacheBuilding = false; }
     }
 
     public static IReadOnlyList<FontOption> Fonts => _fontCache ?? (IReadOnlyList<FontOption>)Array.Empty<FontOption>();
@@ -270,7 +288,7 @@ public static class TypographyService
 
     /// <summary>按短时间片验证字体；测试可提供字体集合和验证器，检查输入是否能在加载中执行。</summary>
     internal static async Task<List<FontOption>> BuildFontListAsync(
-        IEnumerable<FontFamily>? families = null, Func<string, bool>? validate = null)
+        IEnumerable<FontFamily>? families = null, Func<string, bool>? validate = null, CancellationToken cancellationToken = default)
     {
         var list = new List<FontOption>
         {
@@ -285,6 +303,7 @@ public static class TypographyService
             var slice = Stopwatch.StartNew();
             foreach (var family in families ?? FontManager.Current.SystemFonts)
             {
+                cancellationToken.ThrowIfCancellationRequested();
                 string name = family.Name;
                 // 少量字体族（DirectWrite 下的别名条目，如 Microsoft YaHei UI）无法直接
                 // 实例化字形，渲染时才抛异常会直接杀掉进程 —— 这里提前探针，不可用的直接剔除。
@@ -297,7 +316,7 @@ public static class TypographyService
                 }
             }
         }
-        catch
+        catch (Exception) when (!cancellationToken.IsCancellationRequested)
         {
             // 字体枚举失败时至少保留内置默认项
         }

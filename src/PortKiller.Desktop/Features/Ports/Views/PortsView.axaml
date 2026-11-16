@@ -1,11 +1,101 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:vm="using:PortKiller.ViewModels"
+             xmlns:vm="using:PortKiller.Features.Ports"
              xmlns:m="using:PortKiller.Models"
              xmlns:svc="using:PortKiller.Services"
              xmlns:views="using:PortKiller.Views"
              x:Class="PortKiller.Features.Ports.PortsView"
-             x:DataType="vm:MainViewModel">
+             x:DataType="vm:PortsViewModel">
+<UserControl.Resources>
+
+        <ContextMenu x:Key="RowCtxMenu" Classes="ctx" x:DataType="m:PortConnectionItem">
+            <MenuItem Click="OnCtxCopyRow">
+                <MenuItem.Header>
+                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="9">
+                        <Viewbox Grid.Column="0" Width="13" Height="13" VerticalAlignment="Center">
+                            <Canvas Width="24" Height="24">
+                                <Path Classes="ic" StrokeThickness="1.8" Stroke="{DynamicResource TextMuted}"
+                                Data="M8.5 3.5h7A3 3 0 0 1 18.5 6.5V13" />
+                                <Path Classes="ic" StrokeThickness="1.8" Stroke="{DynamicResource TextMuted}"
+                                Data="M6 7.5h8.5A2.5 2.5 0 0 1 17 10v8.5A2.5 2.5 0 0 1 14.5 21H6A2.5 2.5 0 0 1 3.5 18.5V10A2.5 2.5 0 0 1 6 7.5Z" />
+                            </Canvas>
+                        </Viewbox>
+                        <TextBlock Grid.Column="1" Text="复制整行数据" VerticalAlignment="Center"
+                        Foreground="{DynamicResource TextPrimary}" />
+                        <TextBlock Grid.Column="2" Text="Ctrl+C" VerticalAlignment="Center"
+                        FontSize="{DynamicResource TypeCaption}"
+                        Foreground="{DynamicResource TextDim}" />
+                    </Grid>
+                </MenuItem.Header>
+            </MenuItem>
+            <MenuItem Click="OnCtxCopyPort">
+                <MenuItem.Header>
+                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="9">
+                        <Viewbox Grid.Column="0" Width="13" Height="13" VerticalAlignment="Center">
+                            <Canvas Width="24" Height="24">
+                                <Path Classes="ic" StrokeThickness="1.8" Stroke="{DynamicResource TextMuted}"
+                                Data="M9.5 3.5 5.5 20.5M18.5 3.5 14.5 20.5M3.5 9h17M3.5 15h17" />
+                            </Canvas>
+                        </Viewbox>
+                        <TextBlock Grid.Column="1" Text="{Binding ContextCopyEndpointLabel, FallbackValue='仅复制端口与 PID'}" VerticalAlignment="Center"
+                        Foreground="{DynamicResource TextPrimary}" />
+                    </Grid>
+                </MenuItem.Header>
+            </MenuItem>
+            <Separator />
+            <MenuItem Click="OnCtxKill">
+                <MenuItem.Header>
+                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="9">
+                        <Viewbox Grid.Column="0" Width="13" Height="13" VerticalAlignment="Center">
+                            <Canvas Width="24" Height="24">
+                                <Path Classes="ic" StrokeThickness="1.8" Stroke="{DynamicResource DangerFg}"
+                                Data="M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
+                                <Path Classes="ic" StrokeThickness="1.8" Stroke="{DynamicResource DangerFg}"
+                                Data="M8 12h8" />
+                            </Canvas>
+                        </Viewbox>
+                        <TextBlock Grid.Column="1" Text="{Binding ContextKillLabel, FallbackValue='终止该进程'}" VerticalAlignment="Center"
+                        FontWeight="Medium" Foreground="{DynamicResource DangerFg}" />
+                        <TextBlock Grid.Column="2" Text="Delete" VerticalAlignment="Center"
+                        FontSize="{DynamicResource TypeCaption}"
+                        Foreground="{DynamicResource TextDim}" />
+                    </Grid>
+                </MenuItem.Header>
+            </MenuItem>
+            <MenuItem Click="OnCtxKillTree">
+                <MenuItem.Header>
+                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="9">
+                        <Viewbox Grid.Column="0" Width="13" Height="13" VerticalAlignment="Center">
+                            <Canvas Width="24" Height="24">
+                                <Path Classes="ic" StrokeThickness="1.8" Stroke="{DynamicResource DangerFg}"
+                                Data="M12 2.6a3.1 3.1 0 1 1 0 6.2 3.1 3.1 0 0 1 0-6.2Z" />
+                                <Path Classes="ic" StrokeThickness="1.8" Stroke="{DynamicResource DangerFg}"
+                                Data="M5.6 15.2a3.1 3.1 0 1 1 0 6.2 3.1 3.1 0 0 1 0-6.2ZM18.4 15.2a3.1 3.1 0 1 1 0 6.2 3.1 3.1 0 0 1 0-6.2Z" />
+                                <Path Classes="ic" StrokeThickness="1.8" Stroke="{DynamicResource DangerFg}"
+                                Data="M12 8.8v3.4M12 12.2H5.6v3M12 12.2h6.4v3" />
+                            </Canvas>
+                        </Viewbox>
+                        <TextBlock Grid.Column="1" Text="{Binding ContextKillTreeLabel, FallbackValue='终止进程树（含全部子进程）'}" VerticalAlignment="Center"
+                        Foreground="{DynamicResource DangerFg}" />
+                    </Grid>
+                </MenuItem.Header>
+            </MenuItem>
+            <MenuItem Click="OnCtxReveal">
+                <MenuItem.Header>
+                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="9">
+                        <Viewbox Grid.Column="0" Width="13" Height="13" VerticalAlignment="Center">
+                            <Canvas Width="24" Height="24">
+                                <Path Classes="ic" StrokeThickness="1.8" Stroke="{DynamicResource TextMuted}"
+                                Data="M3.5 7.6A2.1 2.1 0 0 1 5.6 5.5h3.3l1.9 2.3h8A2.1 2.1 0 0 1 20.5 9.9v7.9a2.1 2.1 0 0 1-2.1 2.1H5.6a2.1 2.1 0 0 1-2.1-2.1V7.6Z" />
+                            </Canvas>
+                        </Viewbox>
+                        <TextBlock Grid.Column="1" Text="在资源管理器中定位可执行文件" VerticalAlignment="Center"
+                        Foreground="{DynamicResource TextPrimary}" />
+                    </Grid>
+                </MenuItem.Header>
+            </MenuItem>
+        </ContextMenu>
+</UserControl.Resources>
 <Grid RowDefinitions="Auto,*" >
 
                         <!-- 工具栏 + 统计 + 表格（批量条已移入表格卡片顶部） -->
@@ -186,7 +276,7 @@
                                                    TextWrapping="Wrap" Foreground="{DynamicResource TextMuted}" />
                                         <WrapPanel>
                                             <Button Classes="tool" Content="继续观察容器操作" Margin="0,0,8,0"
-                                                    IsVisible="{Binding HasPendingDockerStop}" Command="{Binding ContinueDockerStopCommand}" />
+                                                    IsVisible="{Binding HasPendingDockerStop}" Command="{Binding ContinueDockerStopCommand}" CommandParameter="{Binding ConfirmationId}" />
                                             <Button Classes="tool" Content="查看重启策略恢复记录" Command="{Binding ReviewDockerPolicyCommand}" />
                                         </WrapPanel>
                                     </StackPanel>
@@ -547,14 +637,14 @@
                                                         <Grid Margin="0,0,16,0">
                                                             <Grid.ColumnDefinitions>
                                                                 <ColumnDefinition Width="44" />
-                                                                <ColumnDefinition Width="{Binding $parent[Window].((vm:MainViewModel)DataContext).ColWidth0}" />
-                                                                <ColumnDefinition Width="{Binding $parent[Window].((vm:MainViewModel)DataContext).ColWidth1}" />
-                                                                <ColumnDefinition Width="{Binding $parent[Window].((vm:MainViewModel)DataContext).ColWidth2}" />
-                                                                <ColumnDefinition Width="{Binding $parent[Window].((vm:MainViewModel)DataContext).ColWidth3}" />
-                                                                <ColumnDefinition Width="{Binding $parent[Window].((vm:MainViewModel)DataContext).ColWidth4}" />
-                                                                <ColumnDefinition Width="{Binding $parent[Window].((vm:MainViewModel)DataContext).ColWidth5}" />
-                                                                <ColumnDefinition Width="{Binding $parent[Window].((vm:MainViewModel)DataContext).ColWidth6}" />
-                                                                <ColumnDefinition Width="{Binding $parent[Window].((vm:MainViewModel)DataContext).ColWidth7}" />
+                                                                <ColumnDefinition Width="{Binding $parent[UserControl].((vm:PortsViewModel)DataContext).ColWidth0}" />
+                                                                <ColumnDefinition Width="{Binding $parent[UserControl].((vm:PortsViewModel)DataContext).ColWidth1}" />
+                                                                <ColumnDefinition Width="{Binding $parent[UserControl].((vm:PortsViewModel)DataContext).ColWidth2}" />
+                                                                <ColumnDefinition Width="{Binding $parent[UserControl].((vm:PortsViewModel)DataContext).ColWidth3}" />
+                                                                <ColumnDefinition Width="{Binding $parent[UserControl].((vm:PortsViewModel)DataContext).ColWidth4}" />
+                                                                <ColumnDefinition Width="{Binding $parent[UserControl].((vm:PortsViewModel)DataContext).ColWidth5}" />
+                                                                <ColumnDefinition Width="{Binding $parent[UserControl].((vm:PortsViewModel)DataContext).ColWidth6}" />
+                                                                <ColumnDefinition Width="{Binding $parent[UserControl].((vm:PortsViewModel)DataContext).ColWidth7}" />
                                                             </Grid.ColumnDefinitions>
                                                             <!-- 勾选列整格都是点击热区 -->
                                                             <Border Grid.Column="0" Padding="16,0,0,0"
@@ -565,8 +655,8 @@
                                                                           VerticalAlignment="Center" HorizontalAlignment="Left" />
                                                             </Border>
 
-                                                            <TextBlock Grid.Column="{Binding $parent[Window].((vm:MainViewModel)DataContext).ColIdx0}" Classes="port tableCell"
-                                                                       IsVisible="{Binding $parent[Window].((vm:MainViewModel)DataContext).IsColVisible0}"
+                                                            <TextBlock Grid.Column="{Binding $parent[UserControl].((vm:PortsViewModel)DataContext).ColIdx0}" Classes="port tableCell"
+                                                                       IsVisible="{Binding $parent[UserControl].((vm:PortsViewModel)DataContext).IsColVisible0}"
                                                                        Classes.web="{Binding IsCatWeb}"
                                                                        Classes.db="{Binding IsCatDb}"
                                                                        Classes.dev="{Binding IsCatDev}"
@@ -575,18 +665,18 @@
                                                                        Classes.app="{Binding IsCatApp}"
                                                                        Text="{Binding LocalPort}" />
 
-                                                            <Border Grid.Column="{Binding $parent[Window].((vm:MainViewModel)DataContext).ColIdx1}" Classes="pill"
+                                                            <Border Grid.Column="{Binding $parent[UserControl].((vm:PortsViewModel)DataContext).ColIdx1}" Classes="pill"
                                                                     Margin="8,0"
                                                                     Classes.listen="{Binding IsPillListen}"
                                                                     Classes.est="{Binding IsPillEstablished}"
                                                                     Classes.wait="{Binding IsPillTimeWait}"
                                                                     Classes.kernel="{Binding IsPillKernel}"
                                                                     Classes.idle="{Binding IsPillIdle}"
-                                                                    IsVisible="{Binding $parent[Window].((vm:MainViewModel)DataContext).IsColVisible1}">
+                                                                    IsVisible="{Binding $parent[UserControl].((vm:PortsViewModel)DataContext).IsColVisible1}">
                                                                 <TextBlock Text="{Binding StatusBadge}" FontFamily="{DynamicResource AppFontUi}" />
                                                             </Border>
 
-                                                            <Border Grid.Column="{Binding $parent[Window].((vm:MainViewModel)DataContext).ColIdx2}" Classes="tag"
+                                                            <Border Grid.Column="{Binding $parent[UserControl].((vm:PortsViewModel)DataContext).ColIdx2}" Classes="tag"
                                                                     Margin="8,0"
                                                                     Classes.web="{Binding IsCatWeb}"
                                                                     Classes.db="{Binding IsCatDb}"
@@ -594,34 +684,34 @@
                                                                     Classes.net="{Binding IsCatNet}"
                                                                     Classes.sys="{Binding IsCatSys}"
                                                                     Classes.app="{Binding IsCatApp}"
-                                                                    IsVisible="{Binding $parent[Window].((vm:MainViewModel)DataContext).IsColVisible2}">
+                                                                    IsVisible="{Binding $parent[UserControl].((vm:PortsViewModel)DataContext).IsColVisible2}">
                                                                 <TextBlock Text="{Binding ServiceCategory}" />
                                                             </Border>
 
-                                                            <TextBlock Grid.Column="{Binding $parent[Window].((vm:MainViewModel)DataContext).ColIdx7}" Classes="ellipsis tableCell"
-                                                                       IsVisible="{Binding $parent[Window].((vm:MainViewModel)DataContext).IsColVisible7}"
+                                                            <TextBlock Grid.Column="{Binding $parent[UserControl].((vm:PortsViewModel)DataContext).ColIdx7}" Classes="ellipsis tableCell"
+                                                                       IsVisible="{Binding $parent[UserControl].((vm:PortsViewModel)DataContext).IsColVisible7}"
                                                                        Text="{Binding ApplicationNameDisplay}" ToolTip.Tip="{Binding ApplicationNameTip}"
                                                                        FontSize="{DynamicResource TypeBody}" Foreground="{DynamicResource TextPrimary}" />
 
-                                                            <TextBlock Grid.Column="{Binding $parent[Window].((vm:MainViewModel)DataContext).ColIdx3}" Classes="ellipsis tableCell"
-                                                                       IsVisible="{Binding $parent[Window].((vm:MainViewModel)DataContext).IsColVisible3}"
+                                                            <TextBlock Grid.Column="{Binding $parent[UserControl].((vm:PortsViewModel)DataContext).ColIdx3}" Classes="ellipsis tableCell"
+                                                                       IsVisible="{Binding $parent[UserControl].((vm:PortsViewModel)DataContext).IsColVisible3}"
                                                                        Text="{Binding ProcessDisplay}" ToolTip.Tip="{Binding ProcessDisplay}" FontSize="{DynamicResource TypeBody}"
                                                                        FontWeight="Medium"
                                                                        Foreground="{DynamicResource TextPrimary}" />
 
-                                                            <TextBlock Grid.Column="{Binding $parent[Window].((vm:MainViewModel)DataContext).ColIdx4}" Classes="mono tableCell"
-                                                                       IsVisible="{Binding $parent[Window].((vm:MainViewModel)DataContext).IsColVisible4}"
+                                                            <TextBlock Grid.Column="{Binding $parent[UserControl].((vm:PortsViewModel)DataContext).ColIdx4}" Classes="mono tableCell"
+                                                                       IsVisible="{Binding $parent[UserControl].((vm:PortsViewModel)DataContext).IsColVisible4}"
                                                                        Text="{Binding PidDisplay}" FontSize="{DynamicResource TypeMono}"
                                                                        Foreground="{DynamicResource TextTertiary}" />
 
-                                                            <TextBlock Grid.Column="{Binding $parent[Window].((vm:MainViewModel)DataContext).ColIdx5}" Classes="mono tableCell"
-                                                                       IsVisible="{Binding $parent[Window].((vm:MainViewModel)DataContext).IsColVisible5}"
+                                                            <TextBlock Grid.Column="{Binding $parent[UserControl].((vm:PortsViewModel)DataContext).ColIdx5}" Classes="mono tableCell"
+                                                                       IsVisible="{Binding $parent[UserControl].((vm:PortsViewModel)DataContext).IsColVisible5}"
                                                                        Text="{Binding LocalEndpoint}" FontSize="{DynamicResource TypeMonoCaption}"
                                                                        Foreground="{DynamicResource TextMuted}" />
 
-                                                            <Grid Grid.Column="{Binding $parent[Window].((vm:MainViewModel)DataContext).ColIdx6}" Margin="8,0"
+                                                            <Grid Grid.Column="{Binding $parent[UserControl].((vm:PortsViewModel)DataContext).ColIdx6}" Margin="8,0"
                                                                   VerticalAlignment="Center" HorizontalAlignment="Left"
-                                                                  IsVisible="{Binding $parent[Window].((vm:MainViewModel)DataContext).IsColVisible6}">
+                                                                  IsVisible="{Binding $parent[UserControl].((vm:PortsViewModel)DataContext).IsColVisible6}">
                                                                 <Button Classes="danger" Width="76" Height="26"
                                                                         Content="{Binding ActionLabel}" FontSize="{DynamicResource TypeCaption}" Padding="0"
                                                                         HorizontalAlignment="Left"
@@ -858,5 +948,77 @@
                                 </Button>
                             </Grid>
                         </Border>
-                    </Grid>
+                                        <Panel x:Name="ColumnMenuOverlay" Grid.Row="0" Grid.RowSpan="2" IsVisible="{Binding IsColumnMenuOpen}" ZIndex="80">
+                        <Border Background="Transparent" PointerPressed="OnDismissColumnMenu" />
+                        <Border x:Name="ColumnMenuPanel" Classes="colMenu" MinWidth="326" HorizontalAlignment="Right"
+                                VerticalAlignment="Top" Margin="0,0,127,0">
+                            <StackPanel>
+                            <TextBlock Text="列设置" FontSize="{DynamicResource TypeCard}" FontWeight="SemiBold"
+                            Foreground="{DynamicResource TextPrimary}" Margin="12,12,12,8" />
+                            <StackPanel Spacing="1">
+                            <Border Classes="colMenuItem" Tag="0" PointerPressed="OnToggleColMenuItem">
+                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="9">
+                            <CheckBox Grid.Column="0" Theme="{StaticResource AppCheckBox}" IsChecked="{Binding IsColVisible0, Mode=OneWay}" IsHitTestVisible="False" Focusable="False"
+                            VerticalAlignment="Center" />
+                            <TextBlock Grid.Column="1" Text="端口" />
+                            </Grid>
+                            </Border>
+                            <Border Classes="colMenuItem" Tag="1" PointerPressed="OnToggleColMenuItem">
+                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="9">
+                            <CheckBox Grid.Column="0" Theme="{StaticResource AppCheckBox}" IsChecked="{Binding IsColVisible1, Mode=OneWay}" IsHitTestVisible="False" Focusable="False"
+                            VerticalAlignment="Center" />
+                            <TextBlock Grid.Column="1" Text="状态" />
+                            </Grid>
+                            </Border>
+                            <Border Classes="colMenuItem" Tag="2" PointerPressed="OnToggleColMenuItem">
+                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="9">
+                            <CheckBox Grid.Column="0" Theme="{StaticResource AppCheckBox}" IsChecked="{Binding IsColVisible2, Mode=OneWay}" IsHitTestVisible="False" Focusable="False"
+                            VerticalAlignment="Center" />
+                            <TextBlock Grid.Column="1" Text="服务分类" />
+                            </Grid>
+                            </Border>
+                            <Border Classes="colMenuItem" Tag="7" PointerPressed="OnToggleColMenuItem">
+                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="9">
+                            <CheckBox Grid.Column="0" Theme="{StaticResource AppCheckBox}" IsChecked="{Binding IsColVisible7, Mode=OneWay}" IsHitTestVisible="False" Focusable="False"
+                            VerticalAlignment="Center" />
+                            <TextBlock Grid.Column="1" Text="应用名称" />
+                            </Grid>
+                            </Border>
+                            <Border Classes="colMenuItem" Tag="3" PointerPressed="OnToggleColMenuItem">
+                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="9">
+                            <CheckBox Grid.Column="0" Theme="{StaticResource AppCheckBox}" IsChecked="{Binding IsColVisible3, Mode=OneWay}" IsHitTestVisible="False" Focusable="False"
+                            VerticalAlignment="Center" />
+                            <TextBlock Grid.Column="1" Text="进程名" />
+                            </Grid>
+                            </Border>
+                            <Border Classes="colMenuItem" Tag="4" PointerPressed="OnToggleColMenuItem">
+                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="9">
+                            <CheckBox Grid.Column="0" Theme="{StaticResource AppCheckBox}" IsChecked="{Binding IsColVisible4, Mode=OneWay}" IsHitTestVisible="False" Focusable="False"
+                            VerticalAlignment="Center" />
+                            <TextBlock Grid.Column="1" Text="PID" />
+                            </Grid>
+                            </Border>
+                            <Border Classes="colMenuItem" Tag="5" PointerPressed="OnToggleColMenuItem">
+                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="9">
+                            <CheckBox Grid.Column="0" Theme="{StaticResource AppCheckBox}" IsChecked="{Binding IsColVisible5, Mode=OneWay}" IsHitTestVisible="False" Focusable="False"
+                            VerticalAlignment="Center" />
+                            <TextBlock Grid.Column="1" Text="本地地址" />
+                            </Grid>
+                            </Border>
+                            <Border Classes="colMenuItem" Tag="6" PointerPressed="OnToggleColMenuItem">
+                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="9">
+                            <CheckBox Grid.Column="0" Theme="{StaticResource AppCheckBox}" IsChecked="{Binding IsColVisible6, Mode=OneWay}" IsHitTestVisible="False" Focusable="False"
+                            VerticalAlignment="Center" />
+                            <TextBlock Grid.Column="1" Text="操作" />
+                            </Grid>
+                            </Border>
+                            </StackPanel>
+                            <Border Height="1" Background="{DynamicResource BorderSoft}" Margin="0,6" />
+                            <Border Classes="colMenuItem" PointerPressed="OnResetColumns">
+                            <TextBlock Text="重置为默认列宽与顺序" Foreground="{DynamicResource TextTertiary}" />
+                            </Border>
+                            </StackPanel>
+                        </Border>
+                    </Panel>
+</Grid>
 </UserControl>

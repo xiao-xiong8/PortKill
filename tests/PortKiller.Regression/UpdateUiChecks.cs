@@ -165,10 +165,19 @@ internal static class UpdateUiChecks
             Program.Assert(starts == 0 && !interaction.IsConfirming, "更新就绪后未经确认即重启。");
             await interaction.PrimaryCommand.ExecuteAsync(null);
             Program.Assert(interaction.IsConfirming && starts == 0, "立即重启未经过用户确认。");
-            await interaction.ConfirmRestartCommand.ExecuteAsync(null);
+            await interaction.ConfirmRestartCommand.ExecuteAsync(Guid.NewGuid());
+            Program.Assert(starts == 0 && interaction.IsConfirming, "过期重启确认仍可安装。");
+            var oldRestart = interaction.RestartConfirmationId;
+            await interaction.ConfirmRestartCommand.ExecuteAsync(interaction.RestartConfirmationId);
             Program.Assert(starts == 1 && interaction.HasNotice && !interaction.IsInstalling, "安装准备失败后未恢复可操作状态。");
-            interaction.CancelConfirmationCommand.Execute(null);
+            interaction.CancelConfirmationCommand.Execute(interaction.RestartConfirmationId);
             Program.Assert(!interaction.IsConfirming && cancellations == 1, "取消重启未释放操作保护。");
+            interaction.RequestRestartConfirmation();
+            interaction.CancelConfirmationCommand.Execute(oldRestart);
+            await interaction.ConfirmRestartCommand.ExecuteAsync(oldRestart);
+            Program.Assert(interaction.IsConfirming && starts == 1 && cancellations == 1,
+                "旧重启事件消费或取消了新请求。");
+            interaction.CancelConfirmationCommand.Execute(interaction.RestartConfirmationId);
             interaction.AutomaticCheck = false;
             Program.Assert(interaction.AutomaticCheck && saves == 1, "偏好保存失败时界面未回退。");
 

@@ -1,3 +1,4 @@
+using PortKiller.Features.Ports;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
@@ -20,9 +21,10 @@ internal static class UiChecks
 
     /// <summary>沿用正式程序渲染配置，在 STA 线程运行消息循环。</summary>
     public static void Run(bool applicationNamesOnly = false, bool updatesOnly = false, bool screenFitOnly = false,
-        bool titleBarOnly = false)
+        bool titleBarOnly = false, string? mockScreenshotOutput = null)
     {
         global::PortKiller.Program.BuildAvaloniaApp().SetupWithoutStarting();
+        Console.WriteLine($"METRIC UI runtime dynamicCode={System.Runtime.CompilerServices.RuntimeFeature.IsDynamicCodeSupported}");
         using var stop = new CancellationTokenSource(Deadline);
         Exception? failure = null;
         bool completed = false;
@@ -36,6 +38,8 @@ internal static class UiChecks
         {
             try
             {
+                if (mockScreenshotOutput != null)
+                { await MockScreenshotChecks.RunAsync(mockScreenshotOutput); completed = true; return; }
                 if (titleBarOnly) { await TitleBarChecks.EdgesAndHitTargets(); completed = true; return; }
                 if (screenFitOnly) { await ScreenFitChecks.WindowLayout(); completed = true; return; }
                 if (applicationNamesOnly)
@@ -62,11 +66,17 @@ internal static class UiChecks
                 await CheckDiagnosticOrderingAsync();
                 await CheckOperationPreparationAsync(stop.Token);
                 await CheckMemoryDiagnosticsAsync(stop.Token);
+                await CheckHudWindowAsync();
                 await CheckWindowLifecycleAsync(stop.Token);
                 completed = true;
             }
             catch (Exception ex) { failure = ex; }
-            finally { stop.Cancel(); }
+            finally
+            {
+                try { await DesktopTestRuntime.StopAllAsync(); }
+                catch (Exception error) { failure ??= error; }
+                stop.Cancel();
+            }
         });
         Dispatcher.UIThread.MainLoop(stop.Token);
         if (failure != null) throw new InvalidOperationException("窗口回归失败。", failure);
@@ -75,20 +85,20 @@ internal static class UiChecks
 
     private static void CheckThemeTransitionPolicy()
     {
-        Program.Assert(MainViewModel.ShouldAnimateThemeTransition("跟随系统", "深色模式", false),
+        Program.Assert(PortKiller.Features.Settings.SettingsViewModel.ShouldAnimateThemeTransition("跟随系统", "深色模式", false),
             "跟随系统切换到深色应该启用主题过渡。");
-        Program.Assert(MainViewModel.ShouldAnimateThemeTransition("深色模式", "浅色模式", false),
+        Program.Assert(PortKiller.Features.Settings.SettingsViewModel.ShouldAnimateThemeTransition("深色模式", "浅色模式", false),
             "深色切换到浅色应该启用主题过渡。");
-        Program.Assert(MainViewModel.ShouldAnimateThemeTransition("浅色模式", "深色模式", false) &&
-            MainViewModel.ShouldAnimateThemeTransition("深色模式", "跟随系统", false),
+        Program.Assert(PortKiller.Features.Settings.SettingsViewModel.ShouldAnimateThemeTransition("浅色模式", "深色模式", false) &&
+            PortKiller.Features.Settings.SettingsViewModel.ShouldAnimateThemeTransition("深色模式", "跟随系统", false),
             "反向相邻主题切换应该同样启用主题过渡。");
-        Program.Assert(!MainViewModel.ShouldAnimateThemeTransition("跟随系统", "浅色模式", false),
+        Program.Assert(!PortKiller.Features.Settings.SettingsViewModel.ShouldAnimateThemeTransition("跟随系统", "浅色模式", false),
             "跨过中间档的主题切换不应该播放过渡。");
-        Program.Assert(!MainViewModel.ShouldAnimateThemeTransition("浅色模式", "跟随系统", false),
+        Program.Assert(!PortKiller.Features.Settings.SettingsViewModel.ShouldAnimateThemeTransition("浅色模式", "跟随系统", false),
             "反向跨档的主题切换不应该播放过渡。");
-        Program.Assert(!MainViewModel.ShouldAnimateThemeTransition("浅色模式", "跟随系统", true),
+        Program.Assert(!PortKiller.Features.Settings.SettingsViewModel.ShouldAnimateThemeTransition("浅色模式", "跟随系统", true),
             "开启减少界面动效后不应该播放主题过渡。");
-        Program.Assert(!MainViewModel.ShouldAnimateThemeTransition("未知主题", "深色模式", false),
+        Program.Assert(!PortKiller.Features.Settings.SettingsViewModel.ShouldAnimateThemeTransition("未知主题", "深色模式", false),
             "未知主题值不应该误触发过渡。");
         Console.WriteLine("PASS 主题切换仅在相邻档位且允许动效时启用过渡");
     }
@@ -97,7 +107,7 @@ internal static class UiChecks
     private static void CheckListScrollingContract()
     {
         Application.Current!.RequestedThemeVariant = ThemeVariant.Dark;
-        var vm = new MainViewModel();
+        var vm = DesktopTestRuntime.Create().ViewModel;
         vm.TotalCount = 500;
         vm.FilteredCount = 500;
         for (int port = 10000; port < 10500; port++) vm.FilteredItems.Add(new PortConnectionItem
@@ -109,7 +119,7 @@ internal static class UiChecks
             RawState = PortKiller.Native.MibTcpState.Listen,
             Pid = Environment.ProcessId
         });
-        var window = new MainWindow { DataContext = vm, ShowActivated = false };
+        var window = new MainWindow { DataContext = vm.Shell, ShowActivated = false };
         try
         {
             window.Measure(new Size(1440, 900));
@@ -210,7 +220,7 @@ internal static class UiChecks
 
     private static async Task CheckInspectorAccuracyAsync(CancellationToken cancellationToken)
     {
-        var vm = new MainViewModel();
+        var vm = DesktopTestRuntime.Create().ViewModel;
         System.Diagnostics.Process? child = null;
         try
         {
@@ -221,24 +231,33 @@ internal static class UiChecks
             peer.Pid = row.Pid;
             peer.ProcessName = row.ProcessName;
             RefreshChecks.Publish(vm, new() { row, peer });
-            while (vm.InspExePath == "正在读取…") await Task.Delay(10, cancellationToken);
-            Program.Assert(System.IO.File.Exists(vm.InspExePath), "详情没有读到自有进程路径。");
-            var previousPath = vm.InspExePath;
+            while (vm.Inspector.InspExePath == "正在读取…") await Task.Delay(10, cancellationToken);
+            Program.Assert(System.IO.File.Exists(vm.Inspector.InspExePath), "详情没有读到自有进程路径。");
+            var previousPath = vm.Inspector.InspExePath;
             int pathChanges = 0;
-            vm.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(vm.InspExePath)) pathChanges++; };
+            vm.Inspector.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(vm.Inspector.InspExePath)) pathChanges++; };
             vm.FocusRow(peer);
             vm.FocusRow(peer);
-            Program.Assert(vm.InspExePath == previousPath && pathChanges == 0 && vm.InspMeta.Contains("10001"),
+            Program.Assert(vm.Inspector.InspExePath == previousPath && pathChanges == 0 && vm.Inspector.InspMeta.Contains("10001"),
                 "同一进程切换端口重复查询详情或端口信息未更新。");
 
             child = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(Environment.ProcessPath!, "--owned-child")
                 { UseShellExecute = false, CreateNoWindow = true, WindowStyle = System.Diagnostics.ProcessWindowStyle.Hidden })!;
             // 网络表完全相同，F5 仍必须重新读取已经变化的进程子树。
             vm.ApplyScanResult(new ScanResult { Items = new PortConnection[] { row, peer }, HasChanged = false, Fingerprint = 1 }, force: true);
-            while (vm.InspExePath == "正在读取…") await Task.Delay(10, cancellationToken);
-            Program.Assert(vm.InspChildren.Any(x => x.Pid == child.Id), "强制刷新未更新同一进程的子树。");
+            while (vm.Inspector.InspExePath == "正在读取…") await Task.Delay(10, cancellationToken);
+            Program.Assert(vm.Inspector.InspChildren.Any(x => x.Pid == child.Id), "强制刷新未更新同一进程的子树。");
+            var reused = RefreshChecks.Row(10002);
+            reused.Pid = Environment.ProcessId;
+            reused.ProcessName = row.ProcessName;
+            using var process = System.Diagnostics.Process.GetCurrentProcess();
+            reused.ProcessCreationTime = process.StartTime.ToFileTimeUtc() + 1;
+            vm.FocusRow(reused);
+            while (vm.Inspector.Pending != 0) await Task.Delay(10, cancellationToken);
+            Program.Assert(vm.Inspector.InspExePath == "进程已退出或实例身份已变化" && vm.Inspector.InspChildren.Count == 0,
+                "实例创建时间不匹配时展示了当前同 PID 进程的详情。");
             vm.FocusRow(RefreshChecks.Row(11000));
-            Program.Assert(vm.InspExePath == "正在读取…" && vm.InspStartTime == "—" && vm.InspChildren.Count == 0,
+            Program.Assert(vm.Inspector.InspExePath == "正在读取…" && vm.Inspector.InspStartTime == "—" && vm.Inspector.InspChildren.Count == 0,
                 "新进程加载期间仍显示或允许复制旧进程详情。");
         }
         finally
@@ -250,7 +269,7 @@ internal static class UiChecks
                 child.Dispose();
             }
         }
-        Console.WriteLine("PASS 进程详情复用、切换准确性与强制刷新子树");
+        Console.WriteLine("PASS 进程详情复用、切换准确性、强制刷新子树与实例身份核验");
     }
 
     private static async Task CheckMemoryDiagnosticsAsync(CancellationToken cancellationToken)
@@ -327,7 +346,10 @@ internal static class UiChecks
                 .Select(x => x.DisplayName).OrderBy(x => x, StringComparer.CurrentCulture)),
             "分片加载丢失默认项、排序或不可用字体过滤。");
 
-        while (!TypographyService.IsFontListReady) await Task.Delay(10, cancellationToken);
+        // 前面的窗口夹具已经停止，不能依赖其已取消的字体枚举任务。
+        await DesktopTestRuntime.StopAllAsync();
+        TypographyService.RequestFontList(cancellationToken);
+        await TypographyService.FontListCompletion.WaitAsync(cancellationToken);
         var cached = TypographyService.Fonts;
         int readyEvents = 0;
         void OnReady() => readyEvents++;
@@ -349,13 +371,13 @@ internal static class UiChecks
     private static async Task CheckOperationPreparationAsync(CancellationToken cancellationToken)
     {
         var scanner = new ControlledSnapshotScanner();
-        var vm = new MainViewModel(new HttpSysDiagnosticService(), scanner);
+        var vm = DesktopTestRuntime.Create(new HttpSysDiagnosticService(), scanner).ViewModel;
         var root = RefreshChecks.Row(12000);
         try
         {
             RefreshChecks.Publish(vm, new() { root });
             root = vm.FilteredItems.Single();
-            while (vm.InspExePath == "正在读取…") await Task.Delay(10, cancellationToken);
+            while (vm.Inspector.InspExePath == "正在读取…") await Task.Delay(10, cancellationToken);
             vm.ToggleCheck(root);
             scanner.Arm();
             var focused = vm.KillFocusedAsync();
@@ -363,7 +385,7 @@ internal static class UiChecks
             await vm.KillFocusedAsync();
             await vm.KillCheckedAsync();
             await vm.KillFocusedTreeAsync();
-            await vm.ConfirmFamilyKillAsync();
+            await vm.ConfirmFamilyKillAsync(vm.ConfirmationId);
             Program.Assert(scanner.RequestCount == 1 && !vm.IsFamilyConfirmVisible,
                 "准备阶段仍创建了重复目标查询或错误弹窗。");
             scanner.Complete(FamilySnapshot(root));
@@ -375,7 +397,7 @@ internal static class UiChecks
             await vm.KillFocusedAsync();
             Program.Assert(scanner.RequestCount == 1 && vm.FamilyConfirmDesc == desc,
                 "待确认范围被另一个入口覆盖。");
-            vm.CancelFamilyKill();
+            vm.CancelFamilyKill(vm.ConfirmationId);
 
             scanner.Arm();
             var batch = vm.KillCheckedAsync();
@@ -387,7 +409,7 @@ internal static class UiChecks
             await batch;
             Program.Assert(vm.IsFamilyConfirmVisible && vm.FamilyConfirmChips.Count == 2,
                 "取消上次操作后入口未恢复，或批量确认范围错误。");
-            vm.CancelFamilyKill();
+            vm.CancelFamilyKill(vm.ConfirmationId);
 
             scanner.Arm();
             var closing = vm.KillFocusedAsync();
@@ -412,7 +434,7 @@ internal static class UiChecks
             {
                 [child.Id] = new() { Pid = child.Id, ProcessName = child.ProcessName + ".exe" }
             });
-            var executing = new MainViewModel(new HttpSysDiagnosticService(), executingScanner);
+            var executing = DesktopTestRuntime.Create(new HttpSysDiagnosticService(), executingScanner).ViewModel;
             try
             {
                 var owned = RefreshChecks.Row(0, process: child.ProcessName + ".exe");
@@ -470,15 +492,18 @@ internal static class UiChecks
     private static async Task CheckDiagnosticOrderingAsync()
     {
         var service = new ControlledDiagnosticService();
-        var vm = new MainViewModel(service);
+        var vm = DesktopTestRuntime.Create(service).ViewModel;
         try
         {
-            var states = vm.LoadServiceStatesAsync();
-            Program.Assert(ReferenceEquals(states, vm.LoadServiceStatesAsync()), "并发服务状态查询未合并。");
+            var states = vm.Kernel.LoadServiceStatesAsync();
+            Program.Assert(ReferenceEquals(states, vm.Kernel.LoadServiceStatesAsync()), "并发服务状态查询未合并。");
             await states;
 
-            vm.KernelItems.Add(RefreshChecks.Row(80));
-            var first = vm.RunKernelDiagnosticAsync();
+            var kernel = RefreshChecks.Row(80);
+            kernel.Pid = 4; kernel.ProcessName = "System"; kernel.IsHttpSys = true;
+            vm.ApplyScanResult(new ScanResult { Items = new[] { kernel }, HasChanged = true }, true);
+            vm.Shell.Select("kernel-diagnostics");
+            var first = vm.Kernel.RunKernelDiagnosticAsync();
             vm.FocusRow(RefreshChecks.Row(8080));
             var second = vm.DiagnoseFocusedAsync();
             Program.Assert(service.Requests.Count == 2 && service.Requests[0].Token.IsCancellationRequested,
@@ -487,23 +512,23 @@ internal static class UiChecks
             await second;
             service.Requests[0].Completion.SetResult(new() { Port = 80, Summary = "stale:80" });
             await first;
-            Program.Assert(vm.DiagnosticReport == "latest:8080", "较慢的旧请求覆盖了新端口报告。");
+            Program.Assert(vm.Kernel.DiagnosticReport == "latest:8080", "较慢的旧请求覆盖了新端口报告。");
 
-            var failing = vm.RunKernelDiagnosticAsync();
+            var failing = vm.Kernel.RunKernelDiagnosticAsync();
             var newest = vm.DiagnoseFocusedAsync();
             service.Requests[3].Completion.SetResult(new() { Port = 8080, Summary = "newest:8080" });
             await newest;
             service.Requests[2].Completion.SetException(new InvalidOperationException("过期请求的错误"));
             await failing;
-            Program.Assert(vm.DiagnosticReport == "newest:8080", "过期请求的错误覆盖了最新成功报告。");
+            Program.Assert(vm.Kernel.DiagnosticReport == "newest:8080", "过期请求的错误覆盖了最新成功报告。");
 
-            var pending = vm.RunKernelDiagnosticAsync();
+            var pending = vm.Kernel.RunKernelDiagnosticAsync();
             vm.PrepareShutdown();
             var request = service.Requests[4];
             Program.Assert(request.Token.IsCancellationRequested, "退出未取消在途诊断。");
             request.Completion.SetCanceled(request.Token);
             await pending;
-            await vm.RunKernelDiagnosticAsync();
+            await vm.Kernel.RunKernelDiagnosticAsync();
             Program.Assert(service.Requests.Count == 5, "退出后仍创建了诊断任务。");
         }
         finally { vm.PrepareShutdown(); }
@@ -526,10 +551,10 @@ internal static class UiChecks
     /// <summary>未启动的模型不写配置；强制套用所有滑块模板验证资源类型。</summary>
     private static void CheckTemplates()
     {
-        var vm = new MainViewModel();
-        var window = new MainWindow { DataContext = vm };
-        vm.CurrentView = 2;
-        vm.SettingsTab = "appearance";
+        var vm = DesktopTestRuntime.Create().ViewModel;
+        var window = new MainWindow { DataContext = vm.Shell };
+        vm.Shell.Select("settings");
+        vm.Settings.SettingsTab = "appearance";
         foreach (var theme in new[] { ThemeVariant.Light, ThemeVariant.Dark })
         {
             Application.Current!.RequestedThemeVariant = theme;
@@ -556,48 +581,92 @@ internal static class UiChecks
         }
         var copy = window.GetLogicalDescendants().OfType<Button>().First(x => Equals(x.Content, "复制报告"));
         Program.Assert(ReferenceEquals(copy.Command, vm.CopyOperationReportCommand), "复制报告仍绑定到当前行。");
-        vm.SettingsTab = "startup";
+        vm.Settings.SettingsTab = "startup";
         var autoStart = window.GetLogicalDescendants().OfType<ToggleButton>().Single(x => x.Name == "AutoStartSwitch");
-        Program.Assert(vm.IsAutoStart && autoStart.IsChecked == true, "开机启动开关未默认开启。");
+        Program.Assert(vm.Settings.IsAutoStart && autoStart.IsChecked == true, "开机启动开关未默认开启。");
         // 未 StartAsync 的模型只验证绑定，不写真实注册表或用户配置。
-        vm.IsAutoStart = false;
+        vm.Settings.IsAutoStart = false;
         Program.Assert(autoStart.IsChecked == false, "开机启动关闭状态未同步到设置开关。");
-        vm.IsAutoStart = true;
+        vm.Settings.IsAutoStart = true;
         Program.Assert(autoStart.IsChecked == true, "开机启动开启状态未同步到设置开关。");
-        vm.SettingsTab = "engine";
-        vm.IsUpdateReady = true;
+        vm.Settings.SettingsTab = "engine";
+        vm.UpdateUi.Apply(new(PortKiller.Updates.UpdateStage.Ready, "已就绪但没有校验包"));
         vm.RequestInstallUpdateCommand.Execute(null);
         Program.Assert(!vm.IsUpdateConfirmVisible, "没有已校验的更新包仍允许安装确认。");
         var openUpdate = window.GetLogicalDescendants().OfType<Button>().First(x => Equals(x.Content, "打开更新窗口"));
-        Program.Assert(ReferenceEquals(openUpdate.Command, vm.OpenUpdatesCommand), "设置页没有打开独立更新窗口的入口。");
-        vm.CancelInstallUpdateCommand.Execute(null);
+        Program.Assert(ReferenceEquals(openUpdate.Command, vm.Settings.OpenUpdatesCommand), "设置页没有打开独立更新窗口的入口。");
+        vm.CancelInstallUpdateCommand.Execute(vm.UpdateUi.RestartConfirmationId);
         Program.Assert(!vm.IsUpdateConfirmVisible, "稍后更新没有关闭确认。");
-        vm.IsInstallingUpdate = true;
-        vm.RequestInstallUpdateCommand.Execute(null);
-        Program.Assert(!vm.IsUpdateConfirmVisible, "安装准备期间允许重复打开确认。");
-        vm.IsInstallingUpdate = false;
         window.PrepareClose();
         window.Close();
         Console.WriteLine("PASS 深浅主题模板及复制报告绑定");
     }
 
+    private static async Task CheckHudWindowAsync()
+    {
+        using var runtime = DesktopTestRuntime.Create();
+        var hud = runtime.Hud;
+        var window = new HudWindow { DataContext = hud, Position = new PixelPoint(-20000, -20000) };
+        var previousTheme = Application.Current!.RequestedThemeVariant;
+        try
+        {
+            foreach (var theme in new[] { ThemeVariant.Light, ThemeVariant.Dark })
+            {
+                Application.Current.RequestedThemeVariant = theme;
+                runtime.Snapshots.Publish([RefreshChecks.Row(18222, PortKiller.Native.MibTcpState.Listen)]);
+                hud.IsHudVisible = true;
+                window.Show();
+                await Dispatcher.UIThread.InvokeAsync(window.UpdateLayout, DispatcherPriority.Background);
+                var rows = window.GetVisualDescendants().OfType<ItemsControl>().Single();
+                Program.Assert(ReferenceEquals(rows.ItemsSource, hud.HudRows) && rows.ItemCount == 1
+                    && window.GetVisualDescendants().OfType<TextBlock>().Any(text => text.Text == "18222")
+                    && !window.ShowActivated && !window.ShowInTaskbar && window.Topmost,
+                    "HUD 未绑定独立快照、模板未呈现端口，或改变了不抢焦点的窗口设置。");
+                window.Close();
+                Program.Assert(!window.IsVisible, "HUD 关闭未隐藏可复用窗口。");
+                hud.IsHudVisible = false;
+                runtime.Snapshots.Publish([RefreshChecks.Row(18223, PortKiller.Native.MibTcpState.Listen)]);
+                hud.IsHudVisible = true;
+                window.Show(); window.UpdateLayout();
+                Program.Assert(hud.HudRows.Single().Port == "18223", "HUD 重开仍显示旧工作区。");
+                window.GetVisualDescendants().OfType<Button>().First().RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+                Program.Assert(!hud.IsHudVisible, "HUD 关闭入口没有修改独立可见状态。");
+                window.Hide();
+            }
+        }
+        finally
+        {
+            window.DataContext = null; window.Close();
+            await runtime.StopAsync();
+            Application.Current.RequestedThemeVariant = previousTheme;
+        }
+        Console.WriteLine("PASS HUD 深浅主题模板、独立快照、隐藏重开与关闭状态");
+    }
+
     /// <summary>实际启动窗口并刷新；关闭前确认托盘集合立即清空。</summary>
     private static async Task CheckWindowLifecycleAsync(CancellationToken cancellationToken)
     {
-        var vm = new MainViewModel();
-        var window = new MainWindow { DataContext = vm, ShowActivated = false, Position = new PixelPoint(-20000, -20000) };
+        using var runtime = DesktopTestRuntime.Create();
+        var vm = runtime.ViewModel;
+        var window = new MainWindow { DataContext = vm.Shell, ShowActivated = false, Position = new PixelPoint(-20000, -20000) };
         try
         {
             window.Show();
             while (vm.TotalCount == 0 && !vm.HasScanError)
                 await Task.Delay(50, cancellationToken);
             Program.Assert(!vm.HasScanError && vm.TotalCount > 0, "启动未完成有效扫描。");
+            var initialization = vm.StartAsync();
+            Program.Assert(ReferenceEquals(initialization, vm.StartAsync()), "重复启动没有共享同一次初始化。");
+            await initialization;
             await Task.WhenAll(vm.Refresh(), vm.Refresh(), vm.Refresh());
             Program.Assert(!vm.HasScanError, "并发刷新失败。");
             var pending = vm.Refresh();
             window.PrepareClose();
             window.PrepareClose();
             await pending;
+            await runtime.StopAsync();
+            Program.Assert(runtime.IsStopping && runtime.Lifetime.IsCancellationRequested,
+                "窗口退出没有停止所属 Runtime 或取消共享令牌。");
             Program.Assert(TrayIcon.GetIcons(Application.Current!)?.Count == 0, "退出后托盘集合未清空。");
             Console.WriteLine($"PASS 窗口启动、合并刷新、扫描中退出和托盘清理（{vm.TotalCount} 条连接）");
         }

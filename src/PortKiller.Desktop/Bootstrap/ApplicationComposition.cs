@@ -53,9 +53,9 @@ internal static class ApplicationComposition
     internal static PortKiller.Shell.ToolRegistration[] CreateToolCatalog(PortKiller.Features.Ports.PortsViewModel ports,
         PortKiller.Features.KernelDiagnostics.KernelDiagnosticsViewModel kernel, PortKiller.Features.Settings.SettingsViewModel settings) =>
     [
-        new("ports", "端口监控", "M3 4h18v7H3z M3 14h18v7H3z", () => ports),
-        new("kernel-diagnostics", "内核诊断", "M12 21s7-3.2 7-9V5.6L12 3 5 5.6V12c0 5.8 7 9 7 9Z M9 12l2 2 4-4", () => kernel),
-        new("settings", "系统设置", "M12 3v3 M12 18v3 M3 12h3 M18 12h3 M6 6l2 2 M16 16l2 2 M6 18l2-2 M16 8l2-2 M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0", () => settings)
+        new("ports", "端口监控", "M3 4h18v7H3z M3 14h18v7H3z", () => ports, OwnsPage: false),
+        new("kernel-diagnostics", "内核诊断", "M12 21s7-3.2 7-9V5.6L12 3 5 5.6V12c0 5.8 7 9 7 9Z M9 12l2 2 4-4", () => kernel, OwnsPage: false),
+        new("settings", "系统设置", "M12 3v3 M12 18v3 M3 12h3 M18 12h3 M6 6l2 2 M16 16l2 2 M6 18l2-2 M16 8l2-2 M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0", () => settings, OwnsPage: false)
     ];
 
     internal static PortToolServices CreatePortServices(

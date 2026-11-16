@@ -48,7 +48,7 @@ public partial class PortsViewModel
         {
             Interlocked.Exchange(ref _metadataPostPending, 0);
             if (_shuttingDown) return;
-            if (!IsPortsViewVisible) { _queryDirty = true; return; }
+            if (!_isActive) { _queryDirty = true; return; }
             ApplyProcessMetadata(MetadataSnapshot);
             if (_queryInFlight || !string.IsNullOrWhiteSpace(SearchText) || _sortCol == 7)
             {
@@ -69,7 +69,7 @@ public partial class PortsViewModel
     {
         if (_shuttingDown || result.Version != _connectionQueries.Version) return;
         _queryInFlight = false;
-        if (!IsPortsViewVisible) { _queryDirty = true; return; }
+        if (!_isActive) { _queryDirty = true; return; }
         if (result.Query.RespectInteractionHold && IsMergeHeld) { _mergePending = true; return; }
         CommitConnectionQuery(result.Query, result.Items);
     }, PortKiller.Desktop.Application.Capabilities.UiPriority.Background);
@@ -90,7 +90,7 @@ public partial class PortsViewModel
     }
     private void ResumePortQueries()
     {
-        if (IsPortsViewVisible && _queryDirty)
+        if (_isActive && _queryDirty)
         { _queryDirty = false; ApplyFilter(); }
     }
     internal void EnableBackgroundConnectionQueries() => _backgroundQueriesEnabled = true;

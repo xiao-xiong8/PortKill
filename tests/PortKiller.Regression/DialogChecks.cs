@@ -36,7 +36,7 @@ internal static class DialogChecks
         {
             // 固定帧验证不采样 120ms 动画的中间色；过渡开关另外检查。
             window.Classes.Add("nomotion");
-            window.Show(); window.DataContext = vm.Shell;
+            window.Show(); window.DataContext = DesktopTestRuntime.For(vm).Shell;
             foreach (var theme in new[] { ThemeVariant.Light, ThemeVariant.Dark })
             {
                 app.RequestedThemeVariant = theme;

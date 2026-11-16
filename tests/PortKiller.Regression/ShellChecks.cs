@@ -62,17 +62,17 @@ internal static class ShellChecks
         }
 
         var vm = DesktopTestRuntime.Create().ViewModel;
-        var window = new MainWindow { DataContext = vm.Shell };
+        var window = new MainWindow { DataContext = DesktopTestRuntime.For(vm).Shell };
         try
         {
             window.Measure(new Size(1440, 900));
             window.Arrange(new Rect(0, 0, 1440, 900));
-            vm.Shell.SwitchToolCommand.Execute("settings");
-            Program.Assert(vm.Shell.Selected.Id == "settings" &&
+            DesktopTestRuntime.For(vm).Shell.SwitchToolCommand.Execute("settings");
+            Program.Assert(DesktopTestRuntime.For(vm).Shell.Selected.Id == "settings" &&
                 window.GetLogicalDescendants().OfType<PortKiller.Features.Settings.SettingsView>().Single().IsVisible,
                 "注册导航没有切换到独立设置页面。");
-            vm.Shell.Select("kernel-diagnostics");
-            Program.Assert(vm.Shell.Selected.Id == "kernel-diagnostics", "既有导航入口未同步注册表。");
+            DesktopTestRuntime.For(vm).Shell.Select("kernel-diagnostics");
+            Program.Assert(DesktopTestRuntime.For(vm).Shell.Selected.Id == "kernel-diagnostics", "既有导航入口未同步注册表。");
         }
         finally { window.PrepareClose(); window.Close(); }
         Console.WriteLine("PASS 注册导航、独立页面及扩展工具生命周期");

@@ -40,10 +40,10 @@ internal static class RefreshChecks
         try
         {
             Publish(vm, new() { Row(10000, MibTcpState.Listen) });
-            vm.Hud.IsHudVisible = true;
+            DesktopTestRuntime.For(vm).Hud.IsHudVisible = true;
             vm.SetListInteractionHold(true);
             Publish(vm, new());
-            Program.Assert(vm.FilteredItems.Count == 1 && vm.TotalCount == 0 && vm.Hud.HudRows.Count == 0,
+            Program.Assert(vm.FilteredItems.Count == 1 && vm.TotalCount == 0 && DesktopTestRuntime.For(vm).Hud.HudRows.Count == 0,
                 "空快照被旧列表回填为仍在监听的 HUD 记录。");
             Publish(vm, new() { Row(11000, MibTcpState.Listen) }, force: true);
             int changes = 0;
@@ -164,16 +164,16 @@ internal static class RefreshChecks
         try
         {
             Publish(vm, new() { Row(10000, MibTcpState.Listen) });
-            vm.Hud.IsHudVisible = true;
+            DesktopTestRuntime.For(vm).Hud.IsHudVisible = true;
             int hudChanges = 0, chipChanges = 0;
-            vm.Hud.HudRows.CollectionChanged += (_, _) => hudChanges++;
+            DesktopTestRuntime.For(vm).Hud.HudRows.CollectionChanged += (_, _) => hudChanges++;
             vm.Inspector.InspPorts.CollectionChanged += (_, _) => chipChanges++;
             var unrelated = Row(11000);
             unrelated.Pid++;
             Publish(vm, new() { Row(10000, MibTcpState.Listen), unrelated });
             Program.Assert(hudChanges == 0 && chipChanges == 0,
                 "无关连接改变仍重建 HUD 或详情端口。");
-            vm.Hud.IsHudVisible = false;
+            DesktopTestRuntime.For(vm).Hud.IsHudVisible = false;
             vm.SetListInteractionHold(true);
             for (int port = 12000; port < 12020; port++)
                 Publish(vm, new() { Row(port, MibTcpState.Listen) });
@@ -182,8 +182,8 @@ internal static class RefreshChecks
             vm.SetListInteractionHold(false);
             Program.Assert(vm.FilteredItems.Count == 1 && vm.FilteredItems[0].LocalPort == 12019,
                 "交互结束未合入最新快照。");
-            vm.Hud.IsHudVisible = true;
-            Program.Assert(vm.Hud.HudRows.Count == 1 && vm.Hud.HudRows[0].Port == "12019", "HUD 恢复显示旧快照。");
+            DesktopTestRuntime.For(vm).Hud.IsHudVisible = true;
+            Program.Assert(DesktopTestRuntime.For(vm).Hud.HudRows.Count == 1 && DesktopTestRuntime.For(vm).Hud.HudRows[0].Port == "12019", "HUD 恢复显示旧快照。");
         }
         finally { vm.PrepareShutdown(); }
     }

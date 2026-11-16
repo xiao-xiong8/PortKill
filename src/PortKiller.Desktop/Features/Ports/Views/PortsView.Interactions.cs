@@ -281,10 +281,6 @@ public partial class PortsView
         e.Handled = true;
     }
 
-    internal void OnDismissToast(object? sender, RoutedEventArgs e)
-    {
-        if (Vm != null) Vm.IsToastVisible = false;
-    }
 
     internal async void OnRetryScan(object? sender, RoutedEventArgs e)
     {

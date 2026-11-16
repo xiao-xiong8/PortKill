@@ -163,20 +163,11 @@ public partial class PortsViewModel
         _dependencies.Workspace.ScanFailed -= OnWorkspaceScanFailed;
         _dependencies.Notifications.TryCleanup("ToastShutdown", () => { _toastCancellation?.Cancel(); _toastCancellation?.Dispose(); _toastCancellation = null; });
         _dependencies.Notifications.TryCleanup("SearchShutdown", () => { _searchDebounceCts?.Cancel(); _searchDebounceCts?.Dispose(); _searchDebounceCts = null; });
-        _dependencies.Notifications.TryCleanup("UpdatesShutdown", StopUpdates);
         _dependencies.Notifications.TryCleanup("PortQueriesShutdown", DisposeProcessMetadata);
-        if (Shell != null) Shell.SelectionChanged -= OnToolSelected;
-        _dependencies.Notifications.TryCleanup("UpdateUiShutdown", UpdateUi.Dispose);
-        Settings.PropertyChanged -= OnSettingsChanged;
         _dependencies.Notifications.Published -= OnDesktopNotice;
-        _dependencies.Notifications.HostRequested -= OnDesktopHostRequested;
-        Settings.Dispose();
-        Kernel.Dispose();
-        Inspector.PropertyChanged -= OnInspectorChanged;
         Inspector.FilterRequested -= OnInspectorFilter;
         Inspector.KillRequested -= OnInspectorKill;
         Inspector.DiagnosisRequested -= OnInspectorDiagnosis;
-        Inspector.Dispose();
         foreach (var item in FilteredItems) item.PropertyChanged -= OnItemPropertyChanged;
     }
 }

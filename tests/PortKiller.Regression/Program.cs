@@ -46,6 +46,8 @@ internal static class Program
                 Run("Mock 保存失败、重试与并发串行化", SettingsCoordinatorChecks.StagingFailureAndSerialization);
                 Run("Mock 自启动失败回滚", SettingsCoordinatorChecks.AutoStartRollback);
                 Run("桌面分层源码依赖约束", ArchitectureChecks.DesktopLayerBoundaries);
+                Run("Mock 页面释放归属与延迟创建", DesktopCoordinatorChecks.PageOwnership);
+                RunAsync("Mock Shell 协调、页面联动与停止保护", DesktopCoordinatorChecks.RoutingAndShutdown).GetAwaiter().GetResult();
                 int mockUi = Array.IndexOf(args, "--mock-ui-only");
                 if (mockUi >= 0)
                 {
@@ -111,6 +113,8 @@ internal static class Program
             Run("确认身份、冻结目标与共享快照隔离", DesktopCoordinationChecks.ConfirmationAndSnapshotIsolation);
             RunAsync("桌面任务封入口、排空与失败观察", DesktopCoordinationChecks.TaskScopeDrainsAndObservesFailures).GetAwaiter().GetResult();
             Run("桌面分层源码依赖约束", ArchitectureChecks.DesktopLayerBoundaries);
+            Run("页面释放归属与延迟创建", DesktopCoordinatorChecks.PageOwnership);
+            RunAsync("Shell 协调、页面联动与停止保护", DesktopCoordinatorChecks.RoutingAndShutdown).GetAwaiter().GetResult();
             Run("配置单次加载、快照隔离与局部合并", SettingsCoordinatorChecks.LoadingAndPartialUpdates);
             Run("配置暂存、保存失败重试与并发串行化", SettingsCoordinatorChecks.StagingFailureAndSerialization);
             Run("配置协调下自启动意愿与系统失败回滚", SettingsCoordinatorChecks.AutoStartRollback);

@@ -1,27 +1,20 @@
 using System;
-using System.IO;
-using System.Net.NetworkInformation;
-using System.Threading;
 using System.Threading.Tasks;
-using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using PortKiller.Services;
 using PortKiller.Updates;
 using PortKiller.Features.Updates;
 
-namespace PortKiller.Features.Ports;
+namespace PortKiller.Shell;
 
-public partial class PortsViewModel
+public sealed partial class DesktopCoordinator
 {
-    private PortKiller.Desktop.Application.Updates.DesktopUpdateWorkflow Updates => _dependencies.Updates;
-    public UpdateViewModel UpdateUi { get; private set; } = null!;
-    public event Action? RequestShowUpdates;
-    public bool AutoCheckForUpdates { get => UpdateUi.AutomaticCheck; set => UpdateUi.SetAutomaticCheck(value); }
+    private PortKiller.Desktop.Application.Updates.DesktopUpdateWorkflow Updates => _updates;
+    private UpdateViewModel UpdateUi => _updateUi;
+    public bool AutoCheckForUpdates { get => UpdateUi.AutomaticCheck; set { if (!IsStopping) UpdateUi.SetAutomaticCheck(value); } }
     public string UpdateStatus => UpdateUi.Snapshot.Message;
     public bool IsUpdateReady => UpdateUi.IsReady;
     public bool IsUpdateConfirmVisible => UpdateUi.IsConfirming || Updates.IsConfirming;
     public bool IsInstallingUpdate => UpdateUi.IsInstalling || Updates.IsInstalling;
-    [ObservableProperty] private bool _isUpdateToast;
     public string UpdateToastActionText => UpdateUi?.Snapshot.Stage switch
     {
         UpdateStage.Available => "立即更新",
@@ -97,6 +90,7 @@ public partial class PortsViewModel
 
     private void RefreshUpdateBadgeProperties()
     {
+        _ports.ToastActionText = UpdateToastActionText;
         OnPropertyChanged(nameof(IsUpdateBadgeVisible));
         OnPropertyChanged(nameof(IsUpdateBadgeAvailable));
         OnPropertyChanged(nameof(IsUpdateBadgeDownloading));
@@ -109,16 +103,14 @@ public partial class PortsViewModel
         OnPropertyChanged(nameof(UpdateToastActionText));
     }
 
-    private void InitializeUpdateUi()
-    {
-        UpdateUi = _dependencies.UpdateUi;
-        UpdateUi.PropertyChanged += OnUpdateUiChanged;
-        Updates.InstallationChanged += OnInstallationChanged;
-    }
     private void OnInstallationChanged()
-    { OnPropertyChanged(nameof(IsUpdateConfirmVisible)); OnPropertyChanged(nameof(IsInstallingUpdate)); }
+    {
+        if (IsStopping) return;
+        OnPropertyChanged(nameof(IsUpdateConfirmVisible)); OnPropertyChanged(nameof(IsInstallingUpdate));
+    }
     private void OnUpdateUiChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs args)
     {
+        if (IsStopping) return;
         if (string.IsNullOrEmpty(args.PropertyName) || args.PropertyName == nameof(UpdateUi.Snapshot))
         {
             OnPropertyChanged(nameof(UpdateStatus)); OnPropertyChanged(nameof(IsUpdateReady));
@@ -126,28 +118,31 @@ public partial class PortsViewModel
         }
         if (string.IsNullOrEmpty(args.PropertyName) || args.PropertyName is nameof(UpdateUi.IsConfirming) or nameof(UpdateUi.IsInstalling))
             OnInstallationChanged();
+        if (string.IsNullOrEmpty(args.PropertyName) || args.PropertyName == nameof(UpdateUi.AutomaticCheck))
+            OnPropertyChanged(nameof(AutoCheckForUpdates));
     }
-    internal void NotifyUpdateEnvironmentChanged() => Updates.NotifyEnvironmentChanged();
-    private void StopUpdates()
-    {
-        UpdateUi.PropertyChanged -= OnUpdateUiChanged;
-        Updates.InstallationChanged -= OnInstallationChanged;
-    }
-    [RelayCommand] private void OpenUpdates() => RequestShowUpdates?.Invoke();
+    internal void NotifyUpdateEnvironmentChanged() { if (!IsStopping) Updates.NotifyEnvironmentChanged(); }
+    [RelayCommand] private void OpenUpdates() { if (!IsStopping) RequestShowUpdates?.Invoke(); }
     [RelayCommand] private Task OpenUpdateEntryAsync()
     {
-        if (_shuttingDown || IsExitConfirmVisible || IsInstallingUpdate) return Task.CompletedTask;
+        if (IsStopping || _ports.IsExitConfirmVisible || IsInstallingUpdate) return Task.CompletedTask;
         RequestShowUpdates?.Invoke();
-        _ = _dependencies.Tasks.Run(UpdateUi.OpenOrRunUpdateAsync);
+        if (!IsStopping) _ = _tasks.Run(UpdateUi.OpenOrRunUpdateAsync);
         return Task.CompletedTask;
     }
     [RelayCommand] private async Task CheckForUpdatesAsync()
-    { RequestShowUpdates?.Invoke(); if (!IsUpdateConfirmVisible && !IsInstallingUpdate) await UpdateUi.CheckAsync(); }
+    {
+        if (IsStopping) return;
+        RequestShowUpdates?.Invoke();
+        if (!IsStopping && !IsUpdateConfirmVisible && !IsInstallingUpdate) await UpdateUi.CheckAsync();
+    }
     [RelayCommand] private void RequestInstallUpdate()
     {
-        if (IsOperationBlocked || IsExitConfirmVisible || IsInstallingUpdate)
-        { ShowToast("请先完成当前操作", "关闭待确认操作或等待端口释放结束后，再安装更新。", true); return; }
+        if (IsStopping) return;
+        if (_operations.HasRequest || _ports.IsExitConfirmVisible || IsInstallingUpdate)
+        { _notifications.Show("请先完成当前操作", "关闭待确认操作或等待端口释放结束后，再安装更新。", true); return; }
         if (IsUpdateReady) { RequestShowUpdates?.Invoke(); UpdateUi.RequestRestartConfirmation(); }
     }
-    [RelayCommand] private void CancelInstallUpdate(Guid? requestId = null) => UpdateUi.CancelConfirmationCommand.Execute(requestId);
+    [RelayCommand] private void CancelInstallUpdate(Guid? requestId = null)
+    { if (!IsStopping) UpdateUi.CancelConfirmationCommand.Execute(requestId); }
 }

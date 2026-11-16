@@ -13,6 +13,7 @@ internal sealed class DesktopWindowHost : IDisposable
     private readonly ShellViewModel _shell;
     private readonly Action _fit;
     private PortsViewModel Vm => _shell.Ports;
+    private DesktopCoordinator Desktop => _shell.Desktop;
     private TrayIcon? _trayIcon;
     private NativeMenuItem? _updateMenuItem;
     private HudWindow? _hud;
@@ -21,9 +22,10 @@ internal sealed class DesktopWindowHost : IDisposable
     internal DesktopWindowHost(MainWindow window, ShellViewModel shell, Action fit)
     {
         _window = window; _shell = shell; _fit = fit;
-        Vm.RequestShowMainWindow += ShowFromTray;
-        Vm.RequestShowUpdates += ShowUpdateWindow;
+        Desktop.RequestShowMainWindow += ShowFromTray;
+        Desktop.RequestShowUpdates += ShowUpdateWindow;
         Vm.PropertyChanged += OnPortsChanged;
+        Desktop.PropertyChanged += OnDesktopChanged;
         _shell.Hud.PropertyChanged += OnHudChanged;
         _shell.Settings.PropertyChanged += OnSettingsChanged;
         try { InitTrayIcon(); if (_shell.Hud.IsHudVisible) ShowHud(); }
@@ -42,12 +44,14 @@ internal sealed class DesktopWindowHost : IDisposable
     private void OnSettingsChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs args)
     { if (args.PropertyName == nameof(_shell.Settings.IsAutoRefresh)) UpdateTrayTooltip(); }
     private void OnPortsChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs args)
-    { if (args.PropertyName is nameof(PortsViewModel.TotalCount) or nameof(PortsViewModel.IsUpdateBadgeVisible) or nameof(PortsViewModel.UpdateBadgeText) or nameof(PortsViewModel.UpdateBadgeMenuText)) UpdateTrayTooltip(); }
+    { if (args.PropertyName == nameof(PortsViewModel.TotalCount)) UpdateTrayTooltip(); }
+    private void OnDesktopChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs args)
+    { if (args.PropertyName is nameof(DesktopCoordinator.IsUpdateBadgeVisible) or nameof(DesktopCoordinator.UpdateBadgeText) or nameof(DesktopCoordinator.UpdateBadgeMenuText)) UpdateTrayTooltip(); }
     public void Dispose()
     {
         if (_disposed) return; _disposed = true;
-        Vm.RequestShowMainWindow -= ShowFromTray; Vm.RequestShowUpdates -= ShowUpdateWindow;
-        Vm.PropertyChanged -= OnPortsChanged; _shell.Hud.PropertyChanged -= OnHudChanged; _shell.Settings.PropertyChanged -= OnSettingsChanged;
+        Desktop.RequestShowMainWindow -= ShowFromTray; Desktop.RequestShowUpdates -= ShowUpdateWindow;
+        Vm.PropertyChanged -= OnPortsChanged; Desktop.PropertyChanged -= OnDesktopChanged; _shell.Hud.PropertyChanged -= OnHudChanged; _shell.Settings.PropertyChanged -= OnSettingsChanged;
         if (_trayIcon is { } tray)
         {
             _trayIcon = null; _updateMenuItem = null;
@@ -76,7 +80,7 @@ internal sealed class DesktopWindowHost : IDisposable
     internal void ShowUpdateWindow()
     {
         if (Vm == null || _disposed) return;
-        _updateWindow ??= new PortKiller.Features.Updates.UpdateWindow(Vm.UpdateUi);
+        _updateWindow ??= new PortKiller.Features.Updates.UpdateWindow(_shell.Updates);
         _updateWindow.ShowFor(_window);
     }
     internal void InitTrayIcon()
@@ -99,18 +103,18 @@ internal sealed class DesktopWindowHost : IDisposable
 
         var menu = new NativeMenu();
         var show = new NativeMenuItem("显示主窗口");
-        show.Click += (_, _) => Vm?.ShowMainFromTrayCommand.Execute(null);
+        show.Click += (_, _) => Desktop?.ShowMainFromTrayCommand.Execute(null);
         var release = new NativeMenuItem("快速释放全部 TIME_WAIT");
-        release.Click += (_, _) => _ = Vm?.ReleaseAllFromTrayAsync();
+        release.Click += (_, _) => _ = Desktop?.ReleaseAllFromTrayAsync();
         var pause = new NativeMenuItem("暂停后台实时监听");
-        pause.Click += (_, _) => { Vm?.ToggleWatchFromTrayCommand.Execute(null); UpdateTrayTooltip(); };
+        pause.Click += (_, _) => { Desktop?.ToggleWatchFromTrayCommand.Execute(null); UpdateTrayTooltip(); };
         var settingsItem = new NativeMenuItem("打开系统设置");
-        settingsItem.Click += (_, _) => Vm?.OpenSettingsFromTrayCommand.Execute(null);
-        _updateMenuItem = new NativeMenuItem(Vm?.UpdateBadgeMenuText ?? "打开软件更新");
+        settingsItem.Click += (_, _) => Desktop?.OpenSettingsFromTrayCommand.Execute(null);
+        _updateMenuItem = new NativeMenuItem(Desktop?.UpdateBadgeMenuText ?? "打开软件更新");
         _updateMenuItem.Click += (_, _) =>
         {
             ShowFromTray();
-            Vm?.OpenUpdateEntryCommand.Execute(null);
+            Desktop?.OpenUpdateEntryCommand.Execute(null);
         };
         var exit = new NativeMenuItem("退出 PortKiller");
         exit.Click += (_, _) =>
@@ -140,8 +144,8 @@ internal sealed class DesktopWindowHost : IDisposable
     internal void UpdateTrayTooltip()
     {
         if (_trayIcon == null || Vm == null) return;
-        if (_updateMenuItem != null) _updateMenuItem.Header = Vm.UpdateBadgeMenuText;
-        string update = Vm.IsUpdateBadgeVisible ? $" · {Vm.UpdateBadgeText}" : string.Empty;
+        if (_updateMenuItem != null) _updateMenuItem.Header = Desktop.UpdateBadgeMenuText;
+        string update = Desktop.IsUpdateBadgeVisible ? $" · {Desktop.UpdateBadgeText}" : string.Empty;
         _trayIcon.ToolTipText = _shell.Settings.IsAutoRefresh
             ? $"PortKiller · 共 {Vm.TotalCount} 个端口 · 监听中{update}"
             : $"PortKiller · 共 {Vm.TotalCount} 个端口 · 监听已暂停{update}";

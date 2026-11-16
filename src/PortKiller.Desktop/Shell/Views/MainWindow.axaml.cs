@@ -200,10 +200,10 @@ public partial class MainWindow : Window
             Dispatcher.UIThread.Post(PortsPage.FocusSearch, DispatcherPriority.Input); e.Handled = true;
         }
         else if (e.Key == Key.F5) { Vm?.RefreshCommand.Execute(null); e.Handled = true; }
-        else if (Vm?.IsPortsViewVisible == true) PortsPage.HandleWorkspaceKey(e);
+        else if (Shell?.IsPortsViewVisible == true) PortsPage.HandleWorkspaceKey(e);
     }
     internal MemoryDiagnosticSession StartMemoryDiagnostics(string? path = null, TimeSpan? duration = null)
-        => _memoryDiagnostics ??= MemoryDiagnosticSession.Start(() => (Vm?.CaptureMemoryDiagnosticState() ?? default) with
+        => _memoryDiagnostics ??= MemoryDiagnosticSession.Start(() => (Shell?.Desktop.CaptureMemoryDiagnosticState() ?? default) with
         { WindowVisible = IsVisible, Minimized = WindowState == WindowState.Minimized,
           RetainedContainers = PortsPage.CaptureRetainedContainerCount() }, path, duration);
     protected override async void OnOpened(EventArgs e)
@@ -211,7 +211,7 @@ public partial class MainWindow : Window
         base.OnOpened(e);
         if (MemoryDiagnosticSession.IsRequested) StartMemoryDiagnostics();
         if (Vm == null || _vmHooked) return; _vmHooked = true;
-        Vm.RequestShutdown += OnRequestShutdown;
+        Shell!.Desktop.RequestShutdown += OnRequestShutdown;
         Shell!.Settings.PropertyChanged += OnSettingsChanged;
         Shell.Settings.ThemeChangeRequested += OnThemeChangeRequested;
         _host = new(this, Shell, EnsureScreenFit);
@@ -239,7 +239,7 @@ public partial class MainWindow : Window
         StopScreenFit(); CancelThemeTransition(); _memoryDiagnostics?.Stop(); PortsPage.StopInteractions();
         if (!_shutdownRequested) _host?.SaveHudPosition();
         Vm?.PrepareShutdown();
-        if (Vm != null) Vm.RequestShutdown -= OnRequestShutdown;
+        if (Vm != null) Shell!.Desktop.RequestShutdown -= OnRequestShutdown;
         if (Shell != null)
         { Shell.Settings.PropertyChanged -= OnSettingsChanged; Shell.Settings.ThemeChangeRequested -= OnThemeChangeRequested; }
         _host?.Dispose(); _host = null;

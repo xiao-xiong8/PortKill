@@ -2,11 +2,7 @@ using PortKiller.Desktop.Application.Capabilities;
 using PortKiller.Desktop.Application.Coordination;
 using PortKiller.Desktop.Application.Ports;
 using PortKiller.Desktop.Application.Settings;
-using PortKiller.Desktop.Application.Updates;
 using PortKiller.Modules.Ports;
-using PortKiller.Features.Settings;
-using PortKiller.Features.KernelDiagnostics;
-using PortKiller.Features.Updates;
 
 namespace PortKiller.Features.Ports;
 
@@ -16,5 +12,4 @@ internal sealed record PortsViewModelDependencies(IDesktopLifetime Lifecycle,
     DockerOperationWorkflow Docker, ConfirmationCoordinator Confirmations,
     SettingsCoordinator Settings, IDesktopUi Ui, IDesktopSystemActions System,
     IDesktopClipboard Clipboard, DesktopNotifications Notifications, DesktopTaskScope Tasks,
-    DesktopOperationGate Operations, DesktopUpdateWorkflow Updates, SettingsViewModel SettingsViewModel,
-    KernelDiagnosticsViewModel Kernel, ProcessInspectorViewModel Inspector, HudViewModel Hud, UpdateViewModel UpdateUi);
+    DesktopOperationGate Operations, ProcessInspectorViewModel Inspector);

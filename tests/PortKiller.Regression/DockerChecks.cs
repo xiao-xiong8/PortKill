@@ -349,7 +349,7 @@ internal static class DockerChecks
             WindowStartupLocation = WindowStartupLocation.Manual, Position = new PixelPoint(-20000, -20000) };
         try
         {
-            window.Show(); window.DataContext = vm.Shell;
+            window.Show(); window.DataContext = DesktopTestRuntime.For(vm).Shell;
             vm.ApplyScanResult(new ScanResult { Items = new[] { ProxyRow() }, ListeningCount = 1 }, true);
             runtime.Workspace.StartInventory();
             await Until(() => vm.FilteredItems.Any(r => r.IsDockerPublication));

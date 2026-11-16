@@ -268,30 +268,30 @@
                                    IsVisible="{Binding !IsPortsViewVisible}" />
 
                         <Button x:Name="VersionUpdateButton" Classes="chip" Height="24" Padding="7,0"
-                                Content="{Binding Ports.VersionLabel}" Command="{Binding Ports.OpenUpdatesCommand}"
+                                Content="{Binding Desktop.VersionLabel}" Command="{Binding Desktop.OpenUpdatesCommand}"
                                 ToolTip.Tip="打开软件更新" AutomationProperties.Name="打开软件更新"
                                 FontFamily="{DynamicResource AppFontUi}" VerticalAlignment="Center" />
 
                         <Button x:Name="UpdateBadgeButton" Classes="updateBadge"
-                                Classes.ready="{Binding Ports.IsUpdateBadgeReady}"
-                                Classes.failed="{Binding Ports.IsUpdateBadgeFailed}"
-                                IsVisible="{Binding Ports.IsUpdateBadgeVisible}"
-                                Command="{Binding Ports.OpenUpdateEntryCommand}"
-                                ToolTip.Tip="{Binding Ports.UpdateBadgeTooltip}"
-                                AutomationProperties.Name="{Binding Ports.UpdateBadgeTooltip}">
+                                Classes.ready="{Binding Desktop.IsUpdateBadgeReady}"
+                                Classes.failed="{Binding Desktop.IsUpdateBadgeFailed}"
+                                IsVisible="{Binding Desktop.IsUpdateBadgeVisible}"
+                                Command="{Binding Desktop.OpenUpdateEntryCommand}"
+                                ToolTip.Tip="{Binding Desktop.UpdateBadgeTooltip}"
+                                AutomationProperties.Name="{Binding Desktop.UpdateBadgeTooltip}">
                             <Viewbox Width="14" Height="14" HorizontalAlignment="Center" VerticalAlignment="Center">
                                 <Canvas Width="24" Height="24">
                                     <Path Classes="updateBadgeIcon" Data="M12 5v14m-5-5 5 5 5-5"
-                                          IsVisible="{Binding Ports.IsUpdateBadgeAvailable}" />
+                                          IsVisible="{Binding Desktop.IsUpdateBadgeAvailable}" />
                                     <Path Classes="updateBadgeIcon" Data="M12 4v10m-4-4 4 4 4-4"
-                                          IsVisible="{Binding Ports.IsUpdateBadgeDownloading}" />
+                                          IsVisible="{Binding Desktop.IsUpdateBadgeDownloading}" />
                                     <Path Classes="updateBadgeIcon" Data="M5 12a7 7 0 1 0 2-5m-2 0v5h5"
-                                          IsVisible="{Binding Ports.IsUpdateBadgePaused}" />
+                                          IsVisible="{Binding Desktop.IsUpdateBadgePaused}" />
                                     <Path Classes="updateBadgeIcon" Data="M4 12a8 8 0 1 0 3-6m-3 0v5h5"
-                                          IsVisible="{Binding Ports.IsUpdateBadgeReady}" />
+                                          IsVisible="{Binding Desktop.IsUpdateBadgeReady}" />
                                     <Path Classes="updateBadgeIcon" Data="M12 3.5a8.5 8.5 0 1 0 8.5 8.5M12 3.5v5h5"
                                           Stroke="{DynamicResource WarnFg}"
-                                          IsVisible="{Binding Ports.IsUpdateBadgeFailed}" />
+                                          IsVisible="{Binding Desktop.IsUpdateBadgeFailed}" />
                                 </Canvas>
                             </Viewbox>
                         </Button>
@@ -364,9 +364,9 @@
                         </Border>
 
                         <StackPanel Grid.Row="6" VerticalAlignment="Bottom" Spacing="8" Margin="0,10,0,0">
-                            <TextBlock Text="{Binding Ports.VersionLabelAot}" FontSize="{DynamicResource TypeTiny}"
+                            <TextBlock Text="{Binding Desktop.VersionLabelAot}" FontSize="{DynamicResource TypeTiny}"
                                        FontFamily="{DynamicResource AppFontUi}" Foreground="{DynamicResource TextFaint}" />
-                            <Button Classes="primary" Command="{Binding Ports.RestartAsAdminCommand}"
+                            <Button Classes="primary" Command="{Binding Desktop.RestartAsAdminCommand}"
                                     Height="30" Padding="10,0" IsVisible="{Binding !Settings.IsAdmin}"
                                     HorizontalAlignment="Stretch" HorizontalContentAlignment="Center">
                                 <TextBlock Text="以管理员身份重启" FontSize="{DynamicResource TypeCaption}" Foreground="#FFFFFF" />
@@ -398,7 +398,7 @@
                                        Text="当前以普通用户身份运行 — 特权端口（80 / 443 / 445 等）无法终止或释放" />
                             <Button Grid.Column="2" Classes="primary" Height="30" Padding="13,0"
                                     VerticalAlignment="Center"
-                                    Command="{Binding Ports.RestartAsAdminCommand}">
+                                    Command="{Binding Desktop.RestartAsAdminCommand}">
                                 <TextBlock Text="以管理员身份重启" FontSize="{DynamicResource TypeCaption}"
                                            Foreground="#FFFFFF" VerticalAlignment="Center" />
                             </Button>
@@ -421,7 +421,7 @@
 
                 <!-- ═══ 2.3 右侧进程详情面板 · 320px ═══ -->
                 <ports:ProcessInspectorView Grid.Column="2" DataContext="{Binding Inspector}"
-                    IsVisible="{Binding $parent[Window].((shell:ShellViewModel)DataContext).Ports.ShowInspector}" />
+                    IsVisible="{Binding $parent[Window].((shell:ShellViewModel)DataContext).ShowInspector}" />
             </Grid>
         </Grid>
 

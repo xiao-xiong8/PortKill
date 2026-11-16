@@ -27,6 +27,9 @@ internal static class DesktopTestRuntime
     internal static DesktopRuntime Create(HttpSysDiagnosticService diagnostics, NetworkScannerService? scanner = null)
         => Create(ApplicationComposition.CreatePortServices(diagnostics, scanner));
 
+    internal static DesktopRuntime For(PortKiller.Features.Ports.PortsViewModel page)
+        => Runtimes.Single(runtime => ReferenceEquals(runtime.ViewModel, page));
+
     private static DesktopUpdatePaths Paths()
     {
         if (_directory == null)

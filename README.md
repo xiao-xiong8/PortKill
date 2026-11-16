@@ -114,6 +114,31 @@ pwsh -File scripts/build/Build-Web.ps1
 | `deploy/` | Linux、Nginx、systemd、Docker 和配置示例 |
 | `docs/` | 面向维护者的架构、更新和发布文档 |
 
+### 桌面端分层与扩展
+
+桌面端按 MVVM 和用例分层，状态由对应功能持有，跨功能交互由 Shell 协调：
+
+| 层级 | 位置与职责 |
+| --- | --- |
+| 视图 | `Features/*/Views`、`Shell/Views`：XAML、输入、布局与窗口显示 |
+| 功能状态 | `Features/*/ViewModels`：端口列表与操作、进程详情、设置、内核诊断和更新各自维护状态 |
+| Shell 协调 | `Shell/DesktopCoordinator`：导航请求、扫描摘要与徽章联动、更新入口、托盘及 HUD 操作；只借用功能模型 |
+| 应用用例 | `Application`：工作区会话、操作流程、确认身份、操作互斥、任务排空和配置协调；通过能力接口访问外部环境 |
+| 能力实现 | `Adapters`、`Presentation`、`Hosting`：系统操作、UI 调度、剪贴板、主题字体及窗口/托盘宿主 |
+| 装配与生命周期 | `Bootstrap`：显式创建共享服务和页面，统一启动、取消、排空与释放 |
+
+`PortsViewModel` 保留端口筛选、选择、释放/终止、同功能的 Inspector 协作及操作反馈，不再持有 Shell、设置页、诊断页、HUD 或更新模型，构造依赖从 19 项减为 14 项。诊断、管理员重启和反馈动作通过请求交给 `DesktopCoordinator`，页面激活/停用由导航生命周期驱动。退出确认和通用启动/停止入口目前仍保留在端口模型中。
+
+内置页面由 `DesktopRuntime` 创建和释放，工具注册标记 `OwnsPage: false`，未访问的设置页、诊断页也会解绑。扩展工具通过 `ApplicationComposition.CreateToolCatalog` 注册稳定 ID 与显式 VM 工厂，并在 `ViewLocator.cs` 添加视图映射；默认由 Shell 释放已创建的扩展页面，离开页面时调用 `IToolPageLifecycle.Deactivate`。
+
+Native AOT 与编译绑定配置继续保留；新增工具沿用静态注册和显式映射，无需反射扫描或动态加载。分层审计入口为 [`ArchitectureChecks.cs`](tests/PortKiller.Regression/ArchitectureChecks.cs)，检查应用层反向依赖、端口模型跨功能引用、越权释放和全局绑定回流；[`DesktopCoordinatorChecks.cs`](tests/PortKiller.Regression/DesktopCoordinatorChecks.cs) 覆盖页面释放归属、事件联动、请求路由及停止后的入口保护。可通过以下命令运行 Mock 与架构检查：
+
+```powershell
+dotnet run --project tests/PortKiller.Regression/PortKiller.Regression.csproj -- --mock-only
+```
+
+完整构建、UI 离屏截图和 Native AOT 发布验收仍使用对应的回归与发布流程。
+
 ## 自动更新设计
 
 桌面端使用内置的稳定更新源和公钥。客户端先验证签名清单，再校验包大小、SHA-256、文件集合和 PE 版本；下载和安装不会覆盖用户配置。更新流程具备以下保护：

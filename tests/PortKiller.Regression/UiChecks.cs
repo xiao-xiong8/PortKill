@@ -119,7 +119,7 @@ internal static class UiChecks
             RawState = PortKiller.Native.MibTcpState.Listen,
             Pid = Environment.ProcessId
         });
-        var window = new MainWindow { DataContext = vm.Shell, ShowActivated = false };
+        var window = new MainWindow { DataContext = DesktopTestRuntime.For(vm).Shell, ShowActivated = false };
         try
         {
             window.Measure(new Size(1440, 900));
@@ -495,15 +495,15 @@ internal static class UiChecks
         var vm = DesktopTestRuntime.Create(service).ViewModel;
         try
         {
-            var states = vm.Kernel.LoadServiceStatesAsync();
-            Program.Assert(ReferenceEquals(states, vm.Kernel.LoadServiceStatesAsync()), "并发服务状态查询未合并。");
+            var states = DesktopTestRuntime.For(vm).Kernel.LoadServiceStatesAsync();
+            Program.Assert(ReferenceEquals(states, DesktopTestRuntime.For(vm).Kernel.LoadServiceStatesAsync()), "并发服务状态查询未合并。");
             await states;
 
             var kernel = RefreshChecks.Row(80);
             kernel.Pid = 4; kernel.ProcessName = "System"; kernel.IsHttpSys = true;
             vm.ApplyScanResult(new ScanResult { Items = new[] { kernel }, HasChanged = true }, true);
-            vm.Shell.Select("kernel-diagnostics");
-            var first = vm.Kernel.RunKernelDiagnosticAsync();
+            DesktopTestRuntime.For(vm).Shell.Select("kernel-diagnostics");
+            var first = DesktopTestRuntime.For(vm).Kernel.RunKernelDiagnosticAsync();
             vm.FocusRow(RefreshChecks.Row(8080));
             var second = vm.DiagnoseFocusedAsync();
             Program.Assert(service.Requests.Count == 2 && service.Requests[0].Token.IsCancellationRequested,
@@ -512,23 +512,23 @@ internal static class UiChecks
             await second;
             service.Requests[0].Completion.SetResult(new() { Port = 80, Summary = "stale:80" });
             await first;
-            Program.Assert(vm.Kernel.DiagnosticReport == "latest:8080", "较慢的旧请求覆盖了新端口报告。");
+            Program.Assert(DesktopTestRuntime.For(vm).Kernel.DiagnosticReport == "latest:8080", "较慢的旧请求覆盖了新端口报告。");
 
-            var failing = vm.Kernel.RunKernelDiagnosticAsync();
+            var failing = DesktopTestRuntime.For(vm).Kernel.RunKernelDiagnosticAsync();
             var newest = vm.DiagnoseFocusedAsync();
             service.Requests[3].Completion.SetResult(new() { Port = 8080, Summary = "newest:8080" });
             await newest;
             service.Requests[2].Completion.SetException(new InvalidOperationException("过期请求的错误"));
             await failing;
-            Program.Assert(vm.Kernel.DiagnosticReport == "newest:8080", "过期请求的错误覆盖了最新成功报告。");
+            Program.Assert(DesktopTestRuntime.For(vm).Kernel.DiagnosticReport == "newest:8080", "过期请求的错误覆盖了最新成功报告。");
 
-            var pending = vm.Kernel.RunKernelDiagnosticAsync();
+            var pending = DesktopTestRuntime.For(vm).Kernel.RunKernelDiagnosticAsync();
             vm.PrepareShutdown();
             var request = service.Requests[4];
             Program.Assert(request.Token.IsCancellationRequested, "退出未取消在途诊断。");
             request.Completion.SetCanceled(request.Token);
             await pending;
-            await vm.Kernel.RunKernelDiagnosticAsync();
+            await DesktopTestRuntime.For(vm).Kernel.RunKernelDiagnosticAsync();
             Program.Assert(service.Requests.Count == 5, "退出后仍创建了诊断任务。");
         }
         finally { vm.PrepareShutdown(); }
@@ -552,9 +552,9 @@ internal static class UiChecks
     private static void CheckTemplates()
     {
         var vm = DesktopTestRuntime.Create().ViewModel;
-        var window = new MainWindow { DataContext = vm.Shell };
-        vm.Shell.Select("settings");
-        vm.Settings.SettingsTab = "appearance";
+        var window = new MainWindow { DataContext = DesktopTestRuntime.For(vm).Shell };
+        DesktopTestRuntime.For(vm).Shell.Select("settings");
+        DesktopTestRuntime.For(vm).SettingsViewModel.SettingsTab = "appearance";
         foreach (var theme in new[] { ThemeVariant.Light, ThemeVariant.Dark })
         {
             Application.Current!.RequestedThemeVariant = theme;
@@ -581,22 +581,22 @@ internal static class UiChecks
         }
         var copy = window.GetLogicalDescendants().OfType<Button>().First(x => Equals(x.Content, "复制报告"));
         Program.Assert(ReferenceEquals(copy.Command, vm.CopyOperationReportCommand), "复制报告仍绑定到当前行。");
-        vm.Settings.SettingsTab = "startup";
+        DesktopTestRuntime.For(vm).SettingsViewModel.SettingsTab = "startup";
         var autoStart = window.GetLogicalDescendants().OfType<ToggleButton>().Single(x => x.Name == "AutoStartSwitch");
-        Program.Assert(vm.Settings.IsAutoStart && autoStart.IsChecked == true, "开机启动开关未默认开启。");
+        Program.Assert(DesktopTestRuntime.For(vm).SettingsViewModel.IsAutoStart && autoStart.IsChecked == true, "开机启动开关未默认开启。");
         // 未 StartAsync 的模型只验证绑定，不写真实注册表或用户配置。
-        vm.Settings.IsAutoStart = false;
+        DesktopTestRuntime.For(vm).SettingsViewModel.IsAutoStart = false;
         Program.Assert(autoStart.IsChecked == false, "开机启动关闭状态未同步到设置开关。");
-        vm.Settings.IsAutoStart = true;
+        DesktopTestRuntime.For(vm).SettingsViewModel.IsAutoStart = true;
         Program.Assert(autoStart.IsChecked == true, "开机启动开启状态未同步到设置开关。");
-        vm.Settings.SettingsTab = "engine";
-        vm.UpdateUi.Apply(new(PortKiller.Updates.UpdateStage.Ready, "已就绪但没有校验包"));
-        vm.RequestInstallUpdateCommand.Execute(null);
-        Program.Assert(!vm.IsUpdateConfirmVisible, "没有已校验的更新包仍允许安装确认。");
+        DesktopTestRuntime.For(vm).SettingsViewModel.SettingsTab = "engine";
+        DesktopTestRuntime.For(vm).UpdateUi.Apply(new(PortKiller.Updates.UpdateStage.Ready, "已就绪但没有校验包"));
+        DesktopTestRuntime.For(vm).Desktop.RequestInstallUpdateCommand.Execute(null);
+        Program.Assert(!DesktopTestRuntime.For(vm).Desktop.IsUpdateConfirmVisible, "没有已校验的更新包仍允许安装确认。");
         var openUpdate = window.GetLogicalDescendants().OfType<Button>().First(x => Equals(x.Content, "打开更新窗口"));
-        Program.Assert(ReferenceEquals(openUpdate.Command, vm.Settings.OpenUpdatesCommand), "设置页没有打开独立更新窗口的入口。");
-        vm.CancelInstallUpdateCommand.Execute(vm.UpdateUi.RestartConfirmationId);
-        Program.Assert(!vm.IsUpdateConfirmVisible, "稍后更新没有关闭确认。");
+        Program.Assert(ReferenceEquals(openUpdate.Command, DesktopTestRuntime.For(vm).SettingsViewModel.OpenUpdatesCommand), "设置页没有打开独立更新窗口的入口。");
+        DesktopTestRuntime.For(vm).Desktop.CancelInstallUpdateCommand.Execute(DesktopTestRuntime.For(vm).UpdateUi.RestartConfirmationId);
+        Program.Assert(!DesktopTestRuntime.For(vm).Desktop.IsUpdateConfirmVisible, "稍后更新没有关闭确认。");
         window.PrepareClose();
         window.Close();
         Console.WriteLine("PASS 深浅主题模板及复制报告绑定");
@@ -648,7 +648,7 @@ internal static class UiChecks
     {
         using var runtime = DesktopTestRuntime.Create();
         var vm = runtime.ViewModel;
-        var window = new MainWindow { DataContext = vm.Shell, ShowActivated = false, Position = new PixelPoint(-20000, -20000) };
+        var window = new MainWindow { DataContext = DesktopTestRuntime.For(vm).Shell, ShowActivated = false, Position = new PixelPoint(-20000, -20000) };
         try
         {
             window.Show();

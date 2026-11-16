@@ -15,7 +15,7 @@ public partial class MainWindow
     private IntPtr OnUpdatePowerMessage(IntPtr window, uint message, IntPtr parameter, IntPtr data, ref bool handled)
     {
         // WM_POWERBROADCAST: resume critical, resume suspend, resume automatic.
-        if (IsUpdateResumeMessage(message, parameter)) Vm?.NotifyUpdateEnvironmentChanged();
+        if (IsUpdateResumeMessage(message, parameter)) Shell?.Desktop.NotifyUpdateEnvironmentChanged();
         return IntPtr.Zero;
     }
 

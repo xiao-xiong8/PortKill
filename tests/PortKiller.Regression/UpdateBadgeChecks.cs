@@ -25,7 +25,7 @@ internal static class UpdateBadgeChecks
         var window = new MainWindow { ShowActivated = false, Width = 1180, Height = 700,
             WindowStartupLocation = WindowStartupLocation.Manual, Position = new PixelPoint(-20000, -20000) };
         window.Show();
-        window.DataContext = main.Shell;
+        window.DataContext = DesktopTestRuntime.For(main).Shell;
         var previousTheme = Application.Current!.RequestedThemeVariant;
         string? output = Environment.GetEnvironmentVariable("PORTKILLER_UI_ARTIFACTS");
         if (output != null) Directory.CreateDirectory(output);
@@ -37,7 +37,7 @@ internal static class UpdateBadgeChecks
                 Application.Current.RequestedThemeVariant = theme;
                 foreach (var stage in Enum.GetValues<UpdateStage>())
                 {
-                    main.UpdateUi.Apply(new(stage, "测试", manifest, 380));
+                    DesktopTestRuntime.For(main).UpdateUi.Apply(new(stage, "测试", manifest, 380));
                     await Dispatcher.UIThread.InvokeAsync(() => {}, DispatcherPriority.Background);
                     window.Measure(new Size(1180, 700));
                     window.Arrange(new Rect(0, 0, 1180, 700));
@@ -47,13 +47,13 @@ internal static class UpdateBadgeChecks
                     var badge = window.FindControl<Button>("UpdateBadgeButton")!;
                     bool visible = stage is UpdateStage.Available or UpdateStage.Downloading or UpdateStage.Paused
                         or UpdateStage.Verifying or UpdateStage.Ready or UpdateStage.Failed;
-                    Program.Assert(badge.IsVisible == visible && main.IsUpdateBadgeVisible == visible,
+                    Program.Assert(badge.IsVisible == visible && DesktopTestRuntime.For(main).Desktop.IsUpdateBadgeVisible == visible,
                         $"{theme}/{stage} 徽章状态未立即同步。");
                     if (visible)
                     {
                         Program.Assert(badge.Bounds.Width == 28 && badge.Bounds.Height == 24
-                            && ToolTip.GetTip(badge)?.ToString() == main.UpdateBadgeTooltip,
-                            $"{theme}/{stage} 徽章布局或提示缺失：{badge.Bounds}，tip={ToolTip.GetTip(badge)}，expected={main.UpdateBadgeTooltip}。");
+                            && ToolTip.GetTip(badge)?.ToString() == DesktopTestRuntime.For(main).Desktop.UpdateBadgeTooltip,
+                            $"{theme}/{stage} 徽章布局或提示缺失：{badge.Bounds}，tip={ToolTip.GetTip(badge)}，expected={DesktopTestRuntime.For(main).Desktop.UpdateBadgeTooltip}。");
                         Program.Assert(!badge.GetVisualDescendants().OfType<TextBlock>().Any(block => block.IsVisible && !string.IsNullOrWhiteSpace(block.Text)),
                             $"{theme}/{stage} 主界面更新徽章不应显示状态文字。");
                         if (stage != UpdateStage.Failed)
@@ -64,7 +64,7 @@ internal static class UpdateBadgeChecks
                             Program.Assert(IsUpdateBlue(badge.BorderBrush) && IsUpdateBlue(icon.Stroke),
                                 $"{theme}/{stage} 更新徽章颜色不符合 #339CFF：border={badge.BorderBrush}, stroke={icon.Stroke}。");
                         }
-                        Program.Assert(main.UpdateBadgeMenuText.Length > 0 && main.UpdateBadgeText.Length > 0,
+                        Program.Assert(DesktopTestRuntime.For(main).Desktop.UpdateBadgeMenuText.Length > 0 && DesktopTestRuntime.For(main).Desktop.UpdateBadgeText.Length > 0,
                             "徽章/托盘文案缺失。");
                         var point = badge.TranslatePoint(new Point(badge.Bounds.Width / 2, 12), window)!.Value;
                         var hit = window.InputHitTest(point) as Visual;
@@ -78,16 +78,16 @@ internal static class UpdateBadgeChecks
                         image.Save(Path.Combine(output, $"MainBadge-{theme}-{stage}-100.png"), PngBitmapEncoderOptions.Default);
                     }
                 }
-                main.UpdateUi.Apply(new(UpdateStage.Downloading, "下载", manifest, 200));
-                main.UpdateUi.Apply(new(UpdateStage.Downloading, "下载", manifest, 380));
-                Program.Assert(main.UpdateBadgeText == "38%", "合并后的进度没有同步到主界面。");
+                DesktopTestRuntime.For(main).UpdateUi.Apply(new(UpdateStage.Downloading, "下载", manifest, 200));
+                DesktopTestRuntime.For(main).UpdateUi.Apply(new(UpdateStage.Downloading, "下载", manifest, 380));
+                Program.Assert(DesktopTestRuntime.For(main).Desktop.UpdateBadgeText == "38%", "合并后的进度没有同步到主界面。");
             }
             int opens = 0;
-            main.RequestShowUpdates += () => opens++;
-            main.OpenUpdatesCommand.Execute(null);
+            DesktopTestRuntime.For(main).Desktop.RequestShowUpdates += () => opens++;
+            DesktopTestRuntime.For(main).Desktop.OpenUpdatesCommand.Execute(null);
             Program.Assert(opens == 1, "版本号入口未打开更新窗口。");
 
-            main.UpdateUi.Apply(new(UpdateStage.Downloading, "下载", manifest, 380));
+            DesktopTestRuntime.For(main).UpdateUi.Apply(new(UpdateStage.Downloading, "下载", manifest, 380));
             await Dispatcher.UIThread.InvokeAsync(() => {}, DispatcherPriority.Background);
             var keyboardBadge = window.FindControl<Button>("UpdateBadgeButton")!;
             foreach (var key in new[] { Key.Enter, Key.Space })
@@ -98,13 +98,15 @@ internal static class UpdateBadgeChecks
             }
             Program.Assert(opens == 3, "徽章未响应 Enter/Space 键盘激活。");
 
-            main.UpdateUi.Apply(new(UpdateStage.Ready, "就绪", manifest));
+            DesktopTestRuntime.For(main).UpdateUi.Apply(new(UpdateStage.Ready, "就绪", manifest));
             main.IsUpdateToast = true;
             main.IsToastVisible = true;
             await Dispatcher.UIThread.InvokeAsync(() => {}, DispatcherPriority.Background);
             var toastAction = window.GetVisualDescendants().OfType<Button>().Single(button => button.Name == "ToastUpdateButton");
             Program.Assert(toastAction.IsEffectivelyVisible && toastAction.Content?.ToString() == "重启更新"
-                && ReferenceEquals(toastAction.Command, main.OpenUpdateEntryCommand), "更新 Toast 未复用更新入口。");
+                && ReferenceEquals(toastAction.Command, main.OpenToastActionCommand), "更新 Toast 未绑定页面意图命令。");
+            toastAction.Command!.Execute(null);
+            Program.Assert(opens == 4, "更新 Toast 意图未路由到 Shell 更新入口。");
             main.ShowToast("端口操作完成", "普通操作仍应显示复制报告");
             Program.Assert(!main.IsUpdateToast, "更新 Toast 操作泄漏到普通操作提示。");
             main.DismissToast();
@@ -159,22 +161,22 @@ internal static class UpdateBadgeChecks
             var service = new UpdateService(new UpdateOptions { Enabled = true, ManifestUrl = "https://example.com/manifest.json",
                 PublicKeyPem = rsa.ExportSubjectPublicKeyInfoPem() }, root, http, "1.0.1", trustPath: Path.Combine(root, "trust.json"));
             var main = DesktopTestRuntime.Create().ViewModel;
-            main.UpdateUi.Attach(service);
+            DesktopTestRuntime.For(main).UpdateUi.Attach(service);
             await service.CheckAsync(CancellationToken.None, download: false);
             await Dispatcher.UIThread.InvokeAsync(() => {}, DispatcherPriority.Background);
-            Program.Assert(main.UpdateUi.IsAvailable && downloads == 0, "发现版本时已擅自下载。");
-            Task entry = main.OpenUpdateEntryCommand.ExecuteAsync(null);
+            Program.Assert(DesktopTestRuntime.For(main).UpdateUi.IsAvailable && downloads == 0, "发现版本时已擅自下载。");
+            Task entry = DesktopTestRuntime.For(main).Desktop.OpenUpdateEntryCommand.ExecuteAsync(null);
             for (int i = 0; downloads == 0 && i < 100; i++) await Task.Delay(10);
             await entry;
-            Program.Assert(!main.OpenUpdateEntryCommand.IsRunning && main.OpenUpdateEntryCommand.CanExecute(null),
+            Program.Assert(!DesktopTestRuntime.For(main).Desktop.OpenUpdateEntryCommand.IsRunning && DesktopTestRuntime.For(main).Desktop.OpenUpdateEntryCommand.CanExecute(null),
                 "后台下载期间主界面更新入口仍被 AsyncRelayCommand 禁用。");
-            Task repeated = main.OpenUpdateEntryCommand.ExecuteAsync(null);
+            Task repeated = DesktopTestRuntime.For(main).Desktop.OpenUpdateEntryCommand.ExecuteAsync(null);
             await repeated;
             Program.Assert(downloads == 1, "再次打开进度重复启动了下载。");
             release.SetResult();
             for (int i = 0; i < 100 && service.Snapshot.Stage != UpdateStage.Ready; i++) await Task.Delay(10);
             await Dispatcher.UIThread.InvokeAsync(() => {}, DispatcherPriority.Background);
-            Program.Assert(downloads == 1 && main.UpdateUi.IsReady && service.Prepared != null,
+            Program.Assert(downloads == 1 && DesktopTestRuntime.For(main).UpdateUi.IsReady && service.Prepared != null,
                 "徽章未直接下载，或重复入口创建了多个下载任务。");
             main.PrepareShutdown();
         }

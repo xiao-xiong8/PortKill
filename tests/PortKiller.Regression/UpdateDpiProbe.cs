@@ -29,7 +29,7 @@ internal static class UpdateDpiProbe
             // Show 无 DataContext，跳过正式启动中的扫描、托盘和线上更新服务。
             var window = new MainWindow { Width = 1180, Height = 700, Title = "PortKiller · 更新 DPI 验收" };
             window.Show();
-            window.DataContext = main.Shell;
+            window.DataContext = DesktopTestRuntime.For(main).Shell;
             var updateVm = new UpdateViewModel(beginInstall: () => true,
                 install: () => Task.FromResult<string?>("验收宿主禁止安装"), currentVersion: "0.1.1");
             var updates = new UpdateWindow(updateVm);
@@ -75,7 +75,7 @@ internal static class UpdateDpiProbe
                 updateVm.CancelConfirmationCommand.Execute(updateVm.RestartConfirmationId);
                 Application.Current!.RequestedThemeVariant = dark ? ThemeVariant.Dark : ThemeVariant.Light;
                 var snapshot = new UpdateSnapshot(stage, "桌面验收状态", manifest, 9_500_000, 1_250_000);
-                main.UpdateUi.Apply(snapshot);
+                DesktopTestRuntime.For(main).UpdateUi.Apply(snapshot);
                 updateVm.Apply(snapshot);
                 scenario = $"{stage}-{(dark ? "Dark" : "Light")}{(confirm ? "-Confirm" : "")}";
                 if (show) updates.ShowFor(window); else updates.Hide();
@@ -110,7 +110,7 @@ internal static class UpdateDpiProbe
                 }
                 e.Handled = true;
             }
-            main.RequestShowUpdates += () => updates.ShowFor(window);
+            DesktopTestRuntime.For(main).Desktop.RequestShowUpdates += () => updates.ShowFor(window);
             window.KeyDown += OnProbeKeyDown; updates.KeyDown += OnProbeKeyDown;
             var timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
             timer.Tick += (_, _) => Record(); timer.Start();

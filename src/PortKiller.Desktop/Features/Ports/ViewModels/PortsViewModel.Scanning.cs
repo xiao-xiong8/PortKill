@@ -21,7 +21,6 @@ public partial class PortsViewModel
 
     /// <summary>实时监听连续失败计数：静默停摆必须可感知，连败达阈值上浮到状态栏。</summary>
 
-    private void UpdateTimerInterval() => _dependencies.Workspace.Configure(Settings.IsAutoRefresh, Settings.SelectedInterval);
     [RelayCommand] public Task Refresh() => RefreshCoreAsync(true);
     public Task RefreshCoreAsync(bool force) => _dependencies.Workspace.RefreshAsync(force);
     private void OnWorkspaceScanning(bool scanning) { if (!_shuttingDown) IsScanning = scanning; }
@@ -54,7 +53,6 @@ public partial class PortsViewModel
         {
             _mergePending = false;
             ApplyFilter();
-            MaybeRefreshKernelView();
         }
     }
 
@@ -76,7 +74,6 @@ public partial class PortsViewModel
         ScanDurationText = $"{result.ElapsedMilliseconds:F1} ms";
         LastScanAtText = DateTime.Now.ToString("HH:mm:ss");
         OnPropertyChanged(nameof(LastScanSummary));
-        Settings.LastScanSummary = LastScanSummary;
         HasScanError = false;
         ScanErrorTitle = ScanErrorDescription = string.Empty;
         if (changed)
@@ -86,7 +83,6 @@ public partial class PortsViewModel
             _refreshInspectorPending |= force;
             _connectionQueries.Invalidate();
             _dependencies.Workspace.BackgroundEnrichment = _backgroundQueriesEnabled;
-            MaybeRefreshKernelView();
         }
         StatusMessage = $"扫描完成：{TotalCount} 条连接，监听 {ListeningCount}，采集耗时 {ScanDurationText}";
     }
@@ -179,7 +175,7 @@ public partial class PortsViewModel
     }
 
     // ── 系统状态的联动失效 ──────────────────────────────────────────────
-    partial void OnTotalCountChanged(int value) { Shell.UpdatePortCount(value); NotifySystemStates(); }
+    partial void OnTotalCountChanged(int value) { NotifySystemStates(); }
     partial void OnFilteredCountChanged(int value) => NotifySystemStates();
     partial void OnIsScanningChanged(bool value) => NotifySystemStates();
     partial void OnHasScanErrorChanged(bool value) => NotifySystemStates();
@@ -205,7 +201,7 @@ public partial class PortsViewModel
         _refreshInspectorPending |= refreshInspector;
         // 新网络/Docker 快照正在关联时保留用户查询意图，避免先提交旧归属再覆盖。
         if (_dockerEnrichmentPending) return;
-        if (_backgroundQueriesEnabled && !IsPortsViewVisible) { _queryDirty = true; return; }
+        if (_backgroundQueriesEnabled && !_isActive) { _queryDirty = true; return; }
         if (!_queryBypassesHold && IsMergeHeld) { _mergePending = true; return; }
         var query = new PortQuery(_allItems, MetadataSnapshot,
             SearchText, SelectedCategory, SelectedState, _sortCol, _sortAsc, !_queryBypassesHold, _refreshInspectorPending,

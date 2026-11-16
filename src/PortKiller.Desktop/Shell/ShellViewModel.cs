@@ -21,7 +21,7 @@ public sealed partial class ToolEntry : ObservableObject
     [ObservableProperty] private string _badge = "";
     internal void Activate() { if (Page is IToolPageLifecycle lifecycle) lifecycle.Activate(); IsActive = true; }
     internal void Deactivate() { try { if (_page is IToolPageLifecycle lifecycle) lifecycle.Deactivate(); } finally { IsActive = false; } }
-    internal void DisposePage() { if (_page is IDisposable lifetime) lifetime.Dispose(); }
+    internal void DisposePage() { if (_registration.OwnsPage && _page is IDisposable lifetime) lifetime.Dispose(); }
 }
 /// <summary>窗口根模型只组合独立页面及稳定 ID 导航，不持有控件或 Geometry。</summary>
 public sealed partial class ShellViewModel : ObservableObject, IDisposable
@@ -49,6 +49,10 @@ public sealed partial class ShellViewModel : ObservableObject, IDisposable
     public bool IsKernelViewVisible => _selected.Id == "kernel-diagnostics";
     public bool IsSettingsViewVisible => _selected.Id == "settings";
     public bool IsExtensionSelected => !IsPortsViewVisible && !IsKernelViewVisible && !IsSettingsViewVisible;
+    public DesktopCoordinator Desktop { get; private set; } = null!;
+    internal void AttachDesktop(DesktopCoordinator desktop) => Desktop = desktop;
+    public bool ShowInspector => IsPortsViewVisible && Inspector?.InspectorVisible == true;
+    internal void NotifyInspectorVisibilityChanged() => OnPropertyChanged(nameof(ShowInspector));
     public PortsViewModel Ports { get; private set; } = null!;
     public SettingsViewModel Settings { get; private set; } = null!;
     public KernelDiagnosticsViewModel Kernel { get; private set; } = null!;

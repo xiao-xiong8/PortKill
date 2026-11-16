@@ -935,10 +935,10 @@
                                         Command="{Binding CopyOperationReportCommand}" VerticalAlignment="Center" />
                                 <Button Grid.Column="2" Classes="bare" Padding="6,4" FontSize="{DynamicResource TypeBody}"
                                         IsVisible="{Binding IsUpdateToast}" x:Name="ToastUpdateButton"
-                                        Foreground="{DynamicResource AccentFg}" Content="{Binding UpdateToastActionText}"
-                                        Command="{Binding OpenUpdateEntryCommand}" VerticalAlignment="Center" />
+                                        Foreground="{DynamicResource AccentFg}" Content="{Binding ToastActionText}"
+                                        Command="{Binding OpenToastActionCommand}" VerticalAlignment="Center" />
                                 <Button Grid.Column="3" Classes="bare" Width="20" Height="20" Padding="0"
-                                        Click="OnDismissToast" VerticalAlignment="Center">
+                                        Command="{Binding DismissToastCommand}" VerticalAlignment="Center">
                                     <Viewbox Width="14" Height="14">
                                         <Canvas Width="24" Height="24">
                                             <Path Classes="ic" StrokeThickness="2" Stroke="{DynamicResource TextMuted}"
@@ -948,7 +948,7 @@
                                 </Button>
                             </Grid>
                         </Border>
-                                        <Panel x:Name="ColumnMenuOverlay" Grid.Row="0" Grid.RowSpan="2" IsVisible="{Binding IsColumnMenuOpen}" ZIndex="80">
+                        <Panel x:Name="ColumnMenuOverlay" Grid.Row="0" Grid.RowSpan="2" IsVisible="{Binding IsColumnMenuOpen}" ZIndex="80">
                         <Border Background="Transparent" PointerPressed="OnDismissColumnMenu" />
                         <Border x:Name="ColumnMenuPanel" Classes="colMenu" MinWidth="326" HorizontalAlignment="Right"
                                 VerticalAlignment="Top" Margin="0,0,127,0">

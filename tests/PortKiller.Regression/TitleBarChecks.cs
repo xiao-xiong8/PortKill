@@ -29,7 +29,7 @@ internal static class TitleBarChecks
             // Show 后才绑定 VM，跳过正式启动服务，同时让菜单/模态层处于真实的关闭状态。
             window.Show();
             var vm = DesktopTestRuntime.Create().ViewModel;
-            window.DataContext = vm.Shell;
+            window.DataContext = DesktopTestRuntime.For(vm).Shell;
             foreach (var theme in new[] { ThemeVariant.Light, ThemeVariant.Dark })
             foreach (var state in new[] { WindowState.Normal, WindowState.Maximized, WindowState.Normal })
             {

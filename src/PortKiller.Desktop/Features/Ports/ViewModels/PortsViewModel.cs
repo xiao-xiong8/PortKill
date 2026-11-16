@@ -9,7 +9,6 @@ using CommunityToolkit.Mvvm.Input;
 using PortKiller.Models;
 using PortKiller.Native;
 using PortKiller.Services;
-using PortKiller.Updates;
 
 namespace PortKiller.Features.Ports;
 
@@ -24,7 +23,7 @@ public partial class PortsViewModel : PortKiller.ViewModels.ViewModelBase, PortK
     /// <summary>窗口退出后取消在途查询和尚未执行的操作。</summary>
     private readonly CancellationToken _lifetime;
     /// <summary>准备、执行与待确认范围共用入口保护，防止快捷键覆盖待确认目标。</summary>
-    private bool IsOperationBlocked => Operations.HasRequest || _shuttingDown || IsDockerConfirmVisible || IsFamilyConfirmVisible || IsInterceptVisible || IsInstallingUpdate || IsUpdateConfirmVisible;
+    private bool IsOperationBlocked => Operations.HasRequest || _shuttingDown || IsDockerConfirmVisible || IsFamilyConfirmVisible || IsInterceptVisible;
     /// <summary>最近一次操作报告，复制时不再误用当前行数据。</summary>
     private string _lastOperationReport = string.Empty;
     public string LastOperationReport => _lastOperationReport;
@@ -35,18 +34,9 @@ public partial class PortsViewModel : PortKiller.ViewModels.ViewModelBase, PortK
     private bool _suppressSettingsSave;
     private CancellationTokenSource? _toastCancellation;
 
-    public PortKiller.Shell.ShellViewModel Shell { get; private set; } = null!;
-    public bool IsPortsViewVisible => Shell.IsPortsViewVisible;
-    public bool IsKernelViewVisible => Shell.IsKernelViewVisible;
-    public bool IsSettingsViewVisible => Shell.IsSettingsViewVisible;
-    public bool ShowInspector => Inspector.InspectorVisible && IsPortsViewVisible;
-    public string CurrentViewTitle => Shell.CurrentViewTitle;
-    internal void AttachShell(PortKiller.Shell.ShellViewModel shell)
-    { Shell = shell; Shell.SelectionChanged += OnToolSelected; Shell.UpdatePortCount(TotalCount); }
-    private void OnToolSelected(PortKiller.Shell.ToolEntry entry)
-    { OnPropertyChanged(nameof(IsPortsViewVisible)); OnPropertyChanged(nameof(IsKernelViewVisible)); OnPropertyChanged(nameof(IsSettingsViewVisible)); OnPropertyChanged(nameof(CurrentViewTitle)); OnPropertyChanged(nameof(ShowInspector)); }
-    public void Activate() { if (!_shuttingDown && Shell != null) ResumePortQueries(); }
-    public void Deactivate() => PausePortQueries();
+    private bool _isActive;
+    public void Activate() { _isActive = true; if (!_shuttingDown) ResumePortQueries(); }
+    public void Deactivate() { _isActive = false; PausePortQueries(); }
 
     // ── 列表与筛选 ──────────────────────────────────────────────────────
     public ConnectionCollection FilteredItems { get; } = new();
@@ -132,6 +122,7 @@ public partial class PortsViewModel : PortKiller.ViewModels.ViewModelBase, PortK
     }
 
     // ── Toast 反馈 ──────────────────────────────────────────────────────
+    [ObservableProperty] private bool _isUpdateToast;
     [ObservableProperty] private bool _isToastVisible;
     [ObservableProperty] private string _toastTitle = string.Empty;
     [ObservableProperty] private string _toastDescription = string.Empty;
@@ -154,27 +145,20 @@ public partial class PortsViewModel : PortKiller.ViewModels.ViewModelBase, PortK
         _system = dependencies.System;
         _clipboard = dependencies.Clipboard;
         _settings = dependencies.Settings;
-        Settings = dependencies.SettingsViewModel;
-        Settings.PropertyChanged += OnSettingsChanged;
         dependencies.Notifications.Published += OnDesktopNotice;
-        dependencies.Notifications.HostRequested += OnDesktopHostRequested;
         _lifetime = dependencies.Lifecycle.Lifetime;
         var services = dependencies.Services;
         _portServices = services;
         _scans = services.Scans;
         Inspector = dependencies.Inspector;
-        Inspector.PropertyChanged += OnInspectorChanged;
         Inspector.FilterRequested += OnInspectorFilter;
         Inspector.KillRequested += OnInspectorKill;
         Inspector.DiagnosisRequested += OnInspectorDiagnosis;
-        Kernel = dependencies.Kernel;
         _dependencies.Workspace.ScanPublished += ApplyPublishedScan;
         _dependencies.Workspace.ScanningChanged += OnWorkspaceScanning;
         _dependencies.Workspace.ScanFailed += OnWorkspaceScanFailed;
         InitializeProcessMetadata();
         InitializeDocker();
-        InitializeUpdateUi();
-        Settings.Updates = UpdateUi;
     }
 
     /// <summary>首帧之后加载设置与数据，避免构造函数阻塞窗口显示。</summary>
@@ -190,21 +174,6 @@ public partial class PortsViewModel : PortKiller.ViewModels.ViewModelBase, PortK
         ShowToast(action, reason, true);
         StatusMessage = action + "：" + reason;
     }
-    private void OnSettingsChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs args)
-    {
-        if (args.PropertyName is nameof(Settings.SelectedInterval) or nameof(Settings.IsAutoRefresh)) UpdateTimerInterval();
-        if (args.PropertyName == nameof(Settings.IsAutoRefresh)) OnPropertyChanged(nameof(IsTrayPauseChecked));
-    }
     private void OnDesktopNotice(PortKiller.Desktop.Application.Coordination.DesktopNotice notice)
     { ShowToast(notice.Title, notice.Description, notice.IsError, recordReport: false); IsUpdateToast = notice.IsUpdate; }
-    private void OnDesktopHostRequested(PortKiller.Desktop.Application.Coordination.DesktopHostAction action)
-    {
-        switch (action)
-        {
-            case PortKiller.Desktop.Application.Coordination.DesktopHostAction.ShowUpdates: RequestShowUpdates?.Invoke(); break;
-            case PortKiller.Desktop.Application.Coordination.DesktopHostAction.ShowMain: RequestShowMainWindow?.Invoke(); break;
-            case PortKiller.Desktop.Application.Coordination.DesktopHostAction.Shutdown: RequestShutdown?.Invoke(); break;
-        }
-    }
-
 }

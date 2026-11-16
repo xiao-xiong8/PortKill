@@ -61,14 +61,17 @@ internal sealed class DesktopRuntime : IDisposable, PortKiller.Desktop.Applicati
             var docker = new PortKiller.Desktop.Application.Ports.DockerOperationWorkflow(portServices, workflow, Workspace,
                 Notifications, request => confirmations.Publish(request), Lifetime);
             var dependencies = new PortKiller.Features.Ports.PortsViewModelDependencies(this, portServices, Workspace, workflow,
-                docker, confirmations, settings, ui, system, clipboard, Notifications, Tasks, Operations, Updates,
-                SettingsViewModel, Kernel, Inspector, Hud, UpdateUi);
+                docker, confirmations, settings, ui, system, clipboard, Notifications, Tasks, Operations, Inspector);
             ViewModel = new PortKiller.Features.Ports.PortsViewModel(dependencies);
             cleanup.Push(ViewModel.StopCore);
             Shell = new ShellViewModel(ApplicationComposition.CreateToolCatalog(ViewModel, Kernel, SettingsViewModel));
             cleanup.Push(Shell.Dispose);
-            Shell.Compose(ViewModel, SettingsViewModel, Kernel, Inspector, ViewModel.UpdateUi, Hud);
-            ViewModel.AttachShell(Shell);
+            Shell.Compose(ViewModel, SettingsViewModel, Kernel, Inspector, UpdateUi, Hud);
+            SettingsViewModel.Updates = UpdateUi;
+            Desktop = new(Shell, ViewModel, SettingsViewModel, Kernel, Hud, UpdateUi, Updates, this, system,
+                Notifications, Tasks, Operations, Workspace);
+            cleanup.Push(Desktop.Dispose);
+            Shell.AttachDesktop(Desktop);
         }
         catch
         {
@@ -87,6 +90,7 @@ internal sealed class DesktopRuntime : IDisposable, PortKiller.Desktop.Applicati
     internal PortKiller.Desktop.Application.Capabilities.IDesktopClipboard Clipboard { get; }
     internal PortKiller.Desktop.Application.Coordination.DesktopOperationGate Operations { get; } = new();
     internal PortKiller.Desktop.Application.Coordination.ConfirmationCoordinator Confirmations { get; } = new();
+    internal DesktopCoordinator Desktop { get; }
     internal ShellViewModel Shell { get; }
     internal PortKiller.Features.Settings.SettingsViewModel SettingsViewModel { get; }
     internal PortKiller.Features.Ports.ProcessInspectorViewModel Inspector { get; }
@@ -172,8 +176,13 @@ internal sealed class DesktopRuntime : IDisposable, PortKiller.Desktop.Applicati
         TryCleanup("DesktopCancellation", _lifetime.Cancel);
         TryCleanup("DesktopWorkspaceShutdown", Workspace.Dispose);
         TryCleanup("DesktopUpdatesShutdown", Updates.Dispose);
+        TryCleanup("DesktopCoordinatorShutdown", Desktop.Dispose);
         TryCleanup("DesktopViewModelShutdown", ViewModel.StopCore);
         TryCleanup("DesktopShellShutdown", Shell.Dispose);
+        TryCleanup("DesktopKernelShutdown", Kernel.Dispose);
+        TryCleanup("DesktopSettingsShutdown", SettingsViewModel.Dispose);
+        TryCleanup("DesktopInspectorShutdown", Inspector.Dispose);
+        TryCleanup("DesktopUpdateUiShutdown", UpdateUi.Dispose);
         TryCleanup("DesktopHudShutdown", Hud.Dispose);
         _ = StopCoreAsync(completion);
         return completion.Task;
@@ -184,7 +193,7 @@ internal sealed class DesktopRuntime : IDisposable, PortKiller.Desktop.Applicati
         try
         {
             await Task.WhenAll(_startTask ?? Task.CompletedTask, Tasks.CloseAndDrainAsync(),
-                Workspace.StopAsync(), ViewModel.DrainQueriesAsync(), ViewModel.UpdateUi.DrainAsync());
+                Workspace.StopAsync(), ViewModel.DrainQueriesAsync(), UpdateUi.DrainAsync());
         }
         catch (Exception error) { App.WriteLog("DesktopStop", error); }
         finally

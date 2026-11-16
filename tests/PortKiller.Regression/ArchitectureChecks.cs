@@ -18,7 +18,7 @@ internal static class ArchitectureChecks
         {
             string source = File.ReadAllText(file);
             Program.Assert(!System.Text.RegularExpressions.Regex.IsMatch(source,
-                @"\b(Avalonia|CommunityToolkit|PortConnectionItem|ViewModel|Dispatcher)\b|PortKiller\.(Features|Bootstrap|Hosting|Presentation)"),
+                @"\b(Avalonia|CommunityToolkit|PortConnectionItem|ViewModel|Dispatcher)\b|PortKiller\.(Features|Bootstrap|Hosting|Presentation|Shell)"),
                 $"Application 反向依赖界面或宿主：{Path.GetRelativePath(desktop, file)}。");
         }
         foreach (string feature in new[] { "Ports", "Settings", "KernelDiagnostics", "Updates" })
@@ -29,6 +29,25 @@ internal static class ArchitectureChecks
                 @"PortKiller\.Bootstrap|Application\.Current|\bDispatcher\b|new\s+(NetworkScannerService|ProcessManagerService|HttpSysDiagnosticService|PortToolServices)\b"),
                 $"功能 VM 构建系统服务或直接操作全局 UI：{Path.GetRelativePath(desktop, file)}。");
         }
+        foreach (string file in Directory.EnumerateFiles(Path.Combine(desktop, "Features", "Ports", "ViewModels"), "PortsViewModel*.cs", SearchOption.AllDirectories))
+        {
+            string source = File.ReadAllText(file);
+            Program.Assert(!System.Text.RegularExpressions.Regex.IsMatch(source,
+                @"\b(ShellViewModel|DesktopCoordinator|SettingsViewModel|KernelDiagnosticsViewModel|UpdateViewModel|DesktopUpdateWorkflow|HudViewModel)\b|PortKiller\.Features\.(Settings|KernelDiagnostics|Updates)"),
+                $"端口 VM 重新依赖导航或其他功能模型：{Path.GetRelativePath(desktop, file)}。");
+            Program.Assert(!System.Text.RegularExpressions.Regex.IsMatch(source,
+                @"\b(Inspector|Settings|Kernel|Hud|UpdateUi)\s*\.\s*Dispose\s*\("),
+                $"端口 VM 越权释放其他状态所有者：{Path.GetRelativePath(desktop, file)}。");
+        }
+        string mainView = File.ReadAllText(Path.Combine(desktop, "Shell", "Views", "MainWindow.axaml"));
+        Program.Assert(!System.Text.RegularExpressions.Regex.IsMatch(mainView,
+            @"\bPorts\.(VersionLabel\w*|Update\w*|IsUpdate\w*|OpenUpdate\w*|ToggleHud\w*|ShowInspector)\b"),
+            "Shell 界面的全局入口仍通过端口 VM 转发。");
+        string portsView = File.ReadAllText(Path.Combine(desktop, "Features", "Ports", "Views", "PortsView.axaml"));
+        Program.Assert(!portsView.Contains("shell:ShellViewModel", StringComparison.Ordinal)
+            && !portsView.Contains("PortKiller.Shell", StringComparison.Ordinal)
+            && !portsView.Contains("OpenUpdateEntryCommand", StringComparison.Ordinal),
+            "端口视图反向查找 Shell 或直接执行全局更新入口。");
         var project = System.Xml.Linq.XDocument.Load(Path.Combine(desktop, "PortKiller.Desktop.csproj"));
         Program.Assert(project.Descendants("PublishAot").Any(x => x.Value == "true") &&
             project.Descendants("AvaloniaUseCompiledBindingsByDefault").Any(x => x.Value == "true"),

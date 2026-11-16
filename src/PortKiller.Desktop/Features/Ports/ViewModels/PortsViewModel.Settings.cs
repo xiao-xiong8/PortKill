@@ -5,7 +5,6 @@ using PortKiller.Services;
 namespace PortKiller.Features.Ports;
 public partial class PortsViewModel
 {
-    public PortKiller.Features.Settings.SettingsViewModel Settings { get; }
     private readonly PortKiller.Desktop.Application.Settings.SettingsCoordinator _settings;
     private bool CanStageSettings => _dependencies.Lifecycle.HasStarted && _settings.IsLoaded && !_shuttingDown;
 

@@ -179,8 +179,9 @@ public partial class PortsViewModel
     private bool EnsureReleasePermission()
     {
         if (_shuttingDown) return false;
-        Settings.IsAdmin = _system.IsAdministrator();
-        if (Settings.IsAdmin) return true;
+        bool isAdmin = _system.IsAdministrator();
+        AdministratorStatusChanged?.Invoke(isAdmin);
+        if (isAdmin) return true;
         ShowToast("释放需要管理员权限", "请使用「以管理员身份重启」后重试；尚未执行释放操作 [Win32 317]。", true);
         return false;
     }
@@ -300,8 +301,7 @@ public partial class PortsViewModel
     {
         if (_focusedItem == null) { ShowToast("未选中目标", "请选择需要诊断的端口。", true); return; }
         int port = _focusedItem.LocalPort;
-        Shell.Select("kernel-diagnostics");
-        await DiagnosePortAsync(port);
+        if (DiagnosisRequested is { } diagnose) await diagnose(port);
     }
 
     // ── 复制与系统操作 ──────────────────────────────────────────────────
@@ -341,9 +341,6 @@ public partial class PortsViewModel
     /// <summary>一键复制详情面板中的可执行文件路径；占位/错误提示串不复制。</summary>
     [RelayCommand] public Task CopyExePathAsync() => Inspector.CopyExePathAsync();
 
-    /// <summary>复制内核诊断报告全文到剪贴板。</summary>
-    public Task CopyDiagnosticReportAsync() => Kernel.CopyReportAsync();
-
     [RelayCommand]
     public void OpenProcessLocation()
     {
@@ -370,17 +367,7 @@ public partial class PortsViewModel
     [RelayCommand]
     public void OpenServicesManager()
     {
-        Kernel.OpenServicesManager();
-    }
-
-    [RelayCommand]
-    public void RestartAsAdmin()
-    {
-        if (Settings.IsAdmin || _shuttingDown) return;
-        // 明确保存下次启动偏好；UAC 令牌由 Windows 决定，不能序列化。
-        if (!Settings.PrepareAdministratorRestart()) return;
-        if (_system.RestartAsAdministrator()) RequestShutdown?.Invoke();
-        else ShowToast("未完成管理员授权", "授权已取消或启动失败；当前窗口继续运行，管理员启动偏好已保存。", true);
+        _system.OpenServicesManager();
     }
 
     /// <summary>复制操作报告，不依赖当前选中行，也不覆盖原报告。</summary>

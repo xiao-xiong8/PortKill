@@ -40,7 +40,7 @@ public sealed partial class ServerUpdateTests
     [Fact]
     public async Task FourFailedPackagesCanBeDeletedAndCorrectedPackageUploadedWithoutLosingHistory()
     {
-        var options = new ServerUpdateOptions { Enabled = true, DeploymentRoot = "/srv/portkill", Project = "portkill" };
+        var options = SmallTestPackageOptions();
         await using var app = await TestApplication.StartAsync(services => services.AddSingleton(options));
         using var scope = app.App.Services.CreateScope();
         var service = scope.ServiceProvider.GetRequiredService<ServerUpdateService>();
@@ -81,7 +81,7 @@ public sealed partial class ServerUpdateTests
     public async Task LowDockerSpaceStopsStartBeforeDatabaseBackupOrRunnerImport()
     {
         using var fixture = new RunnerFixture(); fixture.Docker.DockerFreeBytes = 1;
-        var options = new ServerUpdateOptions { Enabled = true, DeploymentRoot = "/srv/portkill", Project = "portkill" };
+        var options = SmallTestPackageOptions();
         await using var app = await TestApplication.StartAsync(services => { services.AddSingleton(options); services.AddSingleton<IDockerCommand>(fixture.Docker); });
         using var scope = app.App.Services.CreateScope();
         var service = scope.ServiceProvider.GetRequiredService<ServerUpdateService>();
@@ -105,7 +105,7 @@ public sealed partial class ServerUpdateTests
     public async Task RevokedSessionCannotAcceptAnUpdateAfterPreflight()
     {
         using var fixture = new RunnerFixture();
-        var options = new ServerUpdateOptions { Enabled = true, DeploymentRoot = "/srv/portkill", Project = "portkill" };
+        var options = SmallTestPackageOptions();
         await using var app = await TestApplication.StartAsync(services => { services.AddSingleton(options); services.AddSingleton<IDockerCommand>(fixture.Docker); });
         await MfaTests.EnrollAsync(app);
         using var scope = app.App.Services.CreateScope();
@@ -127,6 +127,17 @@ public sealed partial class ServerUpdateTests
         Assert.False(ServerUpdateFiles.IsPending(scope.ServiceProvider.GetRequiredService<AdminOptions>()));
         Assert.DoesNotContain(fixture.Docker.Commands, args => args[0] == "load");
     }
+
+    // The test archive is fixture data. Give its real local disk preflight a proportional budget.
+    private static ServerUpdateOptions SmallTestPackageOptions() => new()
+    {
+        Enabled = true,
+        DeploymentRoot = "/srv/portkill",
+        Project = "portkill",
+        MaximumPackageBytes = 16L * 1024 * 1024,
+        MaximumExpandedBytes = 32L * 1024 * 1024,
+        MinimumFreeBytes = 64L * 1024 * 1024
+    };
 
     private sealed class LinuxFactAttribute : FactAttribute
     {

@@ -6,7 +6,7 @@ import { join } from 'node:path';
 const repository = fileURLToPath(new URL('../../../../', import.meta.url));
 const local = join(repository, '.local/cache/dotnet', process.platform === 'win32' ? 'dotnet.exe' : 'dotnet');
 const executable = existsSync(local) ? local : 'dotnet';
-const assembly = join(repository, 'tests/PortKiller.UpdateAdmin.BrowserHost/bin/Release/net10.0/PortKiller.UpdateAdmin.BrowserHost.dll');
+const assembly = join(repository, 'tests/PortKiller.UpdateAdmin.BrowserHost/bin/Release/net11.0/PortKiller.UpdateAdmin.BrowserHost.dll');
 const runtime = join(repository, '.local/artifacts/admin-browser/runtime');
 // vcvarsall sets Platform=x64; keep this build aligned with the assembly path launched below.
 const build = spawn(executable, ['build', join(repository, 'tests/PortKiller.UpdateAdmin.BrowserHost'), '-c', 'Release', '-p:Platform=AnyCPU', '--nologo'], {

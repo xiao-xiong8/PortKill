@@ -22,7 +22,6 @@ public partial class ProcessInspectorViewModel : PortKiller.ViewModels.ViewModel
     private int _inspectorVersion;
     private long _inspectorQueries, _inspectorPending;
     private PortConnectionItem? _focusedItem;
-    private IReadOnlyList<PortConnection> _allItems = Array.Empty<PortConnection>();
     internal ProcessInspectorViewModel(PortKiller.Modules.Ports.PortToolServices services,
         DesktopNotifications notifications, CancellationToken lifetime, DesktopTaskScope tasks)
     {
@@ -64,11 +63,11 @@ public partial class ProcessInspectorViewModel : PortKiller.ViewModels.ViewModel
 
     internal void Show(PortConnectionItem? selected, IReadOnlyList<PortConnection> items, bool full)
     {
-        _focusedItem = selected; _allItems = items;
-        RecomputeInspector(full);
+        _focusedItem = selected;
+        RecomputeInspector(items, full);
     }
     internal void Invalidate() => _inspectorProcess = null;
-    private void RecomputeInspector(bool full = true)
+    private void RecomputeInspector(IReadOnlyList<PortConnection> items, bool full)
     {
         var item = _focusedItem;
         if (item == null)
@@ -113,7 +112,7 @@ public partial class ProcessInspectorViewModel : PortKiller.ViewModels.ViewModel
             return;
         }
 
-        var ports = _detailService.GetListeningPorts(item.Pid, _allItems);
+        var ports = _detailService.GetListeningPorts(item.Pid, items);
         for (int i = 0; i < ports.Count; i++)
         {
             var chip = ports[i];

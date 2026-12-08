@@ -1,5 +1,5 @@
 param(
-    [string]$ExecutablePath = (Join-Path (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path 'src\PortKiller.Desktop\bin\Release\net10.0\PortKiller.exe')
+    [string]$ExecutablePath = (Join-Path (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path 'src\PortKiller.Desktop\bin\Release\net11.0\PortKiller.exe')
 )
 $ErrorActionPreference = 'Stop'
 $diagnosticExe = (Resolve-Path -LiteralPath $ExecutablePath).Path

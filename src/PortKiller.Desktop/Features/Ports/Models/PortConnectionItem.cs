@@ -67,14 +67,17 @@ public partial class PortConnectionItem : PortConnection
     /// <summary>只在 UI 线程归并时更新。身份字段不变；状态、保护标志及派生绑定同步失效。</summary>
     internal bool ApplySnapshot(PortConnection next)
     {
+        var previousContainer = DockerOwnership?.Container;
+        var nextContainer = next.DockerOwnership?.Container;
+        bool containerChanged = !ReferenceEquals(previousContainer, nextContainer);
         bool ownerChanged = DockerOwnership?.Kind != next.DockerOwnership?.Kind
             || DockerOwnership?.Evidence != next.DockerOwnership?.Evidence
-            || DockerOwnership?.Container?.Description != next.DockerOwnership?.Container?.Description
-            || DockerOwnership?.Container?.Identity != next.DockerOwnership?.Container?.Identity;
-        if (DockerOwnership?.Container?.Identity != next.DockerOwnership?.Container?.Identity
-            || DockerOwnership?.Container?.StartedAt != next.DockerOwnership?.Container?.StartedAt
-            || DockerOwnership?.Container?.RestartCount != next.DockerOwnership?.Container?.RestartCount
-            || DockerOwnership?.Container?.BindingSignature != next.DockerOwnership?.Container?.BindingSignature) IsChecked = false;
+            || containerChanged && (previousContainer?.Description != nextContainer?.Description
+                || previousContainer?.Identity != nextContainer?.Identity);
+        if (containerChanged && (previousContainer?.Identity != nextContainer?.Identity
+            || previousContainer?.StartedAt != nextContainer?.StartedAt
+            || previousContainer?.RestartCount != nextContainer?.RestartCount
+            || previousContainer?.BindingSignature != nextContainer?.BindingSignature)) IsChecked = false;
         DockerOwnership = next.DockerOwnership;
         IsDockerPublication = next.IsDockerPublication;
         bool displayChanged = State != next.State || RawState != next.RawState ||

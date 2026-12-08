@@ -8,21 +8,36 @@ namespace PortKiller.Features.Ports.Models;
 internal sealed class ConnectionRowCache
 {
     private readonly Dictionary<PortConnection.ConnectionIdentity, List<PortConnectionItem>> _hidden = new();
-    private Dictionary<PortConnection.ConnectionIdentity, int> _live = new();
+    private IReadOnlyList<PortConnection> _snapshot = System.Array.Empty<PortConnection>();
+    private Dictionary<PortConnection.ConnectionIdentity, int>? _live;
+
     internal void UpdateSnapshot(IReadOnlyList<PortConnection> items)
     {
-        _live = new();
-        foreach (var item in items) _live[item.Identity] = _live.GetValueOrDefault(item.Identity) + 1;
-        foreach (var key in _hidden.Keys.Where(key => !_live.ContainsKey(key)).ToArray()) _hidden.Remove(key);
+        _snapshot = items;
+        _live = null;
+        if (_hidden.Count == 0) return;
+
+        var live = GetLiveCounts();
+        foreach (var key in _hidden.Keys.Where(key => !live.ContainsKey(key)).ToArray()) _hidden.Remove(key);
         // 相同键的重复记录数量也必须收敛，不能因重复数减少而保留历史行。
-        if (_hidden.Count > 0)
+        foreach (var pair in _hidden)
         {
-            foreach (var pair in _hidden)
-            {
-                int maximum = _live[pair.Key];
-                if (pair.Value.Count > maximum) pair.Value.RemoveRange(maximum, pair.Value.Count - maximum);
-            }
+            int maximum = live[pair.Key];
+            if (pair.Value.Count > maximum) pair.Value.RemoveRange(maximum, pair.Value.Count - maximum);
         }
+    }
+
+    private Dictionary<PortConnection.ConnectionIdentity, int> GetLiveCounts()
+    {
+        if (_live != null) return _live;
+
+        var counts = new Dictionary<PortConnection.ConnectionIdentity, int>(_snapshot.Count);
+        foreach (var item in _snapshot)
+        {
+            var identity = item.Identity;
+            counts[identity] = counts.GetValueOrDefault(identity) + 1;
+        }
+        return _live = counts;
     }
     internal PortConnectionItem? Take(PortConnection snapshot)
     {
@@ -34,10 +49,15 @@ internal sealed class ConnectionRowCache
     }
     internal void Store(PortConnectionItem row)
     {
-        if (!_live.TryGetValue(row.Identity, out int maximum)) return;
+        if (!GetLiveCounts().TryGetValue(row.Identity, out int maximum)) return;
         row.IsChecked = false; row.IsFocused = false;
         if (!_hidden.TryGetValue(row.Identity, out var list)) _hidden[row.Identity] = list = new();
         if (list.Count < maximum) list.Add(row);
     }
-    internal void Clear() { _hidden.Clear(); _live.Clear(); }
+    internal void Clear()
+    {
+        _hidden.Clear();
+        _live = null;
+        _snapshot = System.Array.Empty<PortConnection>();
+    }
 }

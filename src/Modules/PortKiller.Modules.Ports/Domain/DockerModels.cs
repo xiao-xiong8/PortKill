@@ -12,11 +12,21 @@ public sealed record HostEndpoint(IPAddress Address, int Port, PortTransport Tra
 {
     public static HostEndpoint From(PortKiller.Models.PortConnection row)
     {
-        if (!IPAddress.TryParse(row.LocalAddress, out var address) || row.LocalPort is < 1 or > 65535
-            || row.Protocol is not ("TCP" or "UDP")
-            || (address.AddressFamily == AddressFamily.InterNetwork ? "IPv4" : "IPv6") != row.IpVersion)
+        if (!TryParseAddress(row, out var address))
             throw new ArgumentException("宿主端点的地址、地址族、端口或协议无效。");
         return new(address, row.LocalPort, row.Protocol == "TCP" ? PortTransport.Tcp : PortTransport.Udp);
+    }
+    internal static bool TryParseAddress(PortKiller.Models.PortConnection row, out IPAddress address)
+    {
+        if (row.LocalPort is >= 1 and <= 65535 && row.Protocol is "TCP" or "UDP"
+            && IPAddress.TryParse(row.LocalAddress, out var parsed)
+            && (parsed.AddressFamily == AddressFamily.InterNetwork ? "IPv4" : "IPv6") == row.IpVersion)
+        {
+            address = parsed;
+            return true;
+        }
+        address = null!;
+        return false;
     }
     public bool IsWildcard => Address.Equals(IPAddress.Any) || Address.Equals(IPAddress.IPv6Any);
     public bool Overlaps(HostEndpoint other) => Port == other.Port && Transport == other.Transport

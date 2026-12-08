@@ -9,8 +9,11 @@ if (Test-Path -LiteralPath (Join-Path $localSdk 'dotnet.exe')) {
     $env:PATH="$localSdk;$env:PATH"
 }
 $env:DOTNET_CLI_TELEMETRY_OPTOUT='1'
-$sdkVersion=& dotnet --version
-if ($LASTEXITCODE -ne 0 -or $sdkVersion -notmatch '^10\.0\.4\d\d$') { throw 'Install the .NET SDK feature band required by global.json.' }
+Push-Location -LiteralPath $repository
+try {
+    $sdkVersion=& dotnet --version
+    if ($LASTEXITCODE -ne 0) { throw 'Install the .NET SDK required by global.json.' }
+} finally { Pop-Location }
 $tools=Join-Path $repository '.local/cache/node-tools'
 $pnpmName=if ($IsWindows) { 'pnpm.cmd' } else { 'pnpm' }
 $localPnpm=Join-Path $tools "node_modules/.bin/$pnpmName"

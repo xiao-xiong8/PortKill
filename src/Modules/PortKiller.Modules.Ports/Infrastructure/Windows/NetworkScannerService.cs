@@ -101,9 +101,17 @@ public class NetworkScannerService : PortKiller.Modules.Ports.Abstractions.IPort
         hash = (hash ^ (uint)item.Pid) * prime;
         hash = (hash ^ (ulong)item.ProcessCreationTime) * prime;
         hash = (hash ^ (uint)item.RawState) * prime;
+        hash = (hash ^ (uint)item.ParentPid) * prime;
+        hash = (hash ^ item.RawLocalAddr) * prime;
+        hash = (hash ^ item.RawLocalPort) * prime;
+        hash = (hash ^ item.RawRemoteAddr) * prime;
+        hash = (hash ^ item.RawRemotePort) * prime;
+        hash = (hash ^ (item.IsSystemProtected ? 1u : 0u)) * prime;
+        hash = (hash ^ (item.IsHttpSys ? 1u : 0u)) * prime;
         FoldChars(ref hash, item.LocalAddress, prime);
         FoldChars(ref hash, item.RemoteAddress, prime);
         FoldChars(ref hash, item.ProcessName, prime);
+        FoldChars(ref hash, item.ProcessPath ?? string.Empty, prime);
         return hash;
     }
 

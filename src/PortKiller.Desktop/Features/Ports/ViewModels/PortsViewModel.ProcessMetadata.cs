@@ -82,10 +82,9 @@ public partial class PortsViewModel
         var signature = (query.SortColumn, query.Ascending);
         bool sortChanged = signature != _mergeSortSignature;
         _mergeSortSignature = signature;
-        MergeFilteredItems(rows, sortChanged);
+        MergeFilteredItems(rows, sortChanged, query.RefreshInspector);
         LastConnectionMergeMilliseconds = System.Diagnostics.Stopwatch.GetElapsedTime(start).TotalMilliseconds;
         ApplyProcessMetadata(MetadataSnapshot);
-        if (query.RefreshInspector) RecomputeInspector();
         LastConnectionCommitMilliseconds = System.Diagnostics.Stopwatch.GetElapsedTime(start).TotalMilliseconds;
     }
     private void ResumePortQueries()
@@ -95,7 +94,11 @@ public partial class PortsViewModel
     }
     internal void EnableBackgroundConnectionQueries() => _backgroundQueriesEnabled = true;
     private void PausePortQueries()
-    { _connectionQueries.Invalidate(); _queryDirty = true; _queryInFlight = false; }
+    {
+        _queryDirty |= _queryInFlight || _mergePending || _refreshInspectorPending;
+        _connectionQueries.Invalidate();
+        _queryInFlight = false;
+    }
     internal System.Threading.Tasks.Task DrainQueriesAsync() => _connectionQueries.StopAsync();
     private void DisposeProcessMetadata()
     {

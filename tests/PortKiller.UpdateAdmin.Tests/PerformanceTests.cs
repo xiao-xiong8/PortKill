@@ -92,7 +92,7 @@ public sealed class PerformanceTests
         {
             await using var app = await TestApplication.StartAsync();
             await app.StopAsync();
-            string executable = Path.Combine(FindRepositoryRoot(), "src", "Services", "PortKiller.UpdatePublisher.Worker", "bin", "Release", "net10.0",
+            string executable = Path.Combine(FindRepositoryRoot(), "src", "Services", "PortKiller.UpdatePublisher.Worker", "bin", "Release", "net11.0",
                 "PortKiller.UpdatePublisher.Worker" + (OperatingSystem.IsWindows() ? ".exe" : ""));
             Assert.True(File.Exists(executable), $"Worker apphost was not built: {executable}");
             var start = new ProcessStartInfo(executable) { UseShellExecute = false, RedirectStandardOutput = true, RedirectStandardError = true, CreateNoWindow = true };

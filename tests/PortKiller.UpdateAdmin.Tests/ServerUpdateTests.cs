@@ -114,7 +114,7 @@ public sealed partial class ServerUpdateTests
     [Fact]
     public async Task ApiUploadPersistsVerifiedPackageAndKeepsDesktopLimit()
     {
-        var options = new ServerUpdateOptions { Enabled = true, DeploymentRoot = "/srv/portkill", Project = "portkill" };
+        var options = SmallTestPackageOptions();
         await using var app = await TestApplication.StartAsync(s => s.AddSingleton(options)); await MfaTests.EnrollAsync(app);
         using var key = RSA.Create(2048); options.VerificationConfigPath = Path.Combine(app.Root, "verification.json");
         File.WriteAllText(options.VerificationConfigPath, JsonSerializer.Serialize(new { publicKeyPem = key.ExportSubjectPublicKeyInfoPem() }));

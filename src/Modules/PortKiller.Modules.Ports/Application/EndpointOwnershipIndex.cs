@@ -12,6 +12,7 @@ namespace PortKiller.Docker;
 /// <summary>一份快照共享索引：地址只解析一次，同一宿主端点的归属只计算一次。</summary>
 internal sealed class EndpointOwnershipIndex
 {
+    internal static readonly EndpointOwnership InvalidEndpoint = new(OwnershipKind.Unknown, "宿主端点的地址、地址族、端口或协议无效。");
     private readonly DockerInventory _inventory;
     private readonly Dictionary<PortConnection, HostEndpoint?> _endpoints = new();
     private readonly Dictionary<EndpointKey, PublishedPorts> _published = new();
@@ -52,7 +53,7 @@ internal sealed class EndpointOwnershipIndex
     internal EndpointOwnership Resolve(PortConnection row, DateTimeOffset? now = null)
     {
         if (!_endpoints.TryGetValue(row, out var target)) _endpoints.Add(row, target = Parse(row));
-        if (target == null) return new(OwnershipKind.Unknown, "宿主端点的地址、地址族、端口或协议无效。");
+        if (target == null) return InvalidEndpoint;
         if (!_inventory.IsFresh(now ?? DateTimeOffset.UtcNow))
             return new(OwnershipKind.Unknown, _inventory.Error ?? "Docker 快照已过期，请重新核验。");
         if (!_resolved.TryGetValue(target, out var owner)) _resolved.Add(target, owner = ResolvePublished(target));
@@ -84,8 +85,9 @@ internal sealed class EndpointOwnershipIndex
 
     internal bool HasHostBinding(HostEndpoint target)
         => _bindings.TryGetValue(EndpointKey.From(target), out var hosts) && hosts.Find(target) != null;
-    private static HostEndpoint? Parse(PortConnection row)
-    { try { return HostEndpoint.From(row); } catch (ArgumentException) { return null; } }
+    private static HostEndpoint? Parse(PortConnection row) => HostEndpoint.TryParseAddress(row, out var address)
+        ? new(address, row.LocalPort, row.Protocol == "TCP" ? PortTransport.Tcp : PortTransport.Udp)
+        : null;
     private static HostAddresses Get(Dictionary<EndpointKey, HostAddresses> map, EndpointKey key)
     { if (!map.TryGetValue(key, out var result)) map.Add(key, result = new()); return result; }
     private static bool IsWildcard(IPAddress address) => address.Equals(IPAddress.Any) || address.Equals(IPAddress.IPv6Any);

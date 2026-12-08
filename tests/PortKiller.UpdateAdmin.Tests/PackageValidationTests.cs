@@ -12,7 +12,7 @@ public sealed class PackageValidationTests
     public void ReadsWindowsPeVersionAndActualZipOutputOnTheHostPlatform()
     {
         string repository = FindRepositoryRoot();
-        string executable = Path.Combine(repository, "src", "Tools", "PortKiller.UpdateTool", "bin", "Release", "net10.0",
+        string executable = Path.Combine(repository, "src", "Tools", "PortKiller.UpdateTool", "bin", "Release", "net11.0",
             "PortKiller.UpdateTool" + (OperatingSystem.IsWindows() ? ".exe" : ""));
         Assert.True(File.Exists(executable), $"UpdateTool apphost was not built: {executable}");
         string? expectedVersion = System.Diagnostics.FileVersionInfo.GetVersionInfo(executable).FileVersion;

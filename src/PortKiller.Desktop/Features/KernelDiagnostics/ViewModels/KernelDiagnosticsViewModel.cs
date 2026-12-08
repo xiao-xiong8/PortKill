@@ -24,9 +24,7 @@ public partial class KernelDiagnosticsViewModel : PortKiller.ViewModels.ViewMode
     private readonly IDesktopSystemActions _system;
     private readonly DesktopNotifications _notifications;
     private readonly CancellationToken _lifetime;
-    private IReadOnlyList<PortConnection> _allItems => _source.Snapshot;
     private bool _active, _shuttingDown;
-    private int _activation;
     internal KernelDiagnosticsViewModel(IPortWorkspaceSnapshotSource source, HttpSysDiagnosticService diagnostics,
         IDesktopUi ui, IDesktopClipboard clipboard, IDesktopSystemActions system,
         DesktopNotifications notifications, CancellationToken lifetime, DesktopTaskScope tasks)
@@ -42,15 +40,15 @@ public partial class KernelDiagnosticsViewModel : PortKiller.ViewModels.ViewMode
     public void Activate()
     {
         if (_shuttingDown || _active) return;
-        _active = true; _activation++;
+        _active = true;
         MaybeRefreshKernelView();
         _ = LoadServiceStatesAsync();
     }
     public void Deactivate()
     {
-        _active = false; _activation++;
+        _active = false;
         if (_diagnosticCts != null) DiagnosticReport = string.Empty;
-        _diagnosticCts?.Cancel(); _serviceStatesTask = null;
+        _diagnosticCts?.Cancel();
     }
     public void Dispose()
     {
@@ -90,17 +88,27 @@ public partial class KernelDiagnosticsViewModel : PortKiller.ViewModels.ViewMode
      => _tasks.Run(() => LoadServiceStatesCoreAsyncCore());
     private async Task LoadServiceStatesCoreAsyncCore()
     {
-        int activation = _activation;
         try
         {
             var services = await Task.Run(HttpSysDiagnosticService.GetServiceStates, _lifetime);
-            if (_shuttingDown || activation != _activation) return;
-            DependentServices.Clear();
-            foreach (var service in services) DependentServices.Add(service);
-            if (_active) RefreshKernelView();
+            if (_shuttingDown) return;
+            for (int i = 0; i < services.Count; i++)
+            {
+                var service = services[i];
+                if (i == DependentServices.Count) DependentServices.Add(service);
+                else
+                {
+                    var previous = DependentServices[i];
+                    if (previous.ServiceName != service.ServiceName || previous.DisplayName != service.DisplayName
+                        || previous.IsRunning != service.IsRunning || previous.IsInstalled != service.IsInstalled)
+                        DependentServices[i] = service;
+                }
+            }
+            while (DependentServices.Count > services.Count) DependentServices.RemoveAt(DependentServices.Count - 1);
+            if (_active) UpdateKernelHeading();
         }
         catch (OperationCanceledException) when (_shuttingDown) { }
-        catch (Exception ex) { if (!_shuttingDown && activation == _activation) ReportFailure("服务状态读取失败", ex); }
+        catch (Exception ex) { if (!_shuttingDown && _active) ReportFailure("服务状态读取失败", ex); }
     }
 
     /// <summary>内核诊断视图不在前台时只记脏标记，切到该视图再重算（省掉每 tick 的全表 LINQ + 集合重建）。</summary>
@@ -118,15 +126,21 @@ public partial class KernelDiagnosticsViewModel : PortKiller.ViewModels.ViewMode
     private void RefreshKernelView()
     {
         // 只关心「被内核/特权服务持有且正在监听」的端口 —— 这类端口无法靠终止进程释放
-        var kernel = _allItems
-            .Where(x => x.IsKernelHeld && (x.IsListening || x.IsHttpSys))
-            .OrderBy(x => x.LocalPort)
-            .ToList();
+        var kernel = _source.CopyKernelListeners();
+        for (int i = 0; i < kernel.Count; i++)
+        {
+            var item = kernel[i];
+            if (i == KernelItems.Count) KernelItems.Add(PortConnectionItem.FromSnapshot(item));
+            else if (KernelItems[i].Identity == item.Identity) KernelItems[i].ApplySnapshot(item);
+            else KernelItems[i] = PortConnectionItem.FromSnapshot(item);
+        }
+        while (KernelItems.Count > kernel.Count) KernelItems.RemoveAt(KernelItems.Count - 1);
+        UpdateKernelHeading();
+    }
 
-        KernelItems.Clear();
-        foreach (var item in kernel) KernelItems.Add(PortConnectionItem.FromSnapshot(item));
-
-        KernelEmpty = kernel.Count == 0;
+    private void UpdateKernelHeading()
+    {
+        KernelEmpty = KernelItems.Count == 0;
         if (KernelEmpty)
         {
             KernelHeading = "未检测到内核级端口占用";
@@ -137,8 +151,8 @@ public partial class KernelDiagnosticsViewModel : PortKiller.ViewModels.ViewMode
         else
         {
             int runningSvc = DependentServices.Count(s => s.IsRunning);
-            KernelHeading = $"检测到 {kernel.Count} 个内核级端口占用";
-            KernelSubheading = $"{string.Join(" / ", kernel.Select(k => k.LocalPort).Distinct())} 由内核或受保护进程持有，具体组件需进一步诊断"
+            KernelHeading = $"检测到 {KernelItems.Count} 个内核级端口占用";
+            KernelSubheading = $"{string.Join(" / ", KernelItems.Select(k => k.LocalPort).Distinct())} 由内核或受保护进程持有，具体组件需进一步诊断"
                                + (runningSvc > 0 ? $" · 当前有 {runningSvc} 个 Web 依赖服务运行中" : "");
         }
     }

@@ -48,7 +48,7 @@ public sealed class ArtifactTests
     {
         await using var fixture = new PreparationFixture();
         string fake = Path.Combine(fixture.Root, "ordinary-apphost"); Directory.CreateDirectory(fake);
-        File.Copy(Path.Combine(PreparationFixture.Repository, "src", "Tools", "PortKiller.UpdateTool", "bin", "Release", "net10.0", "PortKiller.UpdateTool.exe"), Path.Combine(fake, "PortKiller.exe"));
+        File.Copy(Path.Combine(PreparationFixture.Repository, "src", "Tools", "PortKiller.UpdateTool", "bin", "Release", "net11.0", "PortKiller.UpdateTool.exe"), Path.Combine(fake, "PortKiller.exe"));
         foreach (string name in new[] { "av_libglesv2.dll", "libHarfBuzzSharp.dll", "libSkiaSharp.dll" })
             File.Copy(Path.Combine(PreparationFixture.Prepared, name), Path.Combine(fake, name));
         var arguments = fixture.PrepareArguments(); arguments[Array.IndexOf(arguments, PreparationFixture.Prepared)] = fake;

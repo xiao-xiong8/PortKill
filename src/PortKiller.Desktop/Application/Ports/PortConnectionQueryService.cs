@@ -16,16 +16,29 @@ internal sealed record PortQuery(IReadOnlyList<PortConnection> Items,
     string Search, string Category, string State, int SortColumn, bool Ascending,
     bool RespectInteractionHold = false, bool RefreshInspector = false, DockerEndpointFilter? EndpointFilter = null);
 
-internal sealed record DockerEndpointFilter(string Port, string Address, string Protocol, string Family, string Owner)
+internal sealed class DockerEndpointFilter
 {
+    private readonly int _port;
+    private readonly IPAddress? _address;
+    private readonly bool _valid;
+    private readonly string _protocol, _family, _owner;
+
+    internal DockerEndpointFilter(string port, string address, string protocol, string family, string owner)
+    {
+        _protocol = protocol;
+        _family = family;
+        _owner = owner;
+        _valid = (port.Length == 0 || int.TryParse(port, out _port) && _port is >= 1 and <= 65535)
+            && (address.Length == 0 || IPAddress.TryParse(address, out _address));
+    }
+
     public bool Matches(PortConnection row)
     {
-        if (Port.Length > 0 && (!int.TryParse(Port, out int value) || value is < 1 or > 65535 || row.LocalPort != value)) return false;
-        if (Address.Length > 0 && (!IPAddress.TryParse(Address, out var address)
-            || !IPAddress.TryParse(row.LocalAddress, out var current) || !address.Equals(current))) return false;
-        if (Protocol != "全部协议" && Protocol != row.Protocol) return false;
-        if (Family != "全部地址族" && Family != row.IpVersion) return false;
-        return Owner switch
+        if (!_valid || _port != 0 && row.LocalPort != _port) return false;
+        if (_protocol != "全部协议" && _protocol != row.Protocol) return false;
+        if (_family != "全部地址族" && _family != row.IpVersion) return false;
+        if (_address != null && (!IPAddress.TryParse(row.LocalAddress, out var current) || !_address.Equals(current))) return false;
+        return _owner switch
         {
             "Docker 容器" => row.DockerOwnership?.Kind == OwnershipKind.Docker,
             "Windows 进程" => !row.IsDockerPublication && !row.RequiresDockerResolution,
@@ -96,10 +109,17 @@ internal sealed class PortConnectionQueryService : IDisposable
     internal static List<PortConnection> Evaluate(PortQuery request, CancellationToken token = default)
     {
         string keyword = request.Search.Trim();
-        var tokens = keyword.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        var tokens = keyword.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Select(word =>
+            {
+                bool number = int.TryParse(word.AsSpan(word.StartsWith(':') ? 1 : 0), out int numeric);
+                return (Word: word, IsNumber: number, Value: numeric);
+            }).ToArray();
         int min = 0, max = 0;
         bool range = keyword.Contains('-') && TryRange(keyword, out min, out max);
         var result = new List<PortConnection>();
+        var sortKeys = request.SortColumn is 5 or 7
+            ? new Dictionary<PortConnection, string>(ReferenceEqualityComparer.Instance) : null;
         foreach (var item in request.Items)
         {
             token.ThrowIfCancellationRequested();
@@ -109,13 +129,12 @@ internal sealed class PortConnectionQueryService : IDisposable
                     "TIME_WAIT" => !item.IsTimeWait, _ => false }) continue;
             if (range)
             { if (item.LocalPort < min || item.LocalPort > max) continue; }
-            else
+            else if (tokens.Length != 0)
             {
                 var metadata = GetMetadata(item, request.Metadata);
                 bool matches = true;
-                foreach (var word in tokens)
+                foreach (var (word, number, numeric) in tokens)
                 {
-                    bool number = int.TryParse(word.AsSpan(word.StartsWith(':') ? 1 : 0), out int numeric);
                     bool named = Contains(item.ProcessName, word) || Contains(metadata?.ApplicationName, word)
                         || Contains(metadata?.FileDescription, word) || Contains(metadata?.ProductName, word)
                         || Contains(item.DockerOwnership?.Container?.Name, word) || Contains(item.DockerOwnership?.Container?.Image, word)
@@ -129,6 +148,9 @@ internal sealed class PortConnectionQueryService : IDisposable
                 if (!matches) continue;
             }
             result.Add(item);
+            if (sortKeys != null)
+                sortKeys[item] = request.SortColumn == 5 ? item.LocalEndpoint
+                    : item.DockerOwnership?.Container?.Name ?? GetMetadata(item, request.Metadata)?.ApplicationName ?? "";
         }
         var compare = StringComparer.CurrentCulture;
         int direction = request.Ascending ? 1 : -1;
@@ -137,8 +159,8 @@ internal sealed class PortConnectionQueryService : IDisposable
             int value;
             if (request.SortColumn == 7)
             {
-                string an = a.DockerOwnership?.Container?.Name ?? GetMetadata(a, request.Metadata)?.ApplicationName ?? "";
-                string bn = b.DockerOwnership?.Container?.Name ?? GetMetadata(b, request.Metadata)?.ApplicationName ?? "";
+                string an = sortKeys![a];
+                string bn = sortKeys[b];
                 // 缺失名称在升降序下均位于末尾。
                 value = string.IsNullOrEmpty(an).CompareTo(string.IsNullOrEmpty(bn));
                 if (value != 0) return value;
@@ -148,7 +170,7 @@ internal sealed class PortConnectionQueryService : IDisposable
             {
                 1 => compare.Compare(a.State, b.State), 2 => compare.Compare(a.ServiceCategory, b.ServiceCategory),
                 3 => compare.Compare(a.ProcessName, b.ProcessName), 4 => a.Pid.CompareTo(b.Pid),
-                5 => compare.Compare(a.LocalEndpoint, b.LocalEndpoint), _ => a.LocalPort.CompareTo(b.LocalPort)
+                5 => compare.Compare(sortKeys![a], sortKeys[b]), _ => a.LocalPort.CompareTo(b.LocalPort)
             });
             if (value != 0) return value;
             if (request.SortColumn == 7 && (value = compare.Compare(a.ProcessName, b.ProcessName)) != 0) return value;

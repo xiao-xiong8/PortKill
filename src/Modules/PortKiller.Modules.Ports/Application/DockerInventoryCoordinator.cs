@@ -36,22 +36,36 @@ public sealed class DockerInventoryCoordinator : IDisposable
     }
     public static IReadOnlyList<PortConnection> Enrich(IReadOnlyList<PortConnection> source, DockerInventory inventory, CancellationToken token = default)
     {
+        var now = DateTimeOffset.UtcNow;
+        // 离线或过期时没有发布可匹配，无需构建端点索引。
+        if (!inventory.IsFresh(now))
+        {
+            var unavailable = new EndpointOwnership(OwnershipKind.Unknown, inventory.Error ?? "Docker 快照已过期，请重新核验。");
+            var rows = new List<PortConnection>(source.Count);
+            foreach (var row in source)
+            {
+                token.ThrowIfCancellationRequested();
+                if (!row.IsDockerPublication)
+                    rows.Add(Copy(row, HostEndpoint.TryParseAddress(row, out _) ? unavailable : EndpointOwnershipIndex.InvalidEndpoint));
+            }
+            return rows;
+        }
+
         var hosts = source.Where(r => !r.IsDockerPublication).ToArray();
         var index = EndpointOwnershipResolver.CreateIndex(inventory, hosts, token);
         var result = new List<PortConnection>(hosts.Length);
         foreach (var host in hosts)
         {
             token.ThrowIfCancellationRequested();
-            result.Add(Copy(host, index.Resolve(host)));
+            result.Add(Copy(host, index.Resolve(host, now)));
         }
-        if (inventory.IsFresh(DateTimeOffset.UtcNow))
-            foreach (var binding in inventory.Containers.Where(c => c.Running).SelectMany(c => c.Bindings).DistinctBy(b => b.Host))
-            {
-                token.ThrowIfCancellationRequested();
-                var row = PublicationRow(binding.Host);
-                row.DockerOwnership = index.Resolve(row);
-                result.Add(row);
-            }
+        foreach (var binding in inventory.Containers.Where(c => c.Running).SelectMany(c => c.Bindings).DistinctBy(b => b.Host))
+        {
+            token.ThrowIfCancellationRequested();
+            var row = PublicationRow(binding.Host);
+            row.DockerOwnership = index.Resolve(row, now);
+            result.Add(row);
+        }
         return result;
     }
     public static PortConnection PublicationRow(HostEndpoint endpoint) => new()

@@ -97,6 +97,8 @@ internal static class MockScreenshotChecks
                 foreach (string tab in new[] { "startup", "appearance", "fonts", "engine" })
                 {
                     runtime.SettingsViewModel.SettingsTab = tab;
+                    if (tab == "fonts")
+                        await TypographyService.FontListCompletion.WaitAsync(TimeSpan.FromSeconds(10));
                     await Capture(main, new Size(1360, 840), $"{theme}-Settings-{tab}", output, screenshots);
                     Program.Assert(main.GetVisualDescendants().OfType<SettingsView>().Single().IsVisible,
                         "Shell 导航没有显示独立设置页面。");
@@ -107,6 +109,12 @@ internal static class MockScreenshotChecks
                         "Mock 设置正文没有完成离屏布局：" + tab);
                 }
                 runtime.Shell.Select("ports");
+                // 切回端口页后的两组截图使用相同输入，不依赖切页是否重算列表。
+                if (ports.FilteredItems.Count != rows.Length)
+                {
+                    ports.FilteredItems.ApplySnapshot(rows);
+                    ports.FilteredCount = rows.Length;
+                }
                 ports.ExitConfirmText = "Mock：退出将停止当前监控任务。";
                 ports.IsExitConfirmVisible = true;
                 await Capture(main, new Size(1360, 840), $"{theme}-ExitConfirmation", output, screenshots);

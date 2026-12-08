@@ -539,11 +539,23 @@
                 <Grid Grid.Column="1" Background="{DynamicResource BgBase}">
                     <ports:PortsView x:Name="PortsPage" DataContext="{Binding Ports}"
                                      IsVisible="{Binding $parent[Window].((shell:ShellViewModel)DataContext).IsPortsViewVisible}" />
-                    <kernel:KernelDiagnosticsView x:Name="KernelPage" DataContext="{Binding Kernel}"
-                                                  IsVisible="{Binding $parent[Window].((shell:ShellViewModel)DataContext).IsKernelViewVisible}" />
-                    <settings:SettingsView x:Name="SettingsPage" DataContext="{Binding Settings}"
-                                           IsVisible="{Binding $parent[Window].((shell:ShellViewModel)DataContext).IsSettingsViewVisible}" />
-                    <ContentControl Content="{Binding SelectedPage}" IsVisible="{Binding IsExtensionSelected}" />
+                    <ContentControl Content="{Binding VisitedKernel}" IsVisible="{Binding IsKernelViewVisible}"
+                                    HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch">
+                        <ContentControl.ContentTemplate>
+                            <DataTemplate>
+                                <kernel:KernelDiagnosticsView x:Name="KernelPage" />
+                            </DataTemplate>
+                        </ContentControl.ContentTemplate>
+                    </ContentControl>
+                    <ContentControl Content="{Binding VisitedSettings}" IsVisible="{Binding IsSettingsViewVisible}"
+                                    HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch">
+                        <ContentControl.ContentTemplate>
+                            <DataTemplate>
+                                <settings:SettingsView x:Name="SettingsPage" />
+                            </DataTemplate>
+                        </ContentControl.ContentTemplate>
+                    </ContentControl>
+                    <ContentControl Content="{Binding SelectedExtensionPage}" IsVisible="{Binding IsExtensionSelected}" />
                 </Grid>
 
                 <!-- ═══ 2.3 可拖拽详情分栏分割线 ═══ -->

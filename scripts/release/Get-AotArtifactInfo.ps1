@@ -20,12 +20,18 @@ try {
     $aotNameTableBlock = $aotPe.GetSectionData([int]$aotNameTable)
     $aotNameTableLength = [int]($aotNameCount * 4)
     [byte[]]$aotNames = $aotNameTableBlock.GetContent(0, $aotNameTableLength)
+    # .NET 11 exports the runtime contract descriptor. Older AOT binaries export the debug header.
+    $aotRuntimeExports = @('DotNetRuntimeContractDescriptor', 'DotNetRuntimeDebugHeader')
     $aotFound = $false
     for ($aotIndex = 0; $aotIndex -lt $aotNameCount; $aotIndex++) {
         $aotNameRva = [BitConverter]::ToInt32($aotNames, $aotIndex * 4)
         $aotBlock = $aotPe.GetSectionData($aotNameRva)
         [byte[]]$aotNameBytes = $aotBlock.GetContent(0, [Math]::Min(128, $aotBlock.Length))
-        if ([Text.Encoding]::ASCII.GetString($aotNameBytes).Split([char]0)[0] -eq 'DotNetRuntimeDebugHeader') { $aotFound = $true; break }
+        $aotExportName = [Text.Encoding]::ASCII.GetString($aotNameBytes).Split([char]0)[0]
+        if ($aotRuntimeExports -ccontains $aotExportName) {
+            $aotFound = $true
+            break
+        }
     }
     if (-not $aotFound) { throw '可执行文件缺少 Native AOT 运行时导出；不能用普通 apphost 代替。' }
     [pscustomobject]@{ Runtime = 'win-x64'; NativeAot = $true; FileVersion = [Diagnostics.FileVersionInfo]::GetVersionInfo($aotPath).FileVersion; ExeSha256 = (Get-FileHash -LiteralPath $aotPath -Algorithm SHA256).Hash }

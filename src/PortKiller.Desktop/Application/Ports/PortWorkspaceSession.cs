@@ -21,6 +21,7 @@ internal sealed class PortWorkspaceSession : IDisposable
     private readonly DesktopDockerEnrichment _enrichment = new();
     private Task? _refresh, _watcher, _inventoryTask;
     private DockerInventory _inventory = DockerInventory.Unavailable("Docker 尚未查询。");
+    private DockerInventory? _enrichmentInventory;
     internal DockerInventory Inventory => Volatile.Read(ref _inventory);
     private bool _forceRequested;
     private volatile bool _stopped;
@@ -38,7 +39,7 @@ internal sealed class PortWorkspaceSession : IDisposable
     }
     internal event Action<ScanResult, bool>? ScanPublished;
     internal event Action<IReadOnlyList<PortConnection>>? Enriched;
-    internal event Action? DockerChanged;
+    internal event Action<bool>? DockerChanged;
     internal event Action? MetadataChanged;
     internal event Action<bool>? ScanningChanged;
     internal event Action<Exception>? ScanFailed;
@@ -149,20 +150,25 @@ internal sealed class PortWorkspaceSession : IDisposable
     internal void AcceptScan(ScanResult result, bool force)
     {
         if (_stopped) return;
+        var previous = NativeSnapshot;
+        bool rowsChanged = force || result.HasChanged || previous == null ||
+            previous.Fingerprint != result.Fingerprint || previous.TotalCount != result.TotalCount;
         NativeSnapshot = new ScanResult
         {
-            Items = Array.AsReadOnly(result.Items.Select(PortSnapshots.Copy).ToArray()),
+            Items = rowsChanged ? Array.AsReadOnly(result.Items.Select(PortSnapshots.Copy).ToArray()) : previous!.Items,
             ElapsedMilliseconds = result.ElapsedMilliseconds, ListeningCount = result.ListeningCount,
             TcpCount = result.TcpCount, UdpCount = result.UdpCount,
-            Fingerprint = result.Fingerprint, HasChanged = result.HasChanged
+            Fingerprint = result.Fingerprint, HasChanged = rowsChanged
         };
         _fingerprint = result.Fingerprint;
         ScanPublished?.Invoke(NativeSnapshot, force);
-        if (force || result.HasChanged || Items.Count == 0) RequestEnrichment();
+        if (rowsChanged) RequestEnrichment();
     }
     internal void RequestEnrichment()
     {
         if (_stopped || NativeSnapshot == null) return;
+        var inventory = Inventory;
+        _enrichmentInventory = inventory;
         if (NativeSnapshot.Items.Count == 0)
         {
             _enrichment.Invalidate();
@@ -171,25 +177,37 @@ internal sealed class PortWorkspaceSession : IDisposable
             return;
         }
         if (BackgroundEnrichment)
-        { EnrichmentPending = true; _enrichment.Enqueue(NativeSnapshot.Items, Inventory); }
-        else PublishEnrichment(DockerInventoryCoordinator.Enrich(NativeSnapshot.Items, Inventory));
+        { EnrichmentPending = true; _enrichment.Enqueue(NativeSnapshot.Items, inventory); }
+        else PublishEnrichment(DockerInventoryCoordinator.Enrich(NativeSnapshot.Items, inventory));
     }
     private void OnEnriched(DockerEnrichmentResult result) => _ui.Post(() =>
     {
         if (_stopped || result.Version != _enrichment.Version) return;
-        if (result.Error != null) EnrichmentFailed?.Invoke(result.Error);
+        if (result.Error != null)
+        {
+            _enrichmentInventory = null;
+            EnrichmentFailed?.Invoke(result.Error);
+        }
         EnrichmentPending = false; PublishEnrichment(result.Items);
     }, UiPriority.Background);
     private void PublishEnrichment(IReadOnlyList<PortConnection> items)
     {
-        Items = Array.AsReadOnly(items.Select(PortSnapshots.Copy).ToArray());
-        _snapshots.Publish(Items);
+        Items = items is List<PortConnection> owned ? owned.AsReadOnly() : items;
+        _snapshots.PublishOwned(Items);
         Enriched?.Invoke(Items);
     }
     private void OnDockerChanged()
     {
         if (Interlocked.Exchange(ref _dockerPosted, 1) != 0) return;
-        _ui.Post(() => { Interlocked.Exchange(ref _dockerPosted, 0); if (!_stopped) { DockerChanged?.Invoke(); RequestEnrichment(); } });
+        _ui.Post(() =>
+        {
+            Interlocked.Exchange(ref _dockerPosted, 0);
+            if (_stopped) return;
+            // 重复的离线结果不会改变任何关联。继续轮询，错误变化或恢复时立即重新关联。
+            bool needsEnrichment = _enrichmentInventory?.Error is not { } error || Inventory.Error != error;
+            DockerChanged?.Invoke(needsEnrichment);
+            if (needsEnrichment) RequestEnrichment();
+        });
     }
     private void OnMetadataChanged()
     {

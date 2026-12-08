@@ -48,6 +48,10 @@ internal static class Program
                 Run("桌面分层源码依赖约束", ArchitectureChecks.DesktopLayerBoundaries);
                 Run("Mock 页面释放归属与延迟创建", DesktopCoordinatorChecks.PageOwnership);
                 RunAsync("Mock Shell 协调、页面联动与停止保护", DesktopCoordinatorChecks.RoutingAndShutdown).GetAwaiter().GetResult();
+                CheckDesktopPerformanceSemantics();
+                Run("Mock 同序刷新保留行身份、选择及状态通知", RefreshChecks.StateAndFlags_KeepRowsAndNotify);
+                Run("Mock 增删、重复身份及变序", RefreshChecks.ChurnDuplicatesAndOrdering_AreAccurate);
+                Run("Mock 筛选往返与退出连接的行缓存", ApplicationNameChecks.RowsSurviveFilteringButNotExit);
                 int mockUi = Array.IndexOf(args, "--mock-ui-only");
                 if (mockUi >= 0)
                 {
@@ -137,6 +141,7 @@ internal static class Program
             Run("更新压缩包路径与 HTTP 显式配置", UpdateChecks.ArchiveAndConfiguration);
             RunAsync("更新先检测后下载、进度与签名说明", UpdateChecks.DiscoveryAndProgress).GetAwaiter().GetResult();
             RunAsync("更新暂停续传、Range 回退与并发下载", UpdateChecks.PauseResumeAndRangeFallback).GetAwaiter().GetResult();
+            CheckDesktopPerformanceSemantics();
             if (args.Contains("--ui")) UiChecks.Run();
             Console.WriteLine($"通过 {_passed} 项后端回归验证。{(args.Contains("--ui") ? "窗口验证通过。" : "未执行窗口验证。")}");
             return 0;
@@ -147,6 +152,13 @@ internal static class Program
             DesktopTestRuntime.StopAllAsync().GetAwaiter().GetResult();
             DesktopTestRuntime.Cleanup();
         }
+    }
+
+    private static void CheckDesktopPerformanceSemantics()
+    {
+        RunAsync("扫描快照复用、强制更新及 HUD/诊断隔离", DesktopPerformanceChecks.SnapshotReuseAndProjections).GetAwaiter().GetResult();
+        Run("离线归属与 IPv6 精确过滤", DesktopPerformanceChecks.OfflineDockerAndEndpointFilter);
+        Run("进程详情端口上限、排序与监听优先", DesktopPerformanceChecks.InspectorPortLimit);
     }
 
     /// <summary>执行同步检查并在断言成功后计数。</summary>

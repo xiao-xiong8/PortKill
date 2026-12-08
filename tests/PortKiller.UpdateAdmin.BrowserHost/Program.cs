@@ -20,7 +20,7 @@ using var signing = RSA.Create(2048);
 var tool = new UpdateToolOptions { ReleaseRoot = Path.Combine(root, "public"), VerificationConfigPath = Path.Combine(root, "verification.json") };
 string repository = Directory.GetCurrentDirectory();
 string extension = OperatingSystem.IsWindows() ? ".exe" : "";
-tool.ExecutablePath = Path.Combine(repository, "src/Tools/PortKiller.UpdateTool/bin/Release/net10.0/PortKiller.UpdateTool" + extension);
+tool.ExecutablePath = Path.Combine(repository, "src/Tools/PortKiller.UpdateTool/bin/Release/net11.0/PortKiller.UpdateTool" + extension);
 Directory.CreateDirectory(tool.ReleaseRoot);
 await File.WriteAllTextAsync(tool.VerificationConfigPath, JsonSerializer.Serialize(new ManifestVerificationOptions {
     ManifestUrl = "http://127.0.0.1:15082/stable/manifest.json", AllowHttp = true, PublicKeyPem = signing.ExportSubjectPublicKeyInfoPem()
@@ -75,7 +75,7 @@ distribution.MapGet("/stable/{name}", (string name) => File.Exists(distributionF
         && File.Exists(Path.Combine(tool.ReleaseRoot, name))
         ? Results.File(Path.Combine(tool.ReleaseRoot, name), enableRangeProcessing: true) : Results.NotFound());
 await distribution.StartAsync();
-var start = new ProcessStartInfo(Path.Combine(repository, "src/Services/PortKiller.UpdatePublisher.Worker/bin/Release/net10.0/PortKiller.UpdatePublisher.Worker" + extension)) { UseShellExecute = false, CreateNoWindow = true };
+var start = new ProcessStartInfo(Path.Combine(repository, "src/Services/PortKiller.UpdatePublisher.Worker/bin/Release/net11.0/PortKiller.UpdatePublisher.Worker" + extension)) { UseShellExecute = false, CreateNoWindow = true };
 start.Environment.Clear();
 foreach (string variable in new[] { "SYSTEMROOT", "WINDIR", "TEMP", "TMP" }) if (Environment.GetEnvironmentVariable(variable) is { } value) start.Environment[variable] = value;
 foreach (string argument in new[] { "--Administration:DataRoot", root, "--UpdateTool:Enabled", "true", "--UpdateTool:ExecutablePath", tool.ExecutablePath, "--UpdateTool:VerificationConfigPath", tool.VerificationConfigPath, "--UpdateTool:ReleaseRoot", tool.ReleaseRoot, "--Logging:LogLevel:Default", "Warning" }) start.ArgumentList.Add(argument);

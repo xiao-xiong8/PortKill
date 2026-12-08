@@ -364,7 +364,7 @@ public partial class SettingsViewModel : PortKiller.ViewModels.ViewModelBase, Po
     partial void OnSettingsTabChanged(string value)
     {
         // 切到「字体」组时才惰性枚举本机字体（首次进设置页不阻塞渲染）
-        if (value == "fonts") EnsureFontList();
+        if (_active && value == "fonts") EnsureFontList();
         UpdateSettings(s => s.SettingsTab = value);
     }
 
@@ -523,9 +523,13 @@ public partial class SettingsViewModel : PortKiller.ViewModels.ViewModelBase, Po
     //  排版：本机字体枚举与筛选
     // ══════════════════════════════════════════════════════════════════
 
-    /// <summary>首次进入设置页时才枚举字体，避免拖慢程序启动。</summary>
-    public void Activate() => EnsureFontList();
-    public void Deactivate() { }
+    private bool _active;
+    public void Activate()
+    {
+        _active = true;
+        if (IsSettingsTabFonts) EnsureFontList();
+    }
+    public void Deactivate() => _active = false;
 
     private void EnsureFontList()
     {

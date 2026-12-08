@@ -117,22 +117,33 @@ public class ProcessDetailService
     /// <summary>该进程当前持有的监听端口（去重，最多 8 个）。</summary>
     public List<PortChipItem> GetListeningPorts(int pid, IReadOnlyList<PortConnection> allItems)
     {
-        return allItems
-            .Where(x => x.Pid == pid && (x.IsListening || x.IsEstablished))
-            .GroupBy(x => x.LocalPort)
-            .OrderBy(g => g.Key)
-            .Take(8)
-            .Select(g =>
+        Span<(int Port, bool Listening)> ports = stackalloc (int, bool)[8];
+        int count = 0;
+        for (int i = 0; i < allItems.Count; i++)
+        {
+            var item = allItems[i];
+            if (item.Pid != pid) continue;
+            bool listening = item.IsListening;
+            if (!listening && !item.IsEstablished) continue;
+            if (count == ports.Length && item.LocalPort > ports[count - 1].Port) continue;
+
+            int position = 0;
+            while (position < count && ports[position].Port < item.LocalPort) position++;
+            if (position < count && ports[position].Port == item.LocalPort)
             {
-                bool listening = g.Any(x => x.IsListening);
-                return new PortChipItem
-                {
-                    Port = g.Key.ToString(),
-                    StateText = listening ? "监听中" : "已连接",
-                    IsListening = listening
-                };
-            })
-            .ToList();
+                if (listening) ports[position].Listening = true;
+                continue;
+            }
+
+            if (count < ports.Length) count++;
+            ports[position..(count - 1)].CopyTo(ports[(position + 1)..count]);
+            ports[position] = (item.LocalPort, listening);
+        }
+
+        var result = new List<PortChipItem>(count);
+        foreach (var (port, listening) in ports[..count])
+            result.Add(new PortChipItem { Port = port.ToString(), StateText = listening ? "监听中" : "已连接", IsListening = listening });
+        return result;
     }
 
     /// <summary>把启动时间格式化为设计稿的中文相对时间表达。</summary>

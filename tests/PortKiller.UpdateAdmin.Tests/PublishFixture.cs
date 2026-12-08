@@ -129,7 +129,7 @@ internal sealed class PublishFixture : IAsyncDisposable
     {
         for (DirectoryInfo? current = new(AppContext.BaseDirectory); current != null; current = current.Parent)
             if (File.Exists(Path.Combine(current.FullName, "PortKill.Server.slnx")))
-                return Path.Combine(current.FullName, project, "bin", "Release", "net10.0", name + (OperatingSystem.IsWindows() ? ".exe" : ""));
+                return Path.Combine(current.FullName, project, "bin", "Release", "net11.0", name + (OperatingSystem.IsWindows() ? ".exe" : ""));
         throw new DirectoryNotFoundException();
     }
 

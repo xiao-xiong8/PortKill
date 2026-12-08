@@ -19,7 +19,7 @@ public sealed class UpdateToolClientTests
         {
             string repository = FindRepositoryRoot();
             string executableName = "PortKiller.UpdateTool" + (OperatingSystem.IsWindows() ? ".exe" : "");
-            string executable = Path.Combine(repository, "src", "Tools", "PortKiller.UpdateTool", "bin", "Release", "net10.0", executableName);
+            string executable = Path.Combine(repository, "src", "Tools", "PortKiller.UpdateTool", "bin", "Release", "net11.0", executableName);
             Assert.True(File.Exists(executable), $"UpdateTool apphost was not built: {executable}");
 
             using var trustedKey = RSA.Create(2048);
@@ -102,9 +102,9 @@ public sealed class UpdateToolClientTests
         {
             string testHostRoot = Path.Combine(FindRepositoryRoot(), "tests", "PortKiller.UpdateTool.TestHost", "bin");
             string executable = new[] { "Release", "Debug" }
-                .Select(configuration => Path.Combine(testHostRoot, configuration, "net10.0",
+                .Select(configuration => Path.Combine(testHostRoot, configuration, "net11.0",
                     "PortKiller.UpdateTool.TestHost" + (OperatingSystem.IsWindows() ? ".exe" : "")))
-                .FirstOrDefault(File.Exists) ?? Path.Combine(testHostRoot, "Release", "net10.0", "PortKiller.UpdateTool.TestHost.exe");
+                .FirstOrDefault(File.Exists) ?? Path.Combine(testHostRoot, "Release", "net11.0", "PortKiller.UpdateTool.TestHost.exe");
             Assert.True(File.Exists(executable), $"Process test host was not built: {executable}");
             string manifestPath = Path.Combine(root, "manifest.json");
             string packagePath = Path.Combine(root, "package.zip");

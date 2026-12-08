@@ -49,6 +49,9 @@ public sealed partial class ShellViewModel : ObservableObject, IDisposable
     public bool IsKernelViewVisible => _selected.Id == "kernel-diagnostics";
     public bool IsSettingsViewVisible => _selected.Id == "settings";
     public bool IsExtensionSelected => !IsPortsViewVisible && !IsKernelViewVisible && !IsSettingsViewVisible;
+    public object? SelectedExtensionPage => IsExtensionSelected ? SelectedPage : null;
+    public KernelDiagnosticsViewModel? VisitedKernel { get; private set; }
+    public SettingsViewModel? VisitedSettings { get; private set; }
     public DesktopCoordinator Desktop { get; private set; } = null!;
     internal void AttachDesktop(DesktopCoordinator desktop) => Desktop = desktop;
     public bool ShowInspector => IsPortsViewVisible && Inspector?.InspectorVisible == true;
@@ -83,7 +86,27 @@ public sealed partial class ShellViewModel : ObservableObject, IDisposable
             throw;
         }
         _selected = next;
-        OnPropertyChanged(string.Empty); SelectionChanged?.Invoke(_selected); return true;
+        if (VisitedKernel == null && IsKernelViewVisible && next.Page is KernelDiagnosticsViewModel kernel)
+        {
+            VisitedKernel = kernel;
+            OnPropertyChanged(nameof(VisitedKernel));
+        }
+        if (VisitedSettings == null && IsSettingsViewVisible && next.Page is SettingsViewModel settings)
+        {
+            VisitedSettings = settings;
+            OnPropertyChanged(nameof(VisitedSettings));
+        }
+        OnPropertyChanged(nameof(Selected));
+        OnPropertyChanged(nameof(SelectedPage));
+        OnPropertyChanged(nameof(SelectedExtensionPage));
+        OnPropertyChanged(nameof(CurrentViewTitle));
+        OnPropertyChanged(nameof(IsPortsViewVisible));
+        OnPropertyChanged(nameof(IsKernelViewVisible));
+        OnPropertyChanged(nameof(IsSettingsViewVisible));
+        OnPropertyChanged(nameof(IsExtensionSelected));
+        OnPropertyChanged(nameof(ShowInspector));
+        SelectionChanged?.Invoke(_selected);
+        return true;
     }
     public void UpdatePortCount(int count)
     { var ports = Tools.FirstOrDefault(x => x.Id == "ports"); if (ports != null) ports.Badge = count.ToString(); }

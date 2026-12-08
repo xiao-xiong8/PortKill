@@ -356,7 +356,7 @@ public sealed class PublishRecoveryTests
     private static string CurrentPath(PublishFixture fixture) => Path.Combine(fixture.Options.ReleaseRoot, "manifest.json");
     private static string StatePath(PublishFixture fixture) => Path.Combine(fixture.App.Root, ".public-update-state");
     private static string FindTestHost() => Path.Combine(Path.GetDirectoryName(PublishFixture.FindTool())!, "..", "..", "..", "..", "..", "..",
-        "tests", "PortKiller.UpdateTool.TestHost", "bin", "Release", "net10.0", "PortKiller.UpdateTool.TestHost" + (OperatingSystem.IsWindows() ? ".exe" : ""));
+        "tests", "PortKiller.UpdateTool.TestHost", "bin", "Release", "net11.0", "PortKiller.UpdateTool.TestHost" + (OperatingSystem.IsWindows() ? ".exe" : ""));
 
     private sealed class Child : IAsyncDisposable
     {

@@ -67,10 +67,9 @@ public partial class PortsViewModel
         bool changed = result.HasChanged || HasScanError || force;
         _publishedScans++;
         if (changed) _changedPublishes++;
-        ApplyProcessMetadata(MetadataSnapshot);
         TotalCount = result.TotalCount;
         ListeningCount = result.ListeningCount;
-        EnteredCountCore(result.Items);
+        if (changed) EnteredCountCore(result.Items);
         ScanDurationText = $"{result.ElapsedMilliseconds:F1} ms";
         LastScanAtText = DateTime.Now.ToString("HH:mm:ss");
         OnPropertyChanged(nameof(LastScanSummary));
@@ -227,10 +226,17 @@ public partial class PortsViewModel
     /// <summary>排序变化改用范围更新，避免逐行 Move 的平方级开销。</summary>
     private (int Col, bool Asc) _mergeSortSignature = (-1, true);
 
-    private void MergeFilteredItems(List<PortConnection> ordered, bool sortChanged)
+    private void MergeFilteredItems(List<PortConnection> ordered, bool sortChanged, bool refreshInspector)
     {
         _mergeCount++;
         var old = FilteredItems;
+        if (TryUpdateRowsInPlace(ordered))
+        {
+            FilteredCount = old.Count;
+            RecomputeInspector(full: refreshInspector);
+            return;
+        }
+
         var focusBefore = _focusedItem; // 归并后对比引用：焦点行被沿用则详情面板走轻量路径
 
         // 类型键避免每秒为每行拼接 RowKey；索引链仅为重复身份保留一条 int 链。
@@ -246,28 +252,33 @@ public partial class PortsViewModel
         // 2. 身份相同的行同步状态并复用，保留勾选/焦点；重复身份逐条匹配。
         var target = new List<PortConnectionItem>(ordered.Count);
         var fresh = new List<PortConnectionItem>();
-        bool dataChanged = false;
         bool orderChanged = false;
         int previousIndex = -1;
-        foreach (var desired in ordered)
+        // Docker 实例变化可能取消多行勾选；在归并完成后统一计算一次。
+        _updatingChecks = true;
+        try
         {
-            var key = desired.Identity;
-            if (reuse.TryGetValue(key, out int index) && index >= 0)
+            foreach (var desired in ordered)
             {
-                var item = old[index];
-                orderChanged |= index < previousIndex;
-                previousIndex = index;
-                reuse[key] = nextDuplicate[index];
-                dataChanged |= item.ApplySnapshot(desired);
-                target.Add(item);
-            }
-            else
-            {
-                var row = _connectionRowCache.Take(desired) ?? PortConnectionItem.FromSnapshot(desired);
-                target.Add(row);
-                fresh.Add(row);
+                var key = desired.Identity;
+                if (reuse.TryGetValue(key, out int index) && index >= 0)
+                {
+                    var item = old[index];
+                    orderChanged |= index < previousIndex;
+                    previousIndex = index;
+                    reuse[key] = nextDuplicate[index];
+                    item.ApplySnapshot(desired);
+                    target.Add(item);
+                }
+                else
+                {
+                    var row = _connectionRowCache.Take(desired) ?? PortConnectionItem.FromSnapshot(desired);
+                    target.Add(row);
+                    fresh.Add(row);
+                }
             }
         }
+        finally { _updatingChecks = false; }
 
         // 3. 未被复用的旧行 = 真正消失的连接：退订事件；焦点行消失则清空焦点
         var targetSet = new HashSet<PortConnectionItem>(target);
@@ -283,26 +294,7 @@ public partial class PortsViewModel
             }
         }
 
-        // 4. 顺序和引用一致时不发集合通知，属性变化已在 ApplySnapshot 通知。
-        if (old.Count == target.Count)
-        {
-            bool identical = true;
-            for (int i = 0; i < old.Count; i++)
-            {
-                if (!ReferenceEquals(old[i], target[i])) { identical = false; break; }
-            }
-            if (identical)
-            {
-                FilteredCount = old.Count;
-                // 行引用不变也可能已更新状态；详情和 HUD 必须反映最新快照。
-                RecomputeInspector(full: false);
-                if (dataChanged) RecomputeSelection();
-                return;
-            }
-        }
-
-        // 5. 状态/分类等可变字段参与排序；检测共同行相对次序，变序时范围替换。
-        //    只有相对次序未变的小批增删才逐条通知。
+        // 状态和分类也参与排序，变序时使用范围更新。只有相对顺序未变的小批增删才逐条通知。
         if (sortChanged || orderChanged || removedCount + fresh.Count > SurgicalMergeLimit)
         {
             // 保留集合，ConnectionViewportPanel 原地换绑可视行槽位。
@@ -334,7 +326,7 @@ public partial class PortsViewModel
 
         FilteredCount = target.Count;
 
-        // 6. 首次载入自动聚焦第一条监听记录，让右侧详情面板立即有内容
+        // 首次载入自动聚焦第一条监听记录，让右侧详情面板立即有内容。
         if (!_initialFocusApplied && _focusedItem == null && target.Count > 0)
         {
             var seed = target.FirstOrDefault(x => x.IsListening) ?? target[0];
@@ -344,8 +336,32 @@ public partial class PortsViewModel
         }
 
         // 自动刷新沿用按需加载的进程详情；手动强制刷新在 ApplyScanResult 中使其失效。
-        RecomputeInspector(full: !ReferenceEquals(focusBefore, _focusedItem));
+        RecomputeInspector(full: refreshInspector || !ReferenceEquals(focusBefore, _focusedItem));
         RecomputeSelection();
+    }
+
+    private bool TryUpdateRowsInPlace(IReadOnlyList<PortConnection> ordered)
+    {
+        if (FilteredItems.Count != ordered.Count) return false;
+        // 先核对完整身份和顺序，保证增删、重排及 PID 复用仍走完整归并。
+        for (int i = 0; i < ordered.Count; i++)
+            if (!FilteredItems[i].Identity.Matches(ordered[i])) return false;
+
+        bool selectionChanged = false;
+        _updatingChecks = true;
+        try
+        {
+            for (int i = 0; i < ordered.Count; i++)
+            {
+                var item = FilteredItems[i];
+                bool wasChecked = item.IsChecked;
+                item.ApplySnapshot(ordered[i]);
+                selectionChanged |= wasChecked != item.IsChecked;
+            }
+        }
+        finally { _updatingChecks = false; }
+        if (selectionChanged) RecomputeSelection();
+        return true;
     }
 
     private void OnItemPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)

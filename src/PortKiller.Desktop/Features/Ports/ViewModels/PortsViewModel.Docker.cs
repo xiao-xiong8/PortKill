@@ -21,7 +21,6 @@ public sealed record DockerPolicyChoice(RestartPolicyChange Change)
 public partial class PortsViewModel
 {
     private bool _dockerEnrichmentPending => _dependencies.Workspace.EnrichmentPending;
-    private int _dockerPostPending;
     [ObservableProperty] private string _dockerStatusText = "Docker：尚未查询";
     [ObservableProperty] private bool _isAdvancedFilterOpen;
     [ObservableProperty] private string _exactLocalPort = "";
@@ -62,20 +61,18 @@ public partial class PortsViewModel
         _dependencies.Workspace.Enriched += ApplyDockerEnrichment;
         _dependencies.Workspace.EnrichmentFailed += OnEnrichmentFailed;
     }
-    private void OnDockerInventoryChanged()
+    private void OnDockerInventoryChanged(bool needsEnrichment)
     {
-        if (Interlocked.Exchange(ref _dockerPostPending, 1) != 0) return;
-        _ui.Post(() =>
+        if (_shuttingDown) return;
+        var inventory = _dependencies.Workspace.Inventory;
+        DockerStatusText = inventory.Error == null
+            ? $"Docker：{inventory.Containers.Count} 个容器 · {inventory.Containers.Sum(c => c.Bindings.Count)} 项发布 · {inventory.ObservedAt.ToLocalTime():HH:mm:ss}"
+            : "Docker：" + inventory.Error;
+        if (needsEnrichment)
         {
-            Interlocked.Exchange(ref _dockerPostPending, 0);
-            if (_shuttingDown) return;
-            var inventory = _dependencies.Workspace.Inventory;
-            DockerStatusText = inventory.Error == null
-                ? $"Docker：{inventory.Containers.Count} 个容器 · {inventory.Containers.Sum(c => c.Bindings.Count)} 项发布 · {inventory.ObservedAt.ToLocalTime():HH:mm:ss}"
-                : "Docker：" + inventory.Error;
             _refreshInspectorPending = true;
             _connectionQueries.Invalidate();
-        }, PortKiller.Desktop.Application.Capabilities.UiPriority.Background);
+        }
     }
 
     private void OnEnrichmentFailed(string error) => DockerStatusText = error;

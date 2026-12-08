@@ -46,9 +46,8 @@ public partial class HudViewModel : PortKiller.ViewModels.ViewModelBase, IDispos
     private void Update()
     {
         if (!IsHudVisible) return;
-        var items = _source.Snapshot;
-        var rows = items.Where(x => x.IsListening).DistinctBy(x => (x.LocalPort, x.Pid)).OrderBy(x => x.LocalPort).Take(4).ToArray();
-        for (int i = 0; i < rows.Length; i++)
+        var (total, listening, rows) = _source.CopyHudListeners();
+        for (int i = 0; i < rows.Count; i++)
         {
             var item = rows[i];
             string process = item.DockerOwnership?.Container is { } container ? $"Docker · {container.Name}"
@@ -57,8 +56,8 @@ public partial class HudViewModel : PortKiller.ViewModels.ViewModelBase, IDispos
             if (i >= HudRows.Count) HudRows.Add(row);
             else if (HudRows[i].Port != row.Port || HudRows[i].Process != row.Process || HudRows[i].Category != row.Category) HudRows[i] = row;
         }
-        while (HudRows.Count > rows.Length) HudRows.RemoveAt(HudRows.Count - 1);
-        HudTotalText = $"共 {items.Count} 个端口 · {items.Count(x => x.IsListening)} 个监听";
+        while (HudRows.Count > rows.Count) HudRows.RemoveAt(HudRows.Count - 1);
+        HudTotalText = $"共 {total} 个端口 · {listening} 个监听";
     }
     [RelayCommand] public void ShowMain() => _notices.RequestHost(DesktopHostAction.ShowMain);
     [RelayCommand] public void Close() => IsHudVisible = false;

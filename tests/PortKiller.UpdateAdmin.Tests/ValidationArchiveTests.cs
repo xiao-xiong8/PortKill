@@ -40,7 +40,7 @@ public sealed class ValidationArchiveTests
         {
             ManifestUrl = "https://updates.example/stable/manifest.json", PublicKeyPem = key.ExportSubjectPublicKeyInfoPem()
         }, ProtocolJsonContext.Default.ManifestVerificationOptions));
-        string executable = Path.Combine(FindRepositoryRoot(), "src", "Tools", "PortKiller.UpdateTool", "bin", "Release", "net10.0",
+        string executable = Path.Combine(FindRepositoryRoot(), "src", "Tools", "PortKiller.UpdateTool", "bin", "Release", "net11.0",
             "PortKiller.UpdateTool" + (OperatingSystem.IsWindows() ? ".exe" : ""));
         var options = new UpdateToolOptions { Enabled = true, ExecutablePath = executable, VerificationConfigPath = configPath };
         await using var scope = app.App.Services.CreateAsyncScope();
@@ -95,7 +95,7 @@ public sealed class ValidationArchiveTests
         {
             ManifestUrl = "https://updates.example/stable/manifest.json", PublicKeyPem = key.ExportSubjectPublicKeyInfoPem()
         }, ProtocolJsonContext.Default.ManifestVerificationOptions));
-        string executable = Path.Combine(FindRepositoryRoot(), "src", "Tools", "PortKiller.UpdateTool", "bin", "Release", "net10.0",
+        string executable = Path.Combine(FindRepositoryRoot(), "src", "Tools", "PortKiller.UpdateTool", "bin", "Release", "net11.0",
             "PortKiller.UpdateTool" + (OperatingSystem.IsWindows() ? ".exe" : ""));
         await using var workerScope = app.App.Services.CreateAsyncScope();
         var executor = new ValidationTaskExecutor(workerScope.ServiceProvider.GetRequiredService<UpdateAdminDbContext>(),
@@ -112,7 +112,7 @@ public sealed class ValidationArchiveTests
     private static (byte[] Envelope, byte[] Package, string Version) CreateRelease(RSA key)
     {
         string root = FindRepositoryRoot();
-        string executable = Path.Combine(root, "src", "Tools", "PortKiller.UpdateTool", "bin", "Release", "net10.0",
+        string executable = Path.Combine(root, "src", "Tools", "PortKiller.UpdateTool", "bin", "Release", "net11.0",
             "PortKiller.UpdateTool" + (OperatingSystem.IsWindows() ? ".exe" : ""));
         string version = UpdateManifest.ParseVersion(System.Diagnostics.FileVersionInfo.GetVersionInfo(executable).FileVersion!).ToString();
         using var output = new MemoryStream();

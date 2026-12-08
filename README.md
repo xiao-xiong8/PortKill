@@ -4,7 +4,7 @@
 
 **Windows 端口占用排查与释放工具**
 
-轻量、快速、可回滚的端口诊断工具，使用 Avalonia + .NET 10 + Native AOT 构建。
+查看 TCP/UDP 端口占用、定位所属进程或 Docker 容器，并在确认后释放连接或停止占用者。桌面端使用 .NET 11、Avalonia 12.2.1 和 Native AOT。
 
 [![最新版本](https://img.shields.io/github/v/release/xiao-xiong8/PortKill?display_name=tag&sort=semver&label=最新版本)](https://github.com/xiao-xiong8/PortKill/releases/latest)
 [![下载量](https://img.shields.io/github/downloads/xiao-xiong8/PortKill/total?label=下载量)](https://github.com/xiao-xiong8/PortKill/releases)
@@ -16,7 +16,7 @@
 
 ## 项目简介
 
-PortKill 面向 Windows 桌面用户和开发者，用于快速回答三个问题：哪个进程占用了端口、这个连接属于哪个应用、是否可以安全释放。它提供实时端口快照、进程与应用信息、连接释放、进程终止和 HTTP.sys 诊断，并在需要时保留进程树和系统保护提示。
+PortKill 将 Windows 实时网络快照与进程、应用和 Docker 发布端口关联，帮助开发者和运维人员定位占用来源。详情面板展示端点、PID、进程树和应用信息。执行释放或停止操作前，程序会核验目标，并在操作后复检占用状态。
 
 桌面程序为 `PortKiller.exe`。正式发布使用 Windows x64 Native AOT，包含运行所需的原生依赖，解压后即可运行；项目不依赖系统中预装的 .NET 运行时。
 
@@ -28,9 +28,9 @@ PortKill 面向 Windows 桌面用户和开发者，用于快速回答三个问�
 | 连接释放 | 对选中的连接执行释放并进行结果复检，避免只更新界面而未改变系统状态 |
 | 进程诊断 | 查看进程树、文件描述、产品名称和应用名称，支持按应用或进程信息搜索 |
 | HTTP.sys 诊断 | 识别 Windows HTTP 服务占用及相关监听信息 |
-| Docker 容器（当前源码新增） | 通过本机 Engine 实际发布映射识别容器，按宿主地址、端口、协议及地址族精确筛选，确认后停止整个容器 |
+| Docker 容器 | 通过本机 Docker Engine 的发布映射识别容器，按宿主地址、端口、协议及地址族精确筛选，确认后停止整个容器 |
 | 桌面体验 | 支持浅色、深色和跟随系统主题，提供托盘、HUD、快捷操作和多显示器 DPI 适配 |
-| 安全更新 | 更新清单和压缩包使用 RSA 签名校验，支持实时通知、轮询、下载进度、暂停续传、失败恢复和重启确认 |
+| 安全更新 | 验证更新清单的 RSA 签名及清单中记录的软件包 SHA-256，支持实时通知、轮询、暂停续传和失败恢复 |
 | 更新清理 | 更新成功后清理下载包、备份和工作副本；文件暂时被占用时会在下次启动继续处理 |
 
 ## 下载与安装
@@ -41,7 +41,7 @@ PortKill 面向 Windows 桌面用户和开发者，用于快速回答三个问�
 
 建议将程序放在独立目录中，不要直接覆盖正在运行的文件。首次启动后，应用会在用户配置目录保存设置；配置不会被更新包覆盖。
 
-当前稳定版本：**0.1.3**。如果 GitHub 页面显示的最新版本与此处不同，以 Release 页面为准。
+以 GitHub Releases 中对应版本的发布说明为准。 [查看发布记录](https://github.com/xiao-xiong8/PortKill/releases)
 
 ## 使用方式
 
@@ -59,7 +59,7 @@ PortKill 面向 Windows 桌面用户和开发者，用于快速回答三个问�
 
 当前连接范围为本机 Named Pipe，遵循当前 Docker context/环境配置；远程端点不参与宿主端口关联。多候选、特殊网络、数据过期或查询失败时会明确拒绝不确定操作。停止结果同时检查容器、Engine 发布和 Windows 端点；原发布没有 Windows 监听行时，目前缺少 HNS/WinNAT 转发核验，会报告释放状态未确认。
 
-这项新增能力已提供自动化行为与管道模拟检查，实际 Docker Desktop 的 Linux/Windows 后端仍需分别验收；现有稳定 Release 不因源码更新而自动包含此功能。
+本机 Docker 关联已覆盖行为与管道模拟检查。实际 Docker Desktop 的 Linux 和 Windows 后端仍需分别验收，已发布版本的功能以对应发布说明为准。
 
 ### 处理更新
 
@@ -75,11 +75,11 @@ PortKill 面向 Windows 桌面用户和开发者，用于快速回答三个问�
 
 ## 从源码构建
 
-开发环境建议使用 Windows、PowerShell 7 和 .NET SDK 10.0.400（版本约束见 [`global.json`](global.json)）。要构建 Native AOT，需要 Visual Studio 的“使用 C++ 的桌面开发”工作负载和 Windows SDK。
+使用 Windows、PowerShell 7 和 .NET SDK 11.0.100。项目允许同一功能带的较新 SDK 补丁，具体约束见 [`global.json`](global.json)。Native AOT 还需要 Visual Studio 的「使用 C++ 的桌面开发」工作负载和 Windows SDK。
 
 ```powershell
-# 构建解决方案
-pwsh -File scripts/build/Build.ps1
+# 仅构建桌面端
+pwsh -File scripts/build/Build-Desktop.ps1
 
 # 构建并执行业务、架构和更新回归
 pwsh -File scripts/build/Build.ps1 -RunRegression
@@ -87,20 +87,18 @@ pwsh -File scripts/build/Build.ps1 -RunRegression
 # 运行桌面程序
 dotnet run --project src/PortKiller.Desktop/PortKiller.Desktop.csproj
 
-# 发布 Windows x64 Native AOT
-pwsh -File scripts/build/Publish-Aot.ps1 `
-  -VcVarsAllPath 'C:\Program Files\Microsoft Visual Studio\2022\Professional\VC\Auxiliary\Build\vcvarsall.bat'
+# 在已初始化 MSVC x64 工具链的 PowerShell 中发布 Native AOT
+pwsh -File scripts/build/Publish-Aot.ps1
 ```
 
-默认构建产物位于 `.local/artifacts/publish/win-x64`。`.local/`、`aotpush/`、`updatepush/`、`bin/` 和 `obj/` 均为本地产物，不应提交到 Git。
+常规编译产物位于各项目的 `bin/`，Native AOT 默认输出到 `.local/artifacts/publish/win-x64`。也可用 `-VcVarsAllPath` 向发布脚本传入本机 `vcvarsall.bat` 的路径。
 
 ### 管理后台和前端
 
-更新管理后台由独立的 API、Worker、Notifier、SQLite 和 Vue 前端组成。需要开发这些组件时：
+更新管理后台由独立的 API、Worker、Notifier、SQLite 和 Vue 前端组成。以下命令用于初始化和构建后台组件。
 
 ```powershell
 . ./scripts/dev/Initialize-Dev.ps1 -InstallWebTools
-pwsh -File scripts/build/Build-Desktop.ps1
 pwsh -File scripts/build/Build-Admin.ps1
 pwsh -File scripts/build/Build-Web.ps1
 ```
@@ -140,17 +138,24 @@ pwsh -File scripts/build/Build-Web.ps1
 | 能力实现 | `Adapters`、`Presentation`、`Hosting`：系统操作、UI 调度、剪贴板、主题字体及窗口/托盘宿主 |
 | 装配与生命周期 | `Bootstrap`：显式创建共享服务和页面，统一启动、取消、排空与释放 |
 
-`PortsViewModel` 保留端口筛选、选择、释放/终止、同功能的 Inspector 协作及操作反馈，不再持有 Shell、设置页、诊断页、HUD 或更新模型，构造依赖从 19 项减为 14 项。诊断、管理员重启和反馈动作通过请求交给 `DesktopCoordinator`，页面激活/停用由导航生命周期驱动。退出确认和通用启动/停止入口目前仍保留在端口模型中。
+`PortsViewModel` 负责端口筛选、选择、操作状态和进程详情联动。`DesktopCoordinator` 处理跨功能的诊断、管理员重启和反馈请求，导航负责激活或停用页面。
 
 内置页面由 `DesktopRuntime` 创建和释放，工具注册标记 `OwnsPage: false`，未访问的设置页、诊断页也会解绑。扩展工具通过 `ApplicationComposition.CreateToolCatalog` 注册稳定 ID 与显式 VM 工厂，并在 `ViewLocator.cs` 添加视图映射；默认由 Shell 释放已创建的扩展页面，离开页面时调用 `IToolPageLifecycle.Deactivate`。
 
-Native AOT 与编译绑定配置继续保留；新增工具沿用静态注册和显式映射，无需反射扫描或动态加载。分层审计入口为 [`ArchitectureChecks.cs`](tests/PortKiller.Regression/ArchitectureChecks.cs)，检查应用层反向依赖、端口模型跨功能引用、越权释放和全局绑定回流；[`DesktopCoordinatorChecks.cs`](tests/PortKiller.Regression/DesktopCoordinatorChecks.cs) 覆盖页面释放归属、事件联动、请求路由及停止后的入口保护。可通过以下命令运行 Mock 与架构检查：
+工具使用静态注册、显式视图映射和编译绑定，兼容 Native AOT。回归入口覆盖桌面依赖方向、页面资源释放、请求路由和停止后的入口保护。 [架构检查](tests/PortKiller.Regression/ArchitectureChecks.cs) · [Shell 协调检查](tests/PortKiller.Regression/DesktopCoordinatorChecks.cs)
 
 ```powershell
 dotnet run --project tests/PortKiller.Regression/PortKiller.Regression.csproj -- --mock-only
+
+dotnet run --project tests/PortKiller.Regression/PortKiller.Regression.csproj -- --mock-ui-only .local/artifacts/mock-ui
 ```
 
-完整构建、UI 离屏截图和 Native AOT 发布验收仍使用对应的回归与发布流程。
+### 桌面性能设计
+
+- **启动与切页**在首帧前恢复主题、字号、列宽和窗口尺寸。设置页和内核诊断页的视图在首次访问时创建。
+- **列表渲染**复用可见行容器，区分列宽变化与列布局变更。共享按钮主题与颜色资源减少高频样式匹配。
+- **端口采集**在快照未变化时复用工作区数据，减少 UI 刷新和后台查询。进程路径查询复用缓冲区，常见回环和通配地址使用快速格式化路径。
+- **字体枚举**通过 Skia 探测系统字体，探测完成后释放临时对象。
 
 ## 自动更新设计
 
@@ -200,7 +205,11 @@ pwsh -File scripts/release/Publish-Update.ps1 -PrepareOnly `
 
 ## 隐私与安全
 
-PortKill 的桌面端只为端口诊断和更新检查访问网络；更新检查读取公开清单，不上传端口列表、进程信息或用户配置。管理后台是独立部署组件，生产环境应使用 HTTPS、最小权限服务账号、MFA 和受控的签名密钥。
+桌面端从 Windows 网络表读取端口和进程数据，并通过命名管道查询本机 Docker Engine。更新检查读取公开清单，端口列表、进程详情和用户配置保留在本机。
+
+配置 `ClientReportUrl` 时，客户端通过 HTTPS 登记安装实例并上报软件版本、计算机名和更新结果。外部更新配置中将 `ClientReportUrl` 显式设为空即可关闭上报。 [更新与安装上报说明](docs/AUTO-UPDATE.md)
+
+管理后台独立部署，生产环境使用 HTTPS、受限服务账号、MFA 和受控的签名密钥。
 
 发现安全问题时，请不要在公开 Issue 中粘贴密钥、令牌、服务器地址或用户数据。请先通过 GitHub 私下联系维护者，并提供可复现步骤、受影响版本和必要的最小日志。
 

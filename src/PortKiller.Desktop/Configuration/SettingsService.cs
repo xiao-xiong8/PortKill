@@ -19,16 +19,16 @@ public class AppSettings
     public bool IsAutoStart { get; set; } = true;
 
     /// <summary>
-    /// 界面字号基准（设计稿字号阶梯中的「正文与控件 12px」）。
+    /// 界面字号基准（设计稿字号阶梯中的「正文与控件 13px」）。
     /// 标题、区块标题、辅助说明均由该基准派生，数据等宽字体不受其影响。
     /// </summary>
-    public double GlobalFontSize { get; set; } = 12.0;
+    public double GlobalFontSize { get; set; } = 13.0;
 
     /// <summary>
-    /// 数据等宽字号基准（端口 / PID / 端点地址）。默认 12px，与界面字号解耦，
+    /// 数据等宽字号基准（端口 / PID / 端点地址）。默认 13px，与界面字号解耦，
     /// 保证调整界面字号时表格数字列宽与对齐不跳动。
     /// </summary>
-    public double MonoFontSize { get; set; } = 12.0;
+    public double MonoFontSize { get; set; } = 13.0;
 
     /// <summary>标题与统计数字是否跟随界面字号同比例缩放。</summary>
     public bool ScaleHeadings { get; set; } = true;
@@ -38,6 +38,13 @@ public class AppSettings
 
     /// <summary>数据等宽字体族名。空字符串表示使用内置等宽字体栈。</summary>
     public string MonoFontFamily { get; set; } = string.Empty;
+
+    // ── 桌面窗口布局偏好（侧栏折叠 / 主窗口尺寸 / 详情面板宽度）──────────
+    public bool IsSidebarCollapsed { get; set; } = false;
+    public double? WindowWidth { get; set; }
+    public double? WindowHeight { get; set; }
+    public bool WindowMaximized { get; set; } = false;
+    public double InspectorWidth { get; set; } = 336.0;
 
     /// <summary>
     /// 减少界面动效：关闭悬浮过渡、开关滑块位移与 Toast 淡入。
@@ -133,6 +140,14 @@ public static class SettingsService
         s.MonoFontSize = Clamp(s.MonoFontSize <= 0 ? TypographyService.MonoDefault : s.MonoFontSize,
             TypographyService.MonoMin, TypographyService.MonoMax);
 
+        if (double.IsNaN(s.InspectorWidth) || double.IsInfinity(s.InspectorWidth) || s.InspectorWidth <= 0)
+            s.InspectorWidth = 336.0;
+        else
+            s.InspectorWidth = Clamp(s.InspectorWidth, 280.0, 480.0);
+
+        if (s.WindowWidth is double ww && (!double.IsFinite(ww) || ww < 600)) s.WindowWidth = null;
+        if (s.WindowHeight is double wh && (!double.IsFinite(wh) || wh < 400)) s.WindowHeight = null;
+
         if (string.IsNullOrWhiteSpace(s.Theme)) s.Theme = "跟随系统";
         if (string.IsNullOrWhiteSpace(s.SelectedInterval)) s.SelectedInterval = "1 秒";
         if (!IsKnownSettingsTab(s.SettingsTab)) s.SettingsTab = "startup";
@@ -194,6 +209,9 @@ public static class SettingsService
     {
         if (s.HudX is double hx && (double.IsNaN(hx) || double.IsInfinity(hx))) s.HudX = null;
         if (s.HudY is double hy && (double.IsNaN(hy) || double.IsInfinity(hy))) s.HudY = null;
+        if (s.WindowWidth is double ww && (!double.IsFinite(ww) || ww < 600)) s.WindowWidth = null;
+        if (s.WindowHeight is double wh && (!double.IsFinite(wh) || wh < 400)) s.WindowHeight = null;
+        if (!double.IsFinite(s.InspectorWidth) || s.InspectorWidth <= 0) s.InspectorWidth = 336.0;
         if (double.IsNaN(s.GlobalFontSize) || double.IsInfinity(s.GlobalFontSize)) s.GlobalFontSize = TypographyService.UiDefault;
         if (double.IsNaN(s.MonoFontSize) || double.IsInfinity(s.MonoFontSize)) s.MonoFontSize = TypographyService.MonoDefault;
     }

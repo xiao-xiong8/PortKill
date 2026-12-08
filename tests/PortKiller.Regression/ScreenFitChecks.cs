@@ -25,7 +25,7 @@ internal static class ScreenFitChecks
         foreach (bool startup in new[] { true, false })
         foreach (var point in new[] { new PixelPoint(-20000, -20000), new PixelPoint(20000, 20000) })
         {
-            var fit = MainWindow.CalculateScreenFit(area, scale, new Size(1600, 900), point, startup);
+            var fit = MainWindow.CalculateScreenFit(area, scale, new Size(1360, 840), point, startup);
             int width = (int)Math.Ceiling(fit.Size.Width * scale), height = (int)Math.Ceiling(fit.Size.Height * scale);
             Program.Assert(fit.Position.X >= area.X && fit.Position.Y >= area.Y
                 && fit.Position.X + width <= area.Right && fit.Position.Y + height <= area.Bottom,
@@ -42,7 +42,7 @@ internal static class ScreenFitChecks
             "工作区足够时覆盖了用户的正常窗口大小与位置。");
         var fallback = MainWindow.CalculateScreenFit(new(0, 0, 1920, 1040), double.NaN,
             new(double.NaN, double.NaN), default, startup: true);
-        Program.Assert(fallback.Size == new Size(1600, 900), "无效缩放或尺寸未回退到安全默认值。");
+        Program.Assert(fallback.Size == new Size(1360, 840), "无效缩放或尺寸未回退到安全默认值。");
         Console.WriteLine($"PASS 小屏窗口 {count} 组工作区/缩放/跨屏边界、幂等及用户尺寸保留");
     }
 
@@ -93,7 +93,7 @@ internal static class ScreenFitChecks
                 }
                 bool compact = toolbar.Bounds.Width < 920;
                 Program.Assert(Grid.GetRow(release) == (compact ? 1 : 0)
-                    && Grid.GetColumnSpan(search) == (compact ? 6 : 1), "工具栏未在宽窄布局间正确切换。");
+                    && Grid.GetColumnSpan(search) == (compact ? 7 : 1), "工具栏未在宽窄布局间正确切换。");
                 var output = Environment.GetEnvironmentVariable("PORTKILLER_UI_ARTIFACTS");
                 if (output != null)
                 {

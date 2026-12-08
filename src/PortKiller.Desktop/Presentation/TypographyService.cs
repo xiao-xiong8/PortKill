@@ -50,13 +50,13 @@ public sealed class FontOption
 /// </summary>
 public static class TypographyService
 {
-    public const double UiMin = 10;
-    public const double UiMax = 16;
-    public const double UiDefault = 12;
+    public const double UiMin = 11;
+    public const double UiMax = 17;
+    public const double UiDefault = 13;
 
-    public const double MonoMin = 10;
-    public const double MonoMax = 14;
-    public const double MonoDefault = 12;
+    public const double MonoMin = 11;
+    public const double MonoMax = 15;
+    public const double MonoDefault = 13;
 
     public const string DefaultUiFontStack = AppFontCollection.LatinFamily;
 
@@ -116,11 +116,11 @@ public static class TypographyService
         double s = Clamp(uiSize, UiMin, UiMax);
         double m = Clamp(monoSize, MonoMin, MonoMax);
 
-        // 标题族：关闭「标题跟随」后回到设计稿原始档位，正文仍可自由缩放
-        double title = scaleHeadings ? s + 8 : 20;
-        double stat = scaleHeadings ? s + 7 : 19;
-        double section = scaleHeadings ? s + 2 : 14;
-        double card = scaleHeadings ? s + 1 : 13;
+        // 标题族：关闭「标题跟随」后回到桌面标准档位，正文仍可自由缩放
+        double title = scaleHeadings ? s + 8 : 21;
+        double stat = scaleHeadings ? s + 5 : 18;
+        double section = scaleHeadings ? s + 2 : 15;
+        double card = scaleHeadings ? s + 1 : 14;
 
         return new Dictionary<string, double>(StringComparer.Ordinal)
         {
@@ -129,17 +129,17 @@ public static class TypographyService
             [KeySection] = section,
             [KeyCard] = card,
             [KeyBody] = s,
-            [KeyCaption] = Math.Max(10, s - 1),
-            [KeyMicro] = Math.Max(9, s - 2),
-            [KeyTiny] = Math.Max(8, s - 3),
-            [KeyDialogTitle] = scaleHeadings ? Math.Max(18, s + 6) : 18,
-            [KeyDialogBody] = Math.Max(14, s + 2),
-            [KeyDialogCaption] = Math.Max(13, s + 1),
-            [KeyDialogActionWidth] = Math.Max(144, 144 + (s - UiDefault) * 8),
+            [KeyCaption] = Math.Max(11.5, s - 1),
+            [KeyMicro] = Math.Max(11, s - 2),
+            [KeyTiny] = Math.Max(10.5, s - 2.5),
+            [KeyDialogTitle] = scaleHeadings ? Math.Max(18, s + 5) : 18,
+            [KeyDialogBody] = Math.Max(14, s + 1),
+            [KeyDialogCaption] = Math.Max(13, s),
+            [KeyDialogActionWidth] = Math.Max(128, 128 + (s - UiDefault) * 8),
 
             // 数据等宽：完全由数据字号驱动，不受界面字号影响
             [KeyMono] = m,
-            [KeyMonoCaption] = Math.Max(9, m - 1),
+            [KeyMonoCaption] = Math.Max(11, m - 1),
             [KeyMonoPort] = m + 2,
         };
     }

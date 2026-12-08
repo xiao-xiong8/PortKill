@@ -45,9 +45,13 @@ public partial class PortsViewModel : PortKiller.ViewModels.ViewModelBase, PortK
     [NotifyPropertyChangedFor(nameof(HasRows))]
     [NotifyPropertyChangedFor(nameof(ShowEmptyState))]
     [NotifyPropertyChangedFor(nameof(ShowAllClearState))]
+    [NotifyPropertyChangedFor(nameof(PortSummaryText))]
     private int _filteredCount;
 
     public bool HasRows => FilteredCount > 0;
+    public string PortSummaryText => FilteredCount == TotalCount
+        ? $"共 {TotalCount} 个端口"
+        : $"已筛选 {FilteredCount} / {TotalCount} 个端口";
 
     // ── 系统状态（系统状态规范：任何数据界面都不得「空白无解释」）────────
     /// <summary>空状态 · 无匹配：系统有端口，只是被筛选条件过滤干净了。</summary>

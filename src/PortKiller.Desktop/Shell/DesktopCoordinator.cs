@@ -102,12 +102,13 @@ public sealed partial class DesktopCoordinator : ObservableObject, IDisposable
     }
     public bool IsTrayPauseChecked => !_settings.IsAutoRefresh;
     [RelayCommand] private void ToggleHud() { if (!IsStopping) _hud.IsHudVisible = !_hud.IsHudVisible; }
+    [RelayCommand] private void ToggleWatch() => ToggleWatchFromTray();
     [RelayCommand] private void ToggleWatchFromTray()
     {
         if (IsStopping) return;
         _settings.IsAutoRefresh = !_settings.IsAutoRefresh;
         _notifications.Show(_settings.IsAutoRefresh ? "已恢复后台实时监听" : "已暂停后台实时监听",
-            _settings.IsAutoRefresh ? $"FNV-1a 拓扑指纹监听已恢复 · 间隔 {_settings.SelectedInterval}" : "拓扑指纹监听已暂停，可随时从托盘恢复");
+            _settings.IsAutoRefresh ? $"低开销增量监听已恢复 · 间隔 {_settings.SelectedInterval}" : "实时监听已暂停，可随时从状态栏或托盘恢复");
     }
     [RelayCommand] private void ShowMainFromTray() { if (!IsStopping) RequestShowMainWindow?.Invoke(); }
     [RelayCommand] private void OpenSettingsFromTray()

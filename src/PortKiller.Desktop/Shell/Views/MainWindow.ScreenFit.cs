@@ -106,8 +106,8 @@ public partial class MainWindow
         double widthLimit = startup ? Math.Min(availableWidth, Math.Floor(workWidth * .92)) : availableWidth;
         double heightLimit = startup ? Math.Min(availableHeight, Math.Floor(workHeight * .92)) : availableHeight;
         var size = new Size(
-            Math.Clamp(double.IsFinite(requested.Width) ? requested.Width : 1600, minimum.Width, Math.Max(minimum.Width, widthLimit)),
-            Math.Clamp(double.IsFinite(requested.Height) ? requested.Height : 900, minimum.Height, Math.Max(minimum.Height, heightLimit)));
+            Math.Clamp(double.IsFinite(requested.Width) ? requested.Width : 1360, minimum.Width, Math.Max(minimum.Width, widthLimit)),
+            Math.Clamp(double.IsFinite(requested.Height) ? requested.Height : 840, minimum.Height, Math.Max(minimum.Height, heightLimit)));
         int widthPx = (int)Math.Ceiling(size.Width * scale), heightPx = (int)Math.Ceiling(size.Height * scale);
         int left = workArea.X + (int)Math.Floor(margin * scale);
         int top = workArea.Y + (int)Math.Floor(margin * scale);

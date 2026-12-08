@@ -84,7 +84,7 @@ internal static class TitleBarChecks
                 }
 
                 var root = (Control)window.Content!;
-                var border = ResourceColor(window, "BorderStrong");
+                var border = ResourceColor(window, "WindowBorderBrush");
                 foreach (var button in buttons)
                 {
                     var pseudo = (IPseudoClasses)button.Classes;
@@ -93,7 +93,7 @@ internal static class TitleBarChecks
                     {
                         await Task.Delay(140);
                         var hover = button.Classes.Contains("wctl-close") ? Color.Parse("#E81123")
-                            : ResourceColor(window, "BgHover");
+                            : ResourceColor(window, "WctlHover");
                         foreach (double scale in new[] { 1, 1.25, 1.5, 2 })
                         {
                             using var image = RenderTitleBar(root, scale);

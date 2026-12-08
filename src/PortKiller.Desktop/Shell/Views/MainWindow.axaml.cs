@@ -21,6 +21,7 @@ public partial class MainWindow : Window
     private RenderTargetBitmap? _themeTransitionFrame;
     private int _themeTransitionGeneration;
     private PortKiller.Hosting.DesktopWindowHost? _host;
+    private PortKiller.Shell.ShellViewModel? _hookedShell;
     private bool _exitConfirmed, _vmHooked, _shutdownRequested;
     private MemoryDiagnosticSession? _memoryDiagnostics;
     private PortKiller.Shell.ShellViewModel? Shell => DataContext as PortKiller.Shell.ShellViewModel;
@@ -133,16 +134,76 @@ public partial class MainWindow : Window
             UpdateMaxButtonVisual();
             if (WindowState == WindowState.Normal) QueueScreenFit();
         }
+        else if (change.Property == DataContextProperty)
+        {
+            if (_hookedShell != null)
+            {
+                _hookedShell.PropertyChanged -= OnShellPropertyChanged;
+                _hookedShell = null;
+            }
+            if (Shell != null)
+            {
+                _hookedShell = Shell;
+                _hookedShell.PropertyChanged += OnShellPropertyChanged;
+            }
+            SyncInspectorColumnLayout();
+        }
+        else if ((change.Property == WidthProperty || change.Property == HeightProperty) && WindowState == WindowState.Normal)
+        {
+            if (double.IsFinite(Width) && Width >= 600) _lastNormalWidth = Width;
+            if (double.IsFinite(Height) && Height >= 400) _lastNormalHeight = Height;
+        }
     }
     private void UpdateMaxButtonVisual()
     {
         bool maximized = WindowState == WindowState.Maximized;
         MaxButtonIcon.Data = StreamGeometry.Parse(maximized
-            ? "M7 3h14v14h-3 M3 7h14v14H3z"
-            : "M3 3h18v18H3z");
+            ? "M7 4h13v13h-3 M4 7h13v13H4z"
+            : "M4 4h16v16H4z");
         ToolTip.SetTip(MaxButton, maximized ? "还原" : "最大化");
         Avalonia.Automation.AutomationProperties.SetName(MaxButton, maximized ? "还原" : "最大化");
     }
+
+    private void SyncInspectorColumnLayout()
+    {
+        if (Shell == null || this.FindControl<Grid>("WorkspaceShellGrid") is not { } grid || grid.ColumnDefinitions.Count < 4)
+            return;
+        var col = grid.ColumnDefinitions[3];
+        if (Shell.ShowInspector)
+        {
+            double width = Math.Clamp(Shell.Settings.InspectorWidth, 280, 480);
+            col.MinWidth = 280;
+            col.MaxWidth = 480;
+            col.Width = new GridLength(width, GridUnitType.Pixel);
+        }
+        else
+        {
+            col.MinWidth = 0;
+            col.Width = new GridLength(0, GridUnitType.Pixel);
+        }
+    }
+
+    private void OnInspectorSplitterDragCompleted(object? sender, VectorEventArgs e)
+    {
+        if (Shell == null || this.FindControl<Grid>("WorkspaceShellGrid") is not { } grid || grid.ColumnDefinitions.Count < 4)
+            return;
+        double actual = grid.ColumnDefinitions[3].ActualWidth;
+        if (actual >= 280 && actual <= 480)
+            Shell.Settings.SaveInspectorWidth(actual);
+    }
+
+    private void SaveWindowGeometry()
+    {
+        if (Shell == null || !IsVisible) return;
+        bool maximized = WindowState == WindowState.Maximized;
+        double w = maximized ? _lastNormalWidth : Width;
+        double h = maximized ? _lastNormalHeight : Height;
+        if (double.IsFinite(w) && double.IsFinite(h) && w >= 600 && h >= 400)
+            Shell.Settings.SaveWindowLayout(w, h, maximized);
+    }
+
+    private double _lastNormalWidth = 1360;
+    private double _lastNormalHeight = 840;
     private void OnTitleBarPressed(object? sender, PointerPressedEventArgs e)
     {
         // 标题栏左侧同时承载版本更新徽章；按钮点击不能冒泡成窗口拖动。
@@ -168,6 +229,33 @@ public partial class MainWindow : Window
             ? WindowState.Normal
             : WindowState.Maximized;
     private void OnClose(object? sender, RoutedEventArgs e) => Close();
+
+    /// <summary>退出确认里的「最小化到托盘」：先关闭确认层，再隐藏到托盘（不可用时仅关闭确认层）。</summary>
+    private void OnExitDialogHideToTray(object? sender, RoutedEventArgs e)
+    {
+        if (DataContext is PortKiller.Shell.ShellViewModel shell)
+            shell.Ports.CancelExitCommand.Execute(shell.Ports.ExitConfirmationId);
+        if (_host?.CanHideToTray == true) _host.HideToTray();
+    }
+
+    [System.Runtime.InteropServices.DllImport("dwmapi.dll")]
+    private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int attrValue, int attrSize);
+
+    private void DisableSystemWindowRounding()
+    {
+        if (!OperatingSystem.IsWindows()) return;
+        try
+        {
+            if (TryGetPlatformHandle()?.Handle is { } hwnd && hwnd != IntPtr.Zero)
+            {
+                int preference = 1; // DWMWCP_DONOTROUND
+                _ = DwmSetWindowAttribute(hwnd, 33 /* DWMWA_WINDOW_CORNER_PREFERENCE */, ref preference, sizeof(int));
+            }
+        }
+        catch
+        {
+        }
+    }
     private void OnResizeGripPressed(object? sender, PointerPressedEventArgs e)
     {
         if (WindowState != WindowState.Normal) return;
@@ -209,14 +297,37 @@ public partial class MainWindow : Window
     protected override async void OnOpened(EventArgs e)
     {
         base.OnOpened(e);
+        DisableSystemWindowRounding();
         if (MemoryDiagnosticSession.IsRequested) StartMemoryDiagnostics();
         if (Vm == null || _vmHooked) return; _vmHooked = true;
         Shell!.Desktop.RequestShutdown += OnRequestShutdown;
         Shell!.Settings.PropertyChanged += OnSettingsChanged;
         Shell.Settings.ThemeChangeRequested += OnThemeChangeRequested;
+        SyncInspectorColumnLayout();
         _host = new(this, Shell, EnsureScreenFit);
         await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.Loaded);
         await Vm.StartAsync();
+        ApplyRestoredWindowGeometry();
+    }
+
+    private void ApplyRestoredWindowGeometry()
+    {
+        if (Shell?.Settings is not { } settings) return;
+        if (settings.RestoredWindowWidth is double rw && settings.RestoredWindowHeight is double rh)
+        {
+            Width = rw;
+            Height = rh;
+            EnsureScreenFit();
+        }
+        if (settings.RestoredWindowMaximized)
+            WindowState = WindowState.Maximized;
+        SyncInspectorColumnLayout();
+    }
+
+    private void OnShellPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (string.IsNullOrEmpty(e.PropertyName) || e.PropertyName == nameof(PortKiller.Shell.ShellViewModel.ShowInspector))
+            SyncInspectorColumnLayout();
     }
     private void OnSettingsChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     { if (e.PropertyName == nameof(PortKiller.Features.Settings.SettingsViewModel.ReduceMotion) && Shell?.Settings.ReduceMotion == true) CancelThemeTransition(); }
@@ -235,11 +346,17 @@ public partial class MainWindow : Window
     public void PrepareClose()
     {
         if (_exitConfirmed) return; _exitConfirmed = true;
+        SaveWindowGeometry();
         Vm?.SealOperationEntries();
         StopScreenFit(); CancelThemeTransition(); _memoryDiagnostics?.Stop(); PortsPage.StopInteractions();
         if (!_shutdownRequested) _host?.SaveHudPosition();
         Vm?.PrepareShutdown();
         if (Vm != null) Shell!.Desktop.RequestShutdown -= OnRequestShutdown;
+        if (_hookedShell != null)
+        {
+            _hookedShell.PropertyChanged -= OnShellPropertyChanged;
+            _hookedShell = null;
+        }
         if (Shell != null)
         { Shell.Settings.PropertyChanged -= OnSettingsChanged; Shell.Settings.ThemeChangeRequested -= OnThemeChangeRequested; }
         _host?.Dispose(); _host = null;
@@ -248,6 +365,7 @@ public partial class MainWindow : Window
     {
         if (_exitConfirmed) return;
         e.Cancel = true;
+        SaveWindowGeometry();
         if (_host?.CanHideToTray != true) { OnRequestShutdown(); return; }
         _host.HideToTray();
     }

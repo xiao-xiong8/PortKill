@@ -13,27 +13,27 @@
             <ResourceDictionary.ThemeDictionaries>
                 <ResourceDictionary x:Key="Light">
                     <SolidColorBrush x:Key="FontDocumentSurface" Color="#FFFFFF" />
-                    <SolidColorBrush x:Key="FontDocumentCanvas" Color="#F6F8FA" />
-                    <SolidColorBrush x:Key="FontDocumentText" Color="#242932" />
-                    <SolidColorBrush x:Key="FontDocumentMuted" Color="#606A78" />
-                    <SolidColorBrush x:Key="FontDocumentBorder" Color="#E1E6EC" />
-                    <SolidColorBrush x:Key="FontDocumentAccent" Color="#0F6CBD" />
-                    <SolidColorBrush x:Key="FontDocumentSelected" Color="#EAF3FC" />
-                    <SolidColorBrush x:Key="FontDocumentHover" Color="#F0F4F8" />
-                    <SolidColorBrush x:Key="FontDocumentCloseHover" Color="#FCECE9" />
-                    <SolidColorBrush x:Key="FontDocumentCloseIcon" Color="#B52B22" />
+                    <SolidColorBrush x:Key="FontDocumentCanvas" Color="#F5F5F5" />
+                    <SolidColorBrush x:Key="FontDocumentText" Color="#1A1A1A" />
+                    <SolidColorBrush x:Key="FontDocumentMuted" Color="#4D4D4D" />
+                    <SolidColorBrush x:Key="FontDocumentBorder" Color="#E0E0E0" />
+                    <SolidColorBrush x:Key="FontDocumentAccent" Color="#1A1A1A" />
+                    <SolidColorBrush x:Key="FontDocumentSelected" Color="#F2F2F2" />
+                    <SolidColorBrush x:Key="FontDocumentHover" Color="#F2F2F2" />
+                    <SolidColorBrush x:Key="FontDocumentCloseHover" Color="#F7E4E6" />
+                    <SolidColorBrush x:Key="FontDocumentCloseIcon" Color="#BE123C" />
                 </ResourceDictionary>
                 <ResourceDictionary x:Key="Dark">
-                    <SolidColorBrush x:Key="FontDocumentSurface" Color="#23252A" />
-                    <SolidColorBrush x:Key="FontDocumentCanvas" Color="#1C1E22" />
-                    <SolidColorBrush x:Key="FontDocumentText" Color="#ECEEF2" />
-                    <SolidColorBrush x:Key="FontDocumentMuted" Color="#B1B8C4" />
-                    <SolidColorBrush x:Key="FontDocumentBorder" Color="#3A3E46" />
-                    <SolidColorBrush x:Key="FontDocumentAccent" Color="#84C3F5" />
-                    <SolidColorBrush x:Key="FontDocumentSelected" Color="#203C55" />
-                    <SolidColorBrush x:Key="FontDocumentHover" Color="#2D323A" />
-                    <SolidColorBrush x:Key="FontDocumentCloseHover" Color="#452824" />
-                    <SolidColorBrush x:Key="FontDocumentCloseIcon" Color="#FF9D94" />
+                    <SolidColorBrush x:Key="FontDocumentSurface" Color="#252526" />
+                    <SolidColorBrush x:Key="FontDocumentCanvas" Color="#181818" />
+                    <SolidColorBrush x:Key="FontDocumentText" Color="#D4D4D4" />
+                    <SolidColorBrush x:Key="FontDocumentMuted" Color="#A0A0A0" />
+                    <SolidColorBrush x:Key="FontDocumentBorder" Color="#3A3A3A" />
+                    <SolidColorBrush x:Key="FontDocumentAccent" Color="#D4D4D4" />
+                    <SolidColorBrush x:Key="FontDocumentSelected" Color="#2A2D2E" />
+                    <SolidColorBrush x:Key="FontDocumentHover" Color="#2A2D2E" />
+                    <SolidColorBrush x:Key="FontDocumentCloseHover" Color="#29CE7B85" />
+                    <SolidColorBrush x:Key="FontDocumentCloseIcon" Color="#FB7185" />
                 </ResourceDictionary>
             </ResourceDictionary.ThemeDictionaries>
         </ResourceDictionary>
@@ -65,12 +65,12 @@
             <Setter Property="Foreground" Value="{DynamicResource FontDocumentAccent}" />
         </Style>
         <Style Selector="Button:pressed"><Setter Property="RenderTransform" Value="none" /><Setter Property="Opacity" Value="0.92" /></Style>
-        <Style Selector="Button:focus-visible /template/ Border#DocumentButtonBorder"><Setter Property="BoxShadow" Value="0 0 0 2 #660F6CBD" /></Style>
+        <Style Selector="Button:focus-visible /template/ Border#DocumentButtonBorder"><Setter Property="BoxShadow" Value="{DynamicResource FocusRingShadow}" /></Style>
         <Style Selector="Button.documentPrimary">
-            <Setter Property="Background" Value="#0F6CBD" /><Setter Property="BorderBrush" Value="#0F6CBD" />
-            <Setter Property="Foreground" Value="White" /><Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Background" Value="{DynamicResource AccentFill}" /><Setter Property="BorderBrush" Value="Transparent" />
+            <Setter Property="Foreground" Value="{DynamicResource AccentText}" /><Setter Property="FontWeight" Value="SemiBold" />
         </Style>
-        <Style Selector="Button.documentPrimary:pointerover"><Setter Property="Background" Value="#1265AC" /><Setter Property="Foreground" Value="#F5F9FF" /></Style>
+        <Style Selector="Button.documentPrimary:pointerover"><Setter Property="Background" Value="{DynamicResource AccentFillHover}" /><Setter Property="Foreground" Value="{DynamicResource AccentText}" /></Style>
         <Style Selector="Button.documentCaption">
             <Setter Property="Width" Value="34" /><Setter Property="Height" Value="32" />
             <Setter Property="MinWidth" Value="0" /><Setter Property="MinHeight" Value="0" />
@@ -97,7 +97,7 @@
         </Style>
         <Style Selector="ListBoxItem:pointerover"><Setter Property="Background" Value="{DynamicResource FontDocumentHover}" /></Style>
         <Style Selector="ListBoxItem:selected"><Setter Property="Background" Value="{DynamicResource FontDocumentSelected}" /></Style>
-        <Style Selector="ListBoxItem:focus-visible /template/ Border#FontNavigationItem"><Setter Property="BoxShadow" Value="0 0 0 2 #660F6CBD" /></Style>
+        <Style Selector="ListBoxItem:focus-visible /template/ Border#FontNavigationItem"><Setter Property="BoxShadow" Value="0 0 0 2 #6652525B" /></Style>
     </Window.Styles>
     <Border x:Name="FontLicensesSurface" CornerRadius="10" BorderThickness="1" BorderBrush="{DynamicResource FontDocumentBorder}"
             Background="{DynamicResource FontDocumentSurface}" ClipToBounds="True">

@@ -29,205 +29,227 @@
             <FontFamily x:Key="AppFontChinese">fonts:PortKiller#Noto Sans SC</FontFamily>
             <FontFamily x:Key="AppFontNumbers">fonts:PortKiller#Inter</FontFamily>
 
-            <sys:Double x:Key="TypeTitle">20</sys:Double>
-            <sys:Double x:Key="TypeStat">19</sys:Double>
-            <sys:Double x:Key="TypeSection">14</sys:Double>
-            <sys:Double x:Key="TypeCard">13</sys:Double>
-            <sys:Double x:Key="TypeBody">12</sys:Double>
-            <sys:Double x:Key="TypeCaption">11</sys:Double>
-            <sys:Double x:Key="TypeMicro">10</sys:Double>
-            <sys:Double x:Key="TypeTiny">9</sys:Double>
-            <sys:Double x:Key="TypeMono">12</sys:Double>
-            <sys:Double x:Key="TypeMonoCaption">11</sys:Double>
-            <sys:Double x:Key="TypeMonoPort">14</sys:Double>
+            <sys:Double x:Key="TypeTitle">21</sys:Double>
+            <sys:Double x:Key="TypeStat">18</sys:Double>
+            <sys:Double x:Key="TypeSection">15</sys:Double>
+            <sys:Double x:Key="TypeCard">14</sys:Double>
+            <sys:Double x:Key="TypeBody">13</sys:Double>
+            <sys:Double x:Key="TypeCaption">12</sys:Double>
+            <sys:Double x:Key="TypeMicro">11</sys:Double>
+            <sys:Double x:Key="TypeTiny">10.5</sys:Double>
+            <sys:Double x:Key="TypeMono">13</sys:Double>
+            <sys:Double x:Key="TypeMonoCaption">12</sys:Double>
+            <sys:Double x:Key="TypeMonoPort">15</sys:Double>
             <sys:Double x:Key="TypeDialogTitle">18</sys:Double>
             <sys:Double x:Key="TypeDialogBody">14</sys:Double>
             <sys:Double x:Key="TypeDialogCaption">13</sys:Double>
-            <sys:Double x:Key="DialogActionWidth">144</sys:Double>
+            <sys:Double x:Key="DialogActionWidth">128</sys:Double>
 
-            <!-- 统一焦点环色：品牌色 22% 透明度（交互状态规范） -->
-            <SolidColorBrush x:Key="FocusRing" Color="#380EA5E9" />
+            <!-- 统一焦点环色：柔和中性灰透明度 -->
+            <SolidColorBrush x:Key="FocusRing" Color="#38404040" />
 
             <ResourceDictionary.ThemeDictionaries>
 
                 <!-- ============================================================
-                     深色主题 · 严格取自设计稿 Design Tokens
+                     深色主题 · 中性炭灰工作台 + 柔和低饱和语义色
                      ============================================================ -->
                 <ResourceDictionary x:Key="Dark">
-                    <!-- 基底与表面 -->
-                    <SolidColorBrush x:Key="BgBase"       Color="#0A0A0B" />
-                    <SolidColorBrush x:Key="BgTitleBar"   Color="#0F0F11" />
-                    <SolidColorBrush x:Key="BgSidebar"    Color="#0C0C0E" />
-                    <SolidColorBrush x:Key="BgCard"       Color="#101013" />
-                    <SolidColorBrush x:Key="BgTableHead"  Color="#0F0F12" />
-                    <SolidColorBrush x:Key="BgInput"      Color="#131316" />
-                    <SolidColorBrush x:Key="BgHover"      Color="#17171B" />
-                    <SolidColorBrush x:Key="BgBadge"      Color="#1C1C21" />
-                    <SolidColorBrush x:Key="BgRaised"     Color="#16161A" />
+                    <!-- 基底与表面：chrome（顶栏/侧栏/状态栏）更暗、内容区更亮 —— VS Code Dark Modern / Codex 结构 -->
+                    <SolidColorBrush x:Key="BgBase"       Color="#1F1F1F" />
+                    <SolidColorBrush x:Key="BgTitleBar"   Color="#181818" />
+                    <SolidColorBrush x:Key="BgSidebar"    Color="#181818" />
+                    <SolidColorBrush x:Key="BgStatusBar"  Color="#141414" />
+                    <SolidColorBrush x:Key="BgCard"       Color="#252526" />
+                    <SolidColorBrush x:Key="BgTableHead"  Color="#1E1E1E" />
+                    <SolidColorBrush x:Key="BgInput"      Color="#1A1A1A" />
+                    <SolidColorBrush x:Key="BgHover"      Color="#2A2D2E" />
+                    <SolidColorBrush x:Key="BgBadge"      Color="#2A2D2E" />
+                    <SolidColorBrush x:Key="BgRaised"     Color="#2B2B2C" />
+                    <SolidColorBrush x:Key="BgPressed"    Color="#2F2F2F" />
+                    <SolidColorBrush x:Key="BgDisabled"   Color="#1F1F1F" />
 
-                    <!-- 分段控件：轨道与激活块（深色轨道更深、激活块更亮） -->
-                    <SolidColorBrush x:Key="SegTrack"  Color="#131316" />
-                    <SolidColorBrush x:Key="SegActive" Color="#27272A" />
+                    <!-- 标题栏窗口控制按钮（中性灰悬停/按压态） -->
+                    <SolidColorBrush x:Key="WctlHover"     Color="#2A2A2A" />
+                    <SolidColorBrush x:Key="WctlPressed"   Color="#333333" />
+                    <SolidColorBrush x:Key="WctlIcon"      Color="#A0A0A0" />
+                    <SolidColorBrush x:Key="WctlIconHover" Color="#D4D4D4" />
 
-                    <!-- 描边 -->
-                    <SolidColorBrush x:Key="BorderSoft"   Color="#1F1F24" />
-                    <SolidColorBrush x:Key="BorderStrong" Color="#27272A" />
-                    <SolidColorBrush x:Key="BorderHover"  Color="#3F3F46" />
-                    <SolidColorBrush x:Key="RowLine"      Color="#17171A" />
+                    <!-- 分段控件：轨道与激活块 -->
+                    <SolidColorBrush x:Key="SegTrack"  Color="#141414" />
+                    <SolidColorBrush x:Key="SegActive" Color="#2F2F2F" />
 
-                    <!-- 文字阶梯 -->
-                    <SolidColorBrush x:Key="TextPrimary"   Color="#FAFAFA" />
-                    <SolidColorBrush x:Key="TextSecondary" Color="#E4E4E7" />
-                    <SolidColorBrush x:Key="TextTertiary"  Color="#A1A1AA" />
-                    <SolidColorBrush x:Key="TextMuted"     Color="#71717A" />
-                    <SolidColorBrush x:Key="TextDim"       Color="#52525B" />
-                    <SolidColorBrush x:Key="TextFaint"     Color="#3F3F46" />
+                    <!-- 描边：发丝线 -->
+                    <SolidColorBrush x:Key="WindowBorderBrush" Color="#2B2B2B" />
+                    <SolidColorBrush x:Key="BorderSoft"   Color="#2B2B2B" />
+                    <SolidColorBrush x:Key="BorderStrong" Color="#3A3A3A" />
+                    <SolidColorBrush x:Key="BorderHover"  Color="#4F4F4F" />
+                    <SolidColorBrush x:Key="RowLine"      Color="#2E2E2E" />
 
-                    <!-- 品牌强调色 -->
-                    <SolidColorBrush x:Key="AccentFill"   Color="#0EA5E9" />
-                    <SolidColorBrush x:Key="AccentText"   Color="#FFFFFF" />
-                    <SolidColorBrush x:Key="AccentFg"     Color="#38BDF8" />
-                    <SolidColorBrush x:Key="AccentSoft"   Color="#7DD3FC" />
-                    <SolidColorBrush x:Key="AccentSurface" Color="#180EA5E9" />
-                    <SolidColorBrush x:Key="AccentBorder" Color="#400EA5E9" />
+                    <!-- 文字阶梯：收敛为 4 档，信息性文字 ≥4.5:1；TextDim / TextFaint 仅装饰与禁用 -->
+                    <SolidColorBrush x:Key="TextPrimary"   Color="#D4D4D4" />
+                    <SolidColorBrush x:Key="TextSecondary" Color="#A0A0A0" />
+                    <SolidColorBrush x:Key="TextTertiary"  Color="#8E8E8E" />
+                    <SolidColorBrush x:Key="TextMuted"     Color="#8E8E8E" />
+                    <SolidColorBrush x:Key="TextDim"       Color="#707070" />
+                    <SolidColorBrush x:Key="TextFaint"     Color="#555555" />
+
+                    <!-- 品牌强调色：深浅两套统一 sky-700 填充 + 白字（5.9:1），与 VS Code / Codex / Trae 的主按钮一致 -->
+                    <SolidColorBrush x:Key="AccentFill"        Color="#0369A1" />
+                    <SolidColorBrush x:Key="AccentFillHover"   Color="#075985" />
+                    <SolidColorBrush x:Key="AccentFillPressed" Color="#0C4A6E" />
+                    <SolidColorBrush x:Key="AccentText"        Color="#FFFFFF" />
+                    <SolidColorBrush x:Key="AccentFg"          Color="#38BDF8" />
+                    <SolidColorBrush x:Key="AccentSoft"        Color="#7DD3FC" />
+                    <SolidColorBrush x:Key="AccentSurface"     Color="#3D38BDF8" />
+                    <SolidColorBrush x:Key="AccentBorder"      Color="#5C38BDF8" />
+                    <!-- 按下 / 禁用 / 更新子品牌 / 实心琥珀（列宽锁定） -->
+                    <SolidColorBrush x:Key="AccentFillDisabled" Color="#1F1F1F" />
+                    <SolidColorBrush x:Key="DangerBgPressed"  Color="#33FB7185" />
+                    <SolidColorBrush x:Key="WarnBgPressed"    Color="#33FBBF24" />
+                    <SolidColorBrush x:Key="WarnBdHover"      Color="#75FBBF24" />
+                    <SolidColorBrush x:Key="NavPressedBg"     Color="#0FFFFFFF" />
+                    <SolidColorBrush x:Key="WarnSolid"        Color="#FBBF24" />
+                    <SolidColorBrush x:Key="UpdateAccentFill"    Color="#4C6FFF" />
+                    <SolidColorBrush x:Key="UpdateAccentFg"      Color="#8FA5FF" />
+                    <SolidColorBrush x:Key="UpdateAccentSurface" Color="#2E4C6FFF" />
+                    <SolidColorBrush x:Key="UpdateAccentBorder"  Color="#664C6FFF" />
+
+                    <!-- 焦点环：品牌色 40%（替代中性灰） -->
+                    <SolidColorBrush x:Key="FocusRing" Color="#6638BDF8" />
+                    <BoxShadows x:Key="FocusRingShadow">0 0 0 3 #6638BDF8</BoxShadows>
+
+                    <!-- 侧栏导航选中：暗栏上的中性提亮胶囊，品牌色只留给左侧指示条 -->
+                    <SolidColorBrush x:Key="NavHoverBg"  Color="#0AFFFFFF" />
+                    <SolidColorBrush x:Key="NavActiveBg" Color="#14FFFFFF" />
+                    <SolidColorBrush x:Key="NavActiveBd" Color="#1AFFFFFF" />
 
                     <!-- 浮层（右键菜单 / 列设置 / 下拉面板） -->
-                    <SolidColorBrush x:Key="MenuSurface" Color="#16161A" />
-                    <SolidColorBrush x:Key="MenuHover"   Color="#344156" />
-                    <SolidColorBrush x:Key="MenuHoverRest" Color="#00344156" />
-                    <SolidColorBrush x:Key="MenuBorder"  Color="#1F1F24" />
+                    <SolidColorBrush x:Key="MenuSurface"   Color="#222226" />
+                    <SolidColorBrush x:Key="MenuHover"     Color="#2E2E33" />
+                    <SolidColorBrush x:Key="MenuHoverRest" Color="#002E2E33" />
+                    <SolidColorBrush x:Key="MenuBorder"    Color="#38383E" />
 
                     <!-- 复选框：未选中底盘与描边 -->
-                    <SolidColorBrush x:Key="CbBg"     Color="#0A0A0B" />
-                    <SolidColorBrush x:Key="CbBorder" Color="#404044" />
+                    <SolidColorBrush x:Key="CbBg"     Color="#1A1A1A" />
+                    <SolidColorBrush x:Key="CbBorder" Color="#4F4F4F" />
 
                     <!-- 表头：未排序箭头 / 列宽拖拽手柄 -->
-                    <SolidColorBrush x:Key="SortIdle"  Color="#3F3F46" />
-                    <SolidColorBrush x:Key="HandleBar" Color="#27272A" />
+                    <SolidColorBrush x:Key="SortIdle"  Color="#6B6B6B" />
+                    <SolidColorBrush x:Key="HandleBar" Color="#3A3A3A" />
 
                     <!-- Fluent 下拉框资源覆写（语义化，浅深两套一致） -->
-                    <SolidColorBrush x:Key="ComboBoxBackground"                    Color="#131316" />
-                    <SolidColorBrush x:Key="ComboBoxBackgroundPointerOver"         Color="#17171B" />
-                    <SolidColorBrush x:Key="ComboBoxBackgroundPressed"             Color="#17171B" />
-                    <SolidColorBrush x:Key="ComboBoxBorderBrush"                   Color="#27272A" />
-                    <SolidColorBrush x:Key="ComboBoxBorderBrushPointerOver"        Color="#3F3F46" />
-                    <SolidColorBrush x:Key="ComboBoxForeground"                    Color="#FAFAFA" />
-                    <SolidColorBrush x:Key="ComboBoxForegroundPointerOver"         Color="#FAFAFA" />
-                    <SolidColorBrush x:Key="ComboBoxDropDownBackground"            Color="#16161A" />
-                    <SolidColorBrush x:Key="ComboBoxDropDownBorderBrush"           Color="#1F1F24" />
-                    <SolidColorBrush x:Key="ComboBoxDropDownForeground"            Color="#E4E4E7" />
-                    <SolidColorBrush x:Key="ComboBoxItemForeground"                Color="#E4E4E7" />
-                    <SolidColorBrush x:Key="ComboBoxItemForegroundPointerOver"     Color="#FAFAFA" />
-                    <SolidColorBrush x:Key="ComboBoxItemForegroundSelected"        Color="#FAFAFA" />
-                    <SolidColorBrush x:Key="ComboBoxItemBackgroundPointerOver"     Color="#1C1C21" />
-                    <SolidColorBrush x:Key="ComboBoxItemBackgroundSelected"        Color="#180EA5E9" />
-                    <SolidColorBrush x:Key="ComboBoxItemBackgroundSelectedPointerOver" Color="#1C1C21" />
+                    <SolidColorBrush x:Key="ComboBoxBackground"                    Color="#1A1A1A" />
+                    <SolidColorBrush x:Key="ComboBoxBackgroundPointerOver"         Color="#2A2D2E" />
+                    <SolidColorBrush x:Key="ComboBoxBackgroundPressed"             Color="#2F2F2F" />
+                    <SolidColorBrush x:Key="ComboBoxBorderBrush"                   Color="#3A3A3A" />
+                    <SolidColorBrush x:Key="ComboBoxBorderBrushPointerOver"        Color="#4F4F4F" />
+                    <SolidColorBrush x:Key="ComboBoxForeground"                    Color="#D4D4D4" />
+                    <SolidColorBrush x:Key="ComboBoxForegroundPointerOver"         Color="#D4D4D4" />
+                    <SolidColorBrush x:Key="ComboBoxDropDownBackground"            Color="#2B2B2C" />
+                    <SolidColorBrush x:Key="ComboBoxDropDownBorderBrush"           Color="#3A3A3A" />
+                    <SolidColorBrush x:Key="ComboBoxDropDownForeground"            Color="#A0A0A0" />
+                    <SolidColorBrush x:Key="ComboBoxItemForeground"                Color="#A0A0A0" />
+                    <SolidColorBrush x:Key="ComboBoxItemForegroundPointerOver"     Color="#D4D4D4" />
+                    <SolidColorBrush x:Key="ComboBoxItemForegroundSelected"        Color="#D4D4D4" />
+                    <SolidColorBrush x:Key="ComboBoxItemBackgroundPointerOver"     Color="#2A2D2E" />
+                    <SolidColorBrush x:Key="ComboBoxItemBackgroundSelected"        Color="#3D38BDF8" />
+                    <SolidColorBrush x:Key="ComboBoxItemBackgroundSelectedPointerOver" Color="#4D38BDF8" />
 
-                    <!-- 滚动区底部渐隐：让被视口裁切的半行自然收尾，而不是硬切 -->
-                    <LinearGradientBrush x:Key="ScrollFade" StartPoint="0%,0%" EndPoint="0%,100%">
-                        <GradientStop Offset="0" Color="#00101013" />
-                        <GradientStop Offset="1" Color="#FF101013" />
-                    </LinearGradientBrush>
+                    <!-- 滚动区底部渐隐：保留键名防旧引用，设为完全透明 -->
+                    <SolidColorBrush x:Key="ScrollFade" Color="Transparent" />
 
                     <!-- 滚动条 -->
-                    <SolidColorBrush x:Key="ScrollThumb" Color="#2E2E33" />
+                    <SolidColorBrush x:Key="ScrollThumb" Color="#3A3A3A" />
 
-                    <!-- 语义：服务分类 -->
-                    <SolidColorBrush x:Key="SvcWebFg" Color="#38BDF8" />
-                    <SolidColorBrush x:Key="SvcWebBg" Color="#1F0EA5E9" />
+                    <!-- 语义：服务分类（柔和低饱和调性） -->
+                    <SolidColorBrush x:Key="SvcWebFg" Color="#60A5FA" />
+                    <SolidColorBrush x:Key="SvcWebBg" Color="#2460A5FA" />
                     <SolidColorBrush x:Key="SvcDbFg"  Color="#FBBF24" />
-                    <SolidColorBrush x:Key="SvcDbBg"  Color="#1FF59E0B" />
+                    <SolidColorBrush x:Key="SvcDbBg"  Color="#24FBBF24" />
                     <SolidColorBrush x:Key="SvcDevFg" Color="#A78BFA" />
-                    <SolidColorBrush x:Key="SvcDevBg" Color="#1F8B5CF6" />
+                    <SolidColorBrush x:Key="SvcDevBg" Color="#24A78BFA" />
                     <SolidColorBrush x:Key="SvcNetFg" Color="#34D399" />
-                    <SolidColorBrush x:Key="SvcNetBg" Color="#1F10B981" />
+                    <SolidColorBrush x:Key="SvcNetBg" Color="#2434D399" />
                     <SolidColorBrush x:Key="SvcSysFg" Color="#FB7185" />
-                    <SolidColorBrush x:Key="SvcSysBg" Color="#1FF43F5E" />
-                    <SolidColorBrush x:Key="SvcAppFg" Color="#A1A1AA" />
-                    <SolidColorBrush x:Key="SvcAppBg" Color="#1FA1A1AA" />
+                    <SolidColorBrush x:Key="SvcSysBg" Color="#24FB7185" />
+                    <SolidColorBrush x:Key="SvcAppFg" Color="#94A3B8" />
+                    <SolidColorBrush x:Key="SvcAppBg" Color="#2494A3B8" />
 
                     <!-- 语义：状态胶囊 -->
                     <SolidColorBrush x:Key="PillListenFg"  Color="#34D399" />
-                    <SolidColorBrush x:Key="PillListenBg"  Color="#2910B981" />
-                    <SolidColorBrush x:Key="PillListenBd"  Color="#5910B981" />
+                    <SolidColorBrush x:Key="PillListenBg"  Color="#2434D399" />
+                    <SolidColorBrush x:Key="PillListenBd"  Color="#4D34D399" />
                     <SolidColorBrush x:Key="PillEstFg"     Color="#60A5FA" />
-                    <SolidColorBrush x:Key="PillEstBg"     Color="#293B82F6" />
-                    <SolidColorBrush x:Key="PillEstBd"     Color="#593B82F6" />
-                    <SolidColorBrush x:Key="PillWaitFg"    Color="#FB923C" />
-                    <SolidColorBrush x:Key="PillWaitBg"    Color="#29F97316" />
-                    <SolidColorBrush x:Key="PillWaitBd"    Color="#59F97316" />
-                    <SolidColorBrush x:Key="PillKernelFg"  Color="#F87171" />
-                    <SolidColorBrush x:Key="PillKernelBg"  Color="#29EF4444" />
-                    <SolidColorBrush x:Key="PillKernelBd"  Color="#59EF4444" />
-                    <SolidColorBrush x:Key="PillIdleFg"    Color="#A1A1AA" />
-                    <SolidColorBrush x:Key="PillIdleBg"    Color="#24A1A1AA" />
-                    <SolidColorBrush x:Key="PillIdleBd"    Color="#4DA1A1AA" />
+                    <SolidColorBrush x:Key="PillEstBg"     Color="#2460A5FA" />
+                    <SolidColorBrush x:Key="PillEstBd"     Color="#4D60A5FA" />
+                    <SolidColorBrush x:Key="PillWaitFg"    Color="#FBBF24" />
+                    <SolidColorBrush x:Key="PillWaitBg"    Color="#24FBBF24" />
+                    <SolidColorBrush x:Key="PillWaitBd"    Color="#4DFBBF24" />
+                    <SolidColorBrush x:Key="PillKernelFg"  Color="#FB7185" />
+                    <SolidColorBrush x:Key="PillKernelBg"  Color="#24FB7185" />
+                    <SolidColorBrush x:Key="PillKernelBd"  Color="#4DFB7185" />
+                    <SolidColorBrush x:Key="PillIdleFg"    Color="#94A3B8" />
+                    <SolidColorBrush x:Key="PillIdleBg"    Color="#2494A3B8" />
+                    <SolidColorBrush x:Key="PillIdleBd"    Color="#4D94A3B8" />
 
                     <!-- 语义：统计数字 -->
                     <SolidColorBrush x:Key="StatListen"    Color="#34D399" />
                     <SolidColorBrush x:Key="StatConnected" Color="#60A5FA" />
-                    <SolidColorBrush x:Key="StatWait"      Color="#FB923C" />
+                    <SolidColorBrush x:Key="StatWait"      Color="#FBBF24" />
                     <SolidColorBrush x:Key="StatKernel"    Color="#FB7185" />
-                    <SolidColorBrush x:Key="StatTotal"     Color="#FAFAFA" />
+                    <SolidColorBrush x:Key="StatTotal"     Color="#D4D4D4" />
 
                     <!-- 语义：操作按钮 -->
-                    <SolidColorBrush x:Key="DangerFg"     Color="#FB7185" />
-                    <SolidColorBrush x:Key="DangerFgSoft" Color="#FDA4AF" />
-                    <SolidColorBrush x:Key="DangerBg"     Color="#1AF43F5E" />
-                    <SolidColorBrush x:Key="DangerBd"     Color="#4DF43F5E" />
-                    <SolidColorBrush x:Key="DangerBgHover" Color="#2EF43F5E" />
-                    <SolidColorBrush x:Key="DangerBdHover" Color="#80F43F5E" />
-                    <SolidColorBrush x:Key="WarnFg"       Color="#FB923C" />
-                    <SolidColorBrush x:Key="WarnBg"       Color="#1AF97316" />
-                    <SolidColorBrush x:Key="WarnBd"       Color="#4DF97316" />
-                    <SolidColorBrush x:Key="OkFg"         Color="#34D399" />
-                    <SolidColorBrush x:Key="OkBd"         Color="#5234D399" />
-                    <!-- 正向空态图标底盘（设计稿：绿 12%） -->
-                    <SolidColorBrush x:Key="OkBadgeBg"    Color="#1F10B981" />
+                    <SolidColorBrush x:Key="DangerFg"      Color="#FB7185" />
+                    <SolidColorBrush x:Key="DangerFgSoft"  Color="#FDA4AF" />
+                    <SolidColorBrush x:Key="DangerBg"      Color="#1FFB7185" />
+                    <SolidColorBrush x:Key="DangerBd"      Color="#4DFB7185" />
+                    <SolidColorBrush x:Key="DangerBgHover" Color="#33FB7185" />
+                    <SolidColorBrush x:Key="DangerBdHover" Color="#75FB7185" />
+                    <SolidColorBrush x:Key="WarnFg"        Color="#FBBF24" />
+                    <SolidColorBrush x:Key="WarnBg"        Color="#1FFBBF24" />
+                    <SolidColorBrush x:Key="WarnBd"        Color="#4DFBBF24" />
+                    <SolidColorBrush x:Key="WarnBgHover"   Color="#33FBBF24" />
+                    <SolidColorBrush x:Key="OkFg"          Color="#34D399" />
+                    <SolidColorBrush x:Key="OkBd"          Color="#5734D399" />
+                    <SolidColorBrush x:Key="OkBadgeBg"     Color="#2434D399" />
 
-                    <!-- 滑块（字号设置）：品牌色轨道 + 白色旋钮 -->
-                    <SolidColorBrush x:Key="SliderTrackValueFill" Color="#0EA5E9" />
-                    <SolidColorBrush x:Key="SliderTrackValueFillPointerOver" Color="#38BDF8" />
-                    <SolidColorBrush x:Key="SliderTrackValueFillPressed" Color="#0284C7" />
-                    <SolidColorBrush x:Key="SliderTrackFill" Color="#1F1F24" />
-                    <SolidColorBrush x:Key="SliderTrackFillPointerOver" Color="#27272A" />
-                    <SolidColorBrush x:Key="SliderTrackFillPressed" Color="#27272A" />
-                    <SolidColorBrush x:Key="SliderThumbBackground" Color="#0EA5E9" />
-                    <SolidColorBrush x:Key="SliderThumbBackgroundPointerOver" Color="#38BDF8" />
-                    <SolidColorBrush x:Key="SliderThumbBackgroundPressed" Color="#0284C7" />
-                    <SolidColorBrush x:Key="SliderThumbBorderBrush" Color="#0EA5E9" />
-                    <SolidColorBrush x:Key="SliderThumbBorderBrushPointerOver" Color="#0EA5E9" />
+                    <!-- 滑块（字号设置） -->
+                    <SolidColorBrush x:Key="SliderTrackValueFill" Color="#38BDF8" />
+                    <SolidColorBrush x:Key="SliderTrackValueFillPointerOver" Color="#7DD3FC" />
+                    <SolidColorBrush x:Key="SliderTrackValueFillPressed" Color="#0EA5E9" />
+                    <SolidColorBrush x:Key="SliderTrackFill" Color="#2B2B2B" />
+                    <SolidColorBrush x:Key="SliderTrackFillPointerOver" Color="#3A3A3A" />
+                    <SolidColorBrush x:Key="SliderTrackFillPressed" Color="#3A3A3A" />
+                    <SolidColorBrush x:Key="SliderThumbBackground" Color="#D4D4D8" />
+                    <SolidColorBrush x:Key="SliderThumbBackgroundPointerOver" Color="#F4F4F5" />
+                    <SolidColorBrush x:Key="SliderThumbBackgroundPressed" Color="#FFFFFF" />
+                    <SolidColorBrush x:Key="SliderThumbBorderBrush" Color="#A1A1AA" />
+                    <SolidColorBrush x:Key="SliderThumbBorderBrushPointerOver" Color="#D4D4D8" />
 
-                    <!-- Avalonia 12 的 Fluent 滑块模板把「把手尺寸 / 圆角 / 轨道高度」
-                         也做成了 DynamicResource。这些键若缺省，把手会退化成 0 尺寸而
-                         整个不可见（历史现象：浅色卡片上滑块只剩一条细线）。
-                         另外模板里 Thumb 的 BorderThickness 是硬编码 0，样式选择器改不动它，
-                         所以把手的可见性只能靠这几枚尺寸令牌 + 高对比底色来保证。 -->
                     <sys:Double x:Key="SliderHorizontalThumbWidth">18</sys:Double>
                     <sys:Double x:Key="SliderHorizontalThumbHeight">18</sys:Double>
                     <sys:Double x:Key="SliderVerticalThumbWidth">18</sys:Double>
                     <sys:Double x:Key="SliderVerticalThumbHeight">18</sys:Double>
                     <CornerRadius x:Key="SliderThumbCornerRadius">9</CornerRadius>
-                    <!-- Fluent 模板上下默认各留 15px；字号滑块高度为 28px 时会裁掉 Thumb。
-                         18px 圆点配 5px 上下留白，刚好完整落在紧凑控件内。 -->
                     <GridLength x:Key="SliderPreContentMargin">5</GridLength>
                     <GridLength x:Key="SliderPostContentMargin">5</GridLength>
                     <sys:Double x:Key="SliderTrackThemeHeight">4</sys:Double>
                     <sys:Double x:Key="SliderHorizontalHeight">28</sys:Double>
                     <sys:Double x:Key="SliderVerticalWidth">28</sys:Double>
 
-                    <!-- 卡片分层：深色下靠 1px 描边 + 明度差已经足够，投影留空 -->
-                    <BoxShadows x:Key="CardShadow">0 0 0 0 #00000000</BoxShadows>
+                    <!-- 卡片分层：微阴影 + 表面差 -->
+                    <BoxShadows x:Key="CardShadow">0 2 10 0 #26000000</BoxShadows>
 
-                    <!-- 自绘开关（Switch）：关闭态轨道 / 描边 / 旋钮 -->
-                    <SolidColorBrush x:Key="SwitchTrackOff"       Color="#27272A" />
-                    <SolidColorBrush x:Key="SwitchTrackOffBorder" Color="#3F3F46" />
+                    <!-- 自绘开关（Switch） -->
+                    <SolidColorBrush x:Key="SwitchTrackOff"       Color="#333333" />
+                    <SolidColorBrush x:Key="SwitchTrackOffBorder" Color="#4F4F4F" />
                     <SolidColorBrush x:Key="SwitchKnob"           Color="#FFFFFF" />
 
-                    <!-- 设置页分组标签：激活底 / 激活描边 / 悬浮底 -->
-                    <SolidColorBrush x:Key="TabActiveBg"     Color="#17171B" />
-                    <SolidColorBrush x:Key="TabActiveBorder" Color="#262629" />
-                    <SolidColorBrush x:Key="TabHoverBg"      Color="#131316" />
+                    <!-- 设置页分组标签 -->
+                    <SolidColorBrush x:Key="TabActiveBg"     Color="#252526" />
+                    <SolidColorBrush x:Key="TabActiveBorder" Color="#3A3A3A" />
+                    <SolidColorBrush x:Key="TabHoverBg"      Color="#1F1F1F" />
 
                     <!-- 遮罩 -->
                     <SolidColorBrush x:Key="Scrim" Color="#99000000" />
@@ -235,168 +257,198 @@
                 </ResourceDictionary>
 
                 <!-- ============================================================
-                     浅色主题 · 语义角色一一映射（强调色降阶至 600/700 档）
+                     浅色主题 · 纯净白灰工作台 + 柔和克制对比色
                      ============================================================ -->
                 <ResourceDictionary x:Key="Light">
-                    <SolidColorBrush x:Key="BgBase"       Color="#FAFAFA" />
-                    <SolidColorBrush x:Key="BgTitleBar"   Color="#FAFAFA" />
-                    <SolidColorBrush x:Key="BgSidebar"    Color="#FAFAFA" />
+                    <!-- 基底与表面：白画布 + 浅灰侧栏（Codex / Trae 浅色结构），卡片靠发丝描边 -->
+                    <SolidColorBrush x:Key="BgBase"       Color="#FFFFFF" />
+                    <SolidColorBrush x:Key="BgTitleBar"   Color="#FFFFFF" />
+                    <SolidColorBrush x:Key="BgSidebar"    Color="#F5F5F5" />
+                    <SolidColorBrush x:Key="BgStatusBar"  Color="#F5F5F5" />
                     <SolidColorBrush x:Key="BgCard"       Color="#FFFFFF" />
                     <SolidColorBrush x:Key="BgTableHead"  Color="#FAFAFA" />
                     <SolidColorBrush x:Key="BgInput"      Color="#FFFFFF" />
-                    <SolidColorBrush x:Key="BgHover"      Color="#F4F4F5" />
-                    <SolidColorBrush x:Key="BgBadge"      Color="#F4F4F5" />
+                    <SolidColorBrush x:Key="BgHover"      Color="#F2F2F2" />
+                    <SolidColorBrush x:Key="BgBadge"      Color="#F2F2F2" />
                     <SolidColorBrush x:Key="BgRaised"     Color="#FFFFFF" />
+                    <SolidColorBrush x:Key="BgPressed"    Color="#E8E8E8" />
+                    <SolidColorBrush x:Key="BgDisabled"   Color="#F2F2F2" />
 
-                    <!-- 分段控件：浅色轨道更灰、激活块为纯白 -->
-                    <SolidColorBrush x:Key="SegTrack"  Color="#F4F4F5" />
+                    <!-- 标题栏窗口控制按钮（明显纯正中性灰） -->
+                    <SolidColorBrush x:Key="WctlHover"     Color="#F2F2F2" />
+                    <SolidColorBrush x:Key="WctlPressed"   Color="#E5E5E5" />
+                    <SolidColorBrush x:Key="WctlIcon"      Color="#4D4D4D" />
+                    <SolidColorBrush x:Key="WctlIconHover" Color="#1A1A1A" />
+
+                    <!-- 分段控件 -->
+                    <SolidColorBrush x:Key="SegTrack"  Color="#EDEDED" />
                     <SolidColorBrush x:Key="SegActive" Color="#FFFFFF" />
 
-                    <SolidColorBrush x:Key="BorderSoft"   Color="#E4E4E7" />
-                    <SolidColorBrush x:Key="BorderStrong" Color="#E4E4E7" />
-                    <SolidColorBrush x:Key="BorderHover"  Color="#D4D4D8" />
-                    <SolidColorBrush x:Key="RowLine"      Color="#F1F1F3" />
+                    <SolidColorBrush x:Key="WindowBorderBrush" Color="#E0E0E0" />
+                    <SolidColorBrush x:Key="BorderSoft"   Color="#EBEBEB" />
+                    <SolidColorBrush x:Key="BorderStrong" Color="#E0E0E0" />
+                    <SolidColorBrush x:Key="BorderHover"  Color="#C7C7C7" />
+                    <SolidColorBrush x:Key="RowLine"      Color="#EFEFEF" />
 
-                    <SolidColorBrush x:Key="TextPrimary"   Color="#18181B" />
-                    <SolidColorBrush x:Key="TextSecondary" Color="#27272A" />
-                    <SolidColorBrush x:Key="TextTertiary"  Color="#52525B" />
-                    <SolidColorBrush x:Key="TextMuted"     Color="#71717A" />
-                    <SolidColorBrush x:Key="TextDim"       Color="#A1A1AA" />
-                    <SolidColorBrush x:Key="TextFaint"     Color="#D4D4D8" />
+                    <SolidColorBrush x:Key="TextPrimary"   Color="#1A1A1A" />
+                    <SolidColorBrush x:Key="TextSecondary" Color="#4D4D4D" />
+                    <SolidColorBrush x:Key="TextTertiary"  Color="#6B6B6B" />
+                    <SolidColorBrush x:Key="TextMuted"     Color="#6B6B6B" />
+                    <SolidColorBrush x:Key="TextDim"       Color="#868686" />
+                    <SolidColorBrush x:Key="TextFaint"     Color="#B3B3B3" />
 
-                    <SolidColorBrush x:Key="AccentFill"   Color="#0EA5E9" />
-                    <SolidColorBrush x:Key="AccentText"   Color="#FFFFFF" />
-                    <SolidColorBrush x:Key="AccentFg"     Color="#0369A1" />
-                    <SolidColorBrush x:Key="AccentSoft"   Color="#0C4A6E" />
-                    <SolidColorBrush x:Key="AccentSurface" Color="#140EA5E9" />
-                    <SolidColorBrush x:Key="AccentBorder" Color="#380EA5E9" />
+                    <!-- 强调色：sky-700 填充 + 白字（5.9:1）；指示条与滑块用 sky-600 -->
+                    <SolidColorBrush x:Key="AccentFill"        Color="#0369A1" />
+                    <SolidColorBrush x:Key="AccentFillHover"   Color="#075985" />
+                    <SolidColorBrush x:Key="AccentFillPressed" Color="#0C4A6E" />
+                    <SolidColorBrush x:Key="AccentText"        Color="#FFFFFF" />
+                    <SolidColorBrush x:Key="AccentFg"          Color="#0369A1" />
+                    <SolidColorBrush x:Key="AccentSoft"        Color="#0284C7" />
+                    <SolidColorBrush x:Key="AccentSurface"     Color="#380369A1" />
+                    <SolidColorBrush x:Key="AccentBorder"      Color="#4D0369A1" />
+                    <!-- 按下 / 禁用 / 更新子品牌 / 实心琥珀（列宽锁定） -->
+                    <SolidColorBrush x:Key="AccentFillDisabled" Color="#F2F2F2" />
+                    <SolidColorBrush x:Key="DangerBgPressed"  Color="#29BE123C" />
+                    <SolidColorBrush x:Key="WarnBgPressed"    Color="#2992400E" />
+                    <SolidColorBrush x:Key="WarnBdHover"      Color="#6692400E" />
+                    <SolidColorBrush x:Key="NavPressedBg"     Color="#0F000000" />
+                    <SolidColorBrush x:Key="WarnSolid"        Color="#D97706" />
+                    <SolidColorBrush x:Key="UpdateAccentFill"    Color="#345FF1" />
+                    <SolidColorBrush x:Key="UpdateAccentFg"      Color="#345FF1" />
+                    <SolidColorBrush x:Key="UpdateAccentSurface" Color="#1F345FF1" />
+                    <SolidColorBrush x:Key="UpdateAccentBorder"  Color="#4D345FF1" />
+
+                    <!-- 焦点环：品牌色 35% -->
+                    <SolidColorBrush x:Key="FocusRing" Color="#590369A1" />
+                    <BoxShadows x:Key="FocusRingShadow">0 0 0 3 #590369A1</BoxShadows>
+
+                    <!-- 侧栏导航选中：灰栏上的白色凸起胶囊（明度反转） -->
+                    <SolidColorBrush x:Key="NavHoverBg"  Color="#0A000000" />
+                    <SolidColorBrush x:Key="NavActiveBg" Color="#FFFFFF" />
+                    <SolidColorBrush x:Key="NavActiveBd" Color="#E5E5E5" />
 
                     <!-- 浮层（右键菜单 / 列设置 / 下拉面板） -->
-                    <SolidColorBrush x:Key="MenuSurface" Color="#FFFFFF" />
-                    <SolidColorBrush x:Key="MenuHover"   Color="#E5EDF8" />
-                    <SolidColorBrush x:Key="MenuHoverRest" Color="#00E5EDF8" />
-                    <SolidColorBrush x:Key="MenuBorder"  Color="#E4E4E7" />
+                    <SolidColorBrush x:Key="MenuSurface"   Color="#FFFFFF" />
+                    <SolidColorBrush x:Key="MenuHover"     Color="#ECECEC" />
+                    <SolidColorBrush x:Key="MenuHoverRest" Color="#00ECECEC" />
+                    <SolidColorBrush x:Key="MenuBorder"    Color="#DCDCDC" />
 
-                    <!-- 复选框：未选中底盘与描边 -->
+                    <!-- 复选框 -->
                     <SolidColorBrush x:Key="CbBg"     Color="#FFFFFF" />
-                    <SolidColorBrush x:Key="CbBorder" Color="#D4D4D8" />
+                    <SolidColorBrush x:Key="CbBorder" Color="#C7C7C7" />
 
-                    <!-- 表头：未排序箭头 / 列宽拖拽手柄 -->
-                    <SolidColorBrush x:Key="SortIdle"  Color="#A1A1AA" />
-                    <SolidColorBrush x:Key="HandleBar" Color="#D4D4D8" />
+                    <!-- 表头 -->
+                    <SolidColorBrush x:Key="SortIdle"  Color="#A3A3A3" />
+                    <SolidColorBrush x:Key="HandleBar" Color="#E0E0E0" />
 
-                    <!-- Fluent 下拉框资源覆写（语义化，浅深两套一致） -->
+                    <!-- Fluent 下拉框资源覆写（全中性白灰） -->
                     <SolidColorBrush x:Key="ComboBoxBackground"                    Color="#FFFFFF" />
-                    <SolidColorBrush x:Key="ComboBoxBackgroundPointerOver"         Color="#F4F4F5" />
-                    <SolidColorBrush x:Key="ComboBoxBackgroundPressed"             Color="#F4F4F5" />
-                    <SolidColorBrush x:Key="ComboBoxBorderBrush"                   Color="#E4E4E7" />
-                    <SolidColorBrush x:Key="ComboBoxBorderBrushPointerOver"        Color="#D4D4D8" />
-                    <SolidColorBrush x:Key="ComboBoxForeground"                    Color="#18181B" />
-                    <SolidColorBrush x:Key="ComboBoxForegroundPointerOver"         Color="#18181B" />
+                    <SolidColorBrush x:Key="ComboBoxBackgroundPointerOver"         Color="#F2F2F2" />
+                    <SolidColorBrush x:Key="ComboBoxBackgroundPressed"             Color="#E8E8E8" />
+                    <SolidColorBrush x:Key="ComboBoxBorderBrush"                   Color="#E0E0E0" />
+                    <SolidColorBrush x:Key="ComboBoxBorderBrushPointerOver"        Color="#C7C7C7" />
+                    <SolidColorBrush x:Key="ComboBoxForeground"                    Color="#1A1A1A" />
+                    <SolidColorBrush x:Key="ComboBoxForegroundPointerOver"         Color="#1A1A1A" />
                     <SolidColorBrush x:Key="ComboBoxDropDownBackground"            Color="#FFFFFF" />
-                    <SolidColorBrush x:Key="ComboBoxDropDownBorderBrush"           Color="#E4E4E7" />
-                    <SolidColorBrush x:Key="ComboBoxDropDownForeground"            Color="#27272A" />
-                    <SolidColorBrush x:Key="ComboBoxItemForeground"                Color="#27272A" />
-                    <SolidColorBrush x:Key="ComboBoxItemForegroundPointerOver"     Color="#18181B" />
-                    <SolidColorBrush x:Key="ComboBoxItemForegroundSelected"        Color="#18181B" />
-                    <SolidColorBrush x:Key="ComboBoxItemBackgroundPointerOver"     Color="#F4F4F5" />
-                    <SolidColorBrush x:Key="ComboBoxItemBackgroundSelected"        Color="#140EA5E9" />
-                    <SolidColorBrush x:Key="ComboBoxItemBackgroundSelectedPointerOver" Color="#F4F4F5" />
+                    <SolidColorBrush x:Key="ComboBoxDropDownBorderBrush"           Color="#E0E0E0" />
+                    <SolidColorBrush x:Key="ComboBoxDropDownForeground"            Color="#4D4D4D" />
+                    <SolidColorBrush x:Key="ComboBoxItemForeground"                Color="#4D4D4D" />
+                    <SolidColorBrush x:Key="ComboBoxItemForegroundPointerOver"     Color="#1A1A1A" />
+                    <SolidColorBrush x:Key="ComboBoxItemForegroundSelected"        Color="#1A1A1A" />
+                    <SolidColorBrush x:Key="ComboBoxItemBackgroundPointerOver"     Color="#F2F2F2" />
+                    <SolidColorBrush x:Key="ComboBoxItemBackgroundSelected"        Color="#380369A1" />
+                    <SolidColorBrush x:Key="ComboBoxItemBackgroundSelectedPointerOver" Color="#4D0369A1" />
 
-                    <!-- 滚动区底部渐隐：让被视口裁切的半行自然收尾，而不是硬切 -->
-                    <LinearGradientBrush x:Key="ScrollFade" StartPoint="0%,0%" EndPoint="0%,100%">
-                        <GradientStop Offset="0" Color="#00FFFFFF" />
-                        <GradientStop Offset="1" Color="#FFFFFFFF" />
-                    </LinearGradientBrush>
+                    <!-- 滚动区底部渐隐：保留键名防旧引用，设为透明 -->
+                    <SolidColorBrush x:Key="ScrollFade" Color="Transparent" />
 
-                    <SolidColorBrush x:Key="ScrollThumb" Color="#D4D4D8" />
+                    <SolidColorBrush x:Key="ScrollThumb" Color="#D4D4D4" />
 
-                    <SolidColorBrush x:Key="SvcWebFg" Color="#0369A1" />
-                    <SolidColorBrush x:Key="SvcWebBg" Color="#1A0EA5E9" />
-                    <SolidColorBrush x:Key="SvcDbFg"  Color="#B45309" />
-                    <SolidColorBrush x:Key="SvcDbBg"  Color="#1AF59E0B" />
+                    <!-- 服务分类与状态：柔雅低饱和色调，直观但不刺眼 -->
+                    <SolidColorBrush x:Key="SvcWebFg" Color="#1D4ED8" />
+                    <SolidColorBrush x:Key="SvcWebBg" Color="#1A1D4ED8" />
+                    <SolidColorBrush x:Key="SvcDbFg"  Color="#92400E" />
+                    <SolidColorBrush x:Key="SvcDbBg"  Color="#1A92400E" />
                     <SolidColorBrush x:Key="SvcDevFg" Color="#7C3AED" />
-                    <SolidColorBrush x:Key="SvcDevBg" Color="#1A8B5CF6" />
+                    <SolidColorBrush x:Key="SvcDevBg" Color="#1A7C3AED" />
                     <SolidColorBrush x:Key="SvcNetFg" Color="#047857" />
-                    <SolidColorBrush x:Key="SvcNetBg" Color="#1A10B981" />
-                    <SolidColorBrush x:Key="SvcSysFg" Color="#E11D48" />
-                    <SolidColorBrush x:Key="SvcSysBg" Color="#1AF43F5E" />
-                    <SolidColorBrush x:Key="SvcAppFg" Color="#52525B" />
-                    <SolidColorBrush x:Key="SvcAppBg" Color="#1AA1A1AA" />
+                    <SolidColorBrush x:Key="SvcNetBg" Color="#1A047857" />
+                    <SolidColorBrush x:Key="SvcSysFg" Color="#BE123C" />
+                    <SolidColorBrush x:Key="SvcSysBg" Color="#1ABE123C" />
+                    <SolidColorBrush x:Key="SvcAppFg" Color="#475569" />
+                    <SolidColorBrush x:Key="SvcAppBg" Color="#1A475569" />
 
                     <SolidColorBrush x:Key="PillListenFg"  Color="#047857" />
-                    <SolidColorBrush x:Key="PillListenBg"  Color="#1F10B981" />
-                    <SolidColorBrush x:Key="PillListenBd"  Color="#4D10B981" />
-                    <SolidColorBrush x:Key="PillEstFg"     Color="#2563EB" />
-                    <SolidColorBrush x:Key="PillEstBg"     Color="#1F3B82F6" />
-                    <SolidColorBrush x:Key="PillEstBd"     Color="#4D3B82F6" />
-                    <SolidColorBrush x:Key="PillWaitFg"    Color="#C2410C" />
-                    <SolidColorBrush x:Key="PillWaitBg"    Color="#1FF97316" />
-                    <SolidColorBrush x:Key="PillWaitBd"    Color="#4DF97316" />
-                    <SolidColorBrush x:Key="PillKernelFg"  Color="#DC2626" />
-                    <SolidColorBrush x:Key="PillKernelBg"  Color="#1FEF4444" />
-                    <SolidColorBrush x:Key="PillKernelBd"  Color="#4DEF4444" />
-                    <SolidColorBrush x:Key="PillIdleFg"    Color="#52525B" />
-                    <SolidColorBrush x:Key="PillIdleBg"    Color="#1AA1A1AA" />
-                    <SolidColorBrush x:Key="PillIdleBd"    Color="#3DA1A1AA" />
+                    <SolidColorBrush x:Key="PillListenBg"  Color="#1A047857" />
+                    <SolidColorBrush x:Key="PillListenBd"  Color="#3D047857" />
+                    <SolidColorBrush x:Key="PillEstFg"     Color="#1D4ED8" />
+                    <SolidColorBrush x:Key="PillEstBg"     Color="#1A1D4ED8" />
+                    <SolidColorBrush x:Key="PillEstBd"     Color="#3D1D4ED8" />
+                    <SolidColorBrush x:Key="PillWaitFg"    Color="#92400E" />
+                    <SolidColorBrush x:Key="PillWaitBg"    Color="#1A92400E" />
+                    <SolidColorBrush x:Key="PillWaitBd"    Color="#3D92400E" />
+                    <SolidColorBrush x:Key="PillKernelFg"  Color="#BE123C" />
+                    <SolidColorBrush x:Key="PillKernelBg"  Color="#1ABE123C" />
+                    <SolidColorBrush x:Key="PillKernelBd"  Color="#3DBE123C" />
+                    <SolidColorBrush x:Key="PillIdleFg"    Color="#475569" />
+                    <SolidColorBrush x:Key="PillIdleBg"    Color="#1A475569" />
+                    <SolidColorBrush x:Key="PillIdleBd"    Color="#3D475569" />
 
                     <SolidColorBrush x:Key="StatListen"    Color="#047857" />
-                    <SolidColorBrush x:Key="StatConnected" Color="#2563EB" />
-                    <SolidColorBrush x:Key="StatWait"      Color="#C2410C" />
-                    <SolidColorBrush x:Key="StatKernel"    Color="#E11D48" />
-                    <SolidColorBrush x:Key="StatTotal"     Color="#18181B" />
+                    <SolidColorBrush x:Key="StatConnected" Color="#1D4ED8" />
+                    <SolidColorBrush x:Key="StatWait"      Color="#92400E" />
+                    <SolidColorBrush x:Key="StatKernel"    Color="#BE123C" />
+                    <SolidColorBrush x:Key="StatTotal"     Color="#1A1A1A" />
 
-                    <SolidColorBrush x:Key="DangerFg"     Color="#E11D48" />
-                    <SolidColorBrush x:Key="DangerFgSoft" Color="#BE123C" />
-                    <SolidColorBrush x:Key="DangerBg"     Color="#14F43F5E" />
-                    <SolidColorBrush x:Key="DangerBd"     Color="#40F43F5E" />
-                    <SolidColorBrush x:Key="DangerBgHover" Color="#24F43F5E" />
-                    <SolidColorBrush x:Key="DangerBdHover" Color="#73F43F5E" />
-                    <SolidColorBrush x:Key="WarnFg"       Color="#C2410C" />
-                    <SolidColorBrush x:Key="WarnBg"       Color="#14F97316" />
-                    <SolidColorBrush x:Key="WarnBd"       Color="#40F97316" />
-                    <SolidColorBrush x:Key="OkFg"         Color="#047857" />
-                    <SolidColorBrush x:Key="OkBd"         Color="#4710B981" />
-                    <SolidColorBrush x:Key="OkBadgeBg"    Color="#1F10B981" />
+                    <SolidColorBrush x:Key="DangerFg"      Color="#BE123C" />
+                    <SolidColorBrush x:Key="DangerFgSoft"  Color="#9F1239" />
+                    <SolidColorBrush x:Key="DangerBg"      Color="#14BE123C" />
+                    <SolidColorBrush x:Key="DangerBd"      Color="#3DBE123C" />
+                    <SolidColorBrush x:Key="DangerBgHover" Color="#24BE123C" />
+                    <SolidColorBrush x:Key="DangerBdHover" Color="#66BE123C" />
+                    <SolidColorBrush x:Key="WarnFg"        Color="#92400E" />
+                    <SolidColorBrush x:Key="WarnBg"        Color="#1492400E" />
+                    <SolidColorBrush x:Key="WarnBd"        Color="#3D92400E" />
+                    <SolidColorBrush x:Key="WarnBgHover"   Color="#2492400E" />
+                    <SolidColorBrush x:Key="OkFg"          Color="#047857" />
+                    <SolidColorBrush x:Key="OkBd"          Color="#4D047857" />
+                    <SolidColorBrush x:Key="OkBadgeBg"     Color="#1A047857" />
 
-                    <SolidColorBrush x:Key="SliderTrackValueFill" Color="#0EA5E9" />
-                    <SolidColorBrush x:Key="SliderTrackValueFillPointerOver" Color="#38BDF8" />
-                    <SolidColorBrush x:Key="SliderTrackValueFillPressed" Color="#0284C7" />
-                    <SolidColorBrush x:Key="SliderTrackFill" Color="#E4E4E7" />
-                    <SolidColorBrush x:Key="SliderTrackFillPointerOver" Color="#D4D4D8" />
-                    <SolidColorBrush x:Key="SliderTrackFillPressed" Color="#D4D4D8" />
-                    <SolidColorBrush x:Key="SliderThumbBackground" Color="#0EA5E9" />
-                    <SolidColorBrush x:Key="SliderThumbBackgroundPointerOver" Color="#38BDF8" />
-                    <SolidColorBrush x:Key="SliderThumbBackgroundPressed" Color="#0284C7" />
-                    <SolidColorBrush x:Key="SliderThumbBorderBrush" Color="#0EA5E9" />
-                    <SolidColorBrush x:Key="SliderThumbBorderBrushPointerOver" Color="#0EA5E9" />
+                    <SolidColorBrush x:Key="SliderTrackValueFill" Color="#0284C7" />
+                    <SolidColorBrush x:Key="SliderTrackValueFillPointerOver" Color="#0369A1" />
+                    <SolidColorBrush x:Key="SliderTrackValueFillPressed" Color="#075985" />
+                    <SolidColorBrush x:Key="SliderTrackFill" Color="#E5E5E5" />
+                    <SolidColorBrush x:Key="SliderTrackFillPointerOver" Color="#DEDEDE" />
+                    <SolidColorBrush x:Key="SliderTrackFillPressed" Color="#DEDEDE" />
+                    <SolidColorBrush x:Key="SliderThumbBackground" Color="#383838" />
+                    <SolidColorBrush x:Key="SliderThumbBackgroundPointerOver" Color="#4D4D4D" />
+                    <SolidColorBrush x:Key="SliderThumbBackgroundPressed" Color="#242424" />
+                    <SolidColorBrush x:Key="SliderThumbBorderBrush" Color="#383838" />
+                    <SolidColorBrush x:Key="SliderThumbBorderBrushPointerOver" Color="#4D4D4D" />
 
-                    <!-- 尺寸令牌：浅色下把手同样必须靠「高对比实心」才可见
-                         （白底卡片 + 白把手 = 隐形，模板不允许加描边） -->
                     <sys:Double x:Key="SliderHorizontalThumbWidth">18</sys:Double>
                     <sys:Double x:Key="SliderHorizontalThumbHeight">18</sys:Double>
                     <sys:Double x:Key="SliderVerticalThumbWidth">18</sys:Double>
                     <sys:Double x:Key="SliderVerticalThumbHeight">18</sys:Double>
                     <CornerRadius x:Key="SliderThumbCornerRadius">9</CornerRadius>
-                    <!-- 与深色主题保持相同的紧凑滑块几何尺寸，避免切换主题时圆点被裁剪。 -->
                     <GridLength x:Key="SliderPreContentMargin">5</GridLength>
                     <GridLength x:Key="SliderPostContentMargin">5</GridLength>
                     <sys:Double x:Key="SliderTrackThemeHeight">4</sys:Double>
                     <sys:Double x:Key="SliderHorizontalHeight">28</sys:Double>
                     <sys:Double x:Key="SliderVerticalWidth">28</sys:Double>
 
-                    <!-- 卡片分层：浅色白卡贴 #FAFAFA 底明度太近，必须叠加极轻投影 -->
-                    <BoxShadows x:Key="CardShadow">0 2 8 0 #0F000000</BoxShadows>
+                    <!-- 卡片分层：浅色纯白卡 + 轻柔投影 -->
+                    <BoxShadows x:Key="CardShadow">0 2 8 0 #0A000000, 0 0 1 0 #08000000</BoxShadows>
 
-                    <SolidColorBrush x:Key="SwitchTrackOff"       Color="#E4E4E7" />
-                    <SolidColorBrush x:Key="SwitchTrackOffBorder" Color="#D4D4D8" />
+                    <SolidColorBrush x:Key="SwitchTrackOff"       Color="#D4D4D4" />
+                    <SolidColorBrush x:Key="SwitchTrackOffBorder" Color="#BFBFBF" />
                     <SolidColorBrush x:Key="SwitchKnob"           Color="#FFFFFF" />
 
-                    <SolidColorBrush x:Key="TabActiveBg"     Color="#F4F4F5" />
-                    <SolidColorBrush x:Key="TabActiveBorder" Color="#E4E4E7" />
-                    <SolidColorBrush x:Key="TabHoverBg"      Color="#F4F4F5" />
+                    <SolidColorBrush x:Key="TabActiveBg"     Color="#FFFFFF" />
+                    <SolidColorBrush x:Key="TabActiveBorder" Color="#E5E5E5" />
+                    <SolidColorBrush x:Key="TabHoverBg"      Color="#F2F2F2" />
 
-                    <SolidColorBrush x:Key="Scrim" Color="#66000000" />
+                    <SolidColorBrush x:Key="Scrim" Color="#59000000" />
                     <SolidColorBrush x:Key="ScrollBg" Color="Transparent" />
                 </ResourceDictionary>
             </ResourceDictionary.ThemeDictionaries>
@@ -486,7 +538,7 @@
                 <Setter Property="Background" Value="{DynamicResource ComboBoxBackground}" />
                 <Setter Property="BorderBrush" Value="{DynamicResource ComboBoxBorderBrush}" />
                 <Setter Property="BorderThickness" Value="1" />
-                <Setter Property="CornerRadius" Value="6" />
+                <Setter Property="CornerRadius" Value="4" />
                 <Setter Property="Cursor" Value="Hand" />
                 <Setter Property="FocusAdorner" Value="{x:Null}" />
                 <Setter Property="VerticalContentAlignment" Value="Center" />
@@ -621,14 +673,14 @@
                                 <Viewbox Width="12" Height="12" HorizontalAlignment="Center" VerticalAlignment="Center">
                                     <Canvas Width="24" Height="24">
                                         <Path Name="check" Data="M4.6 12.4 9.6 17.4 19.4 6.6"
-                                              Stroke="#FFFFFF" StrokeThickness="2.6"
+                                              Stroke="{DynamicResource AccentText}" StrokeThickness="2.6"
                                               StrokeLineCap="Round" StrokeJoin="Round" IsVisible="False" />
                                     </Canvas>
                                 </Viewbox>
                                 <!-- 半选横线 -->
                                 <Viewbox Width="12" Height="12" HorizontalAlignment="Center" VerticalAlignment="Center">
                                     <Canvas Width="24" Height="24">
-                                        <Path Name="dash" Data="M6 12h12" Stroke="#FFFFFF" StrokeThickness="2.6"
+                                        <Path Name="dash" Data="M6 12h12" Stroke="{DynamicResource AccentText}" StrokeThickness="2.6"
                                               StrokeLineCap="Round" IsVisible="False" />
                                     </Canvas>
                                 </Viewbox>
@@ -726,7 +778,7 @@
                     <Setter Property="Opacity" Value="0.4" />
                 </Style>
                 <Style Selector="^:focus-visible /template/ Border#SwitchTrack">
-                    <Setter Property="BoxShadow" Value="0 0 0 3 #380EA5E9" />
+                    <Setter Property="BoxShadow" Value="{DynamicResource FocusRingShadow}" />
                 </Style>
             </ControlTheme>
 
@@ -779,7 +831,7 @@
             <Setter Property="Background" Value="{DynamicResource BgCard}" />
             <Setter Property="BorderBrush" Value="{DynamicResource BorderSoft}" />
             <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="CornerRadius" Value="8" />
+            <Setter Property="CornerRadius" Value="4" />
             <Setter Property="BoxShadow" Value="{DynamicResource CardShadow}" />
         </Style>
 
@@ -959,22 +1011,22 @@
              视觉语言区分开，避免「点完不知道焦点在哪」。
              ============================================================ -->
         <Style Selector="Button:focus-visible /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="BoxShadow" Value="0 0 0 3 #380EA5E9" />
+            <Setter Property="BoxShadow" Value="{DynamicResource FocusRingShadow}" />
         </Style>
         <Style Selector="TextBox:focus-visible /template/ Border#PART_BorderElement">
-            <Setter Property="BoxShadow" Value="0 0 0 3 #380EA5E9" />
+            <Setter Property="BoxShadow" Value="{DynamicResource FocusRingShadow}" />
         </Style>
         <Style Selector="ComboBox:focus-visible /template/ Border#Background">
-            <Setter Property="BoxShadow" Value="0 0 0 3 #380EA5E9" />
+            <Setter Property="BoxShadow" Value="{DynamicResource FocusRingShadow}" />
         </Style>
         <Style Selector="MenuItem:focus-visible /template/ Border#PART_LayoutRoot">
-            <Setter Property="BoxShadow" Value="0 0 0 3 #380EA5E9" />
+            <Setter Property="BoxShadow" Value="{DynamicResource FocusRingShadow}" />
         </Style>
         <Style Selector="ListBoxItem:focus-visible /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="BoxShadow" Value="0 0 0 3 #380EA5E9" />
+            <Setter Property="BoxShadow" Value="{DynamicResource FocusRingShadow}" />
         </Style>
         <Style Selector="ToggleSwitch:focus-visible /template/ Border#SwitchKnobBounds">
-            <Setter Property="BoxShadow" Value="0 0 0 3 #380EA5E9" />
+            <Setter Property="BoxShadow" Value="{DynamicResource FocusRingShadow}" />
         </Style>
 
         <!-- ============================================================
@@ -999,7 +1051,7 @@
             </Setter>
         </Style>
         <Style Selector="Button /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="CornerRadius" Value="6" />
+            <Setter Property="CornerRadius" Value="4" />
             <Setter Property="BorderThickness" Value="1" />
             <Setter Property="Background" Value="{DynamicResource BgInput}" />
             <Setter Property="BorderBrush" Value="{DynamicResource BorderStrong}" />
@@ -1009,35 +1061,98 @@
             <Setter Property="BorderBrush" Value="{DynamicResource BorderHover}" />
         </Style>
         <Style Selector="Button:pressed /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Opacity" Value="0.86" />
+            <Setter Property="Background" Value="{DynamicResource BgPressed}" />
         </Style>
         <Style Selector="Button:disabled /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Opacity" Value="0.4" />
+            <Setter Property="Background" Value="{DynamicResource BgDisabled}" />
+        </Style>
+        <Style Selector="Button:disabled">
+            <Setter Property="Foreground" Value="{DynamicResource TextDim}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderSoft}" />
+        </Style>
+        <!-- 各按钮族的按下 / 禁用底色：统一走颜色令牌，深浅两套反馈强度一致 -->
+        <Style Selector="Button.danger:pressed /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource DangerBgPressed}" />
+        </Style>
+        <Style Selector="Button.warn:pressed /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource WarnBgPressed}" />
+        </Style>
+        <Style Selector="Button.nav:pressed /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource NavPressedBg}" />
         </Style>
 
-        <!-- 主按钮：品牌实心 -->
+        <!-- 主按钮：品牌实心（浅深色自动适配高对比交互） -->
         <Style Selector="Button.primary /template/ ContentPresenter#PART_ContentPresenter">
             <Setter Property="Background" Value="{DynamicResource AccentFill}" />
             <Setter Property="BorderThickness" Value="0" />
             <Setter Property="BorderBrush" Value="Transparent" />
         </Style>
         <Style Selector="Button.primary:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Background" Value="#38BDF8" />
+            <Setter Property="Background" Value="{DynamicResource AccentFillHover}" />
         </Style>
         <Style Selector="Button.primary:pressed /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Background" Value="#0284C7" />
+            <Setter Property="Background" Value="{DynamicResource AccentFillPressed}" />
         </Style>
         <Style Selector="Button.primary">
-            <Setter Property="Foreground" Value="#FFFFFF" />
+            <Setter Property="Foreground" Value="{DynamicResource AccentText}" />
         </Style>
 
         <!-- 工具栏中性按钮 -->
         <Style Selector="Button.tool">
-            <Setter Property="Foreground" Value="{DynamicResource TextTertiary}" />
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondary}" />
         </Style>
         <Style Selector="Button.tool /template/ ContentPresenter#PART_ContentPresenter">
             <Setter Property="Background" Value="{DynamicResource BgInput}" />
             <Setter Property="BorderBrush" Value="{DynamicResource BorderStrong}" />
+        </Style>
+
+        <!-- 高级筛选开关按钮 -->
+        <Style Selector="Button.filterToggle">
+            <Setter Property="Foreground" Value="{DynamicResource TextTertiary}" />
+        </Style>
+        <Style Selector="Button.filterToggle /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="CornerRadius" Value="4" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Background" Value="{DynamicResource BgInput}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderStrong}" />
+        </Style>
+        <Style Selector="Button.filterToggle:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource BgHover}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderHover}" />
+        </Style>
+        <Style Selector="Button.filterToggle.active">
+            <Setter Property="Foreground" Value="{DynamicResource AccentFg}" />
+        </Style>
+        <Style Selector="Button.filterToggle.active /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource AccentSurface}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource AccentBorder}" />
+        </Style>
+
+        <!-- 紧凑统计筛选胶囊条 -->
+        <Style Selector="Button.statPill">
+            <Setter Property="Height" Value="32" />
+            <Setter Property="MinHeight" Value="32" />
+            <Setter Property="Padding" Value="12,0" />
+            <Setter Property="Foreground" Value="{DynamicResource TextTertiary}" />
+            <Setter Property="FontWeight" Value="Normal" />
+        </Style>
+        <Style Selector="Button.statPill /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="CornerRadius" Value="4" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Background" Value="{DynamicResource BgCard}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderSoft}" />
+        </Style>
+        <Style Selector="Button.statPill:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource BgHover}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderHover}" />
+        </Style>
+        <Style Selector="Button.statPill.active">
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
+            <Setter Property="FontWeight" Value="Medium" />
+        </Style>
+        <Style Selector="Button.statPill.active /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource AccentSurface}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource AccentBorder}" />
         </Style>
 
         <!-- 危险幽灵按钮：低饱和，悬浮与按下靠底色+描边同步加深 -->
@@ -1067,11 +1182,11 @@
             <Setter Property="BorderBrush" Value="{DynamicResource WarnBd}" />
         </Style>
         <Style Selector="Button.warn:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Background" Value="#33F97316" />
-            <Setter Property="BorderBrush" Value="#80F97316" />
+            <Setter Property="Background" Value="{DynamicResource WarnBgHover}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource WarnBdHover}" />
         </Style>
 
-        <!-- 中性软按钮（内核行「诊断」） -->
+        <!-- 中性软按钮 -->
         <Style Selector="Button.soft">
             <Setter Property="Foreground" Value="{DynamicResource TextTertiary}" />
         </Style>
@@ -1081,7 +1196,56 @@
             <Setter Property="BorderBrush" Value="{DynamicResource BorderStrong}" />
         </Style>
 
-        <!-- 批量条危险按钮（尺寸更大、圆角 6） -->
+        <!-- 表格行内操作按钮（默认素雅浅描边可辨识，悬停该行/按钮时高显色） -->
+        <Style Selector="Button.rowAct">
+            <Setter Property="Height" Value="25" />
+            <Setter Property="MinHeight" Value="25" />
+            <Setter Property="Padding" Value="10,0" />
+            <Setter Property="FontSize" Value="{DynamicResource TypeCaption}" />
+            <Setter Property="FontWeight" Value="Normal" />
+            <Setter Property="Transitions" Value="{x:Null}" />
+        </Style>
+        <Style Selector="Button.rowAct /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="CornerRadius" Value="4" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderSoft}" />
+        </Style>
+        <Style Selector="Button.rowAct.danger">
+            <Setter Property="Foreground" Value="{DynamicResource DangerFg}" />
+        </Style>
+        <Style Selector="Button.rowAct.danger /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource DangerBg}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource DangerBd}" />
+        </Style>
+        <Style Selector="Button.rowAct.danger:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource DangerBgHover}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource DangerBdHover}" />
+        </Style>
+        <Style Selector="Button.rowAct.warn">
+            <Setter Property="Foreground" Value="{DynamicResource WarnFg}" />
+        </Style>
+        <Style Selector="Button.rowAct.warn /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource WarnBg}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource WarnBd}" />
+        </Style>
+        <Style Selector="Button.rowAct.warn:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource WarnBgHover}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource WarnFg}" />
+        </Style>
+        <Style Selector="Button.rowAct.soft">
+            <Setter Property="Foreground" Value="{DynamicResource TextTertiary}" />
+        </Style>
+        <Style Selector="Button.rowAct.soft /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderStrong}" />
+        </Style>
+        <Style Selector="Button.rowAct.soft:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource BgHover}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderHover}" />
+        </Style>
+
+        <!-- 批量条危险按钮 -->
         <Style Selector="Button.batch-danger">
             <Setter Property="Foreground" Value="{DynamicResource DangerFg}" />
         </Style>
@@ -1095,53 +1259,119 @@
             <Setter Property="BorderBrush" Value="{DynamicResource DangerBdHover}" />
         </Style>
 
-        <!-- 侧边栏导航 -->
-        <!-- 导航项：横向 Stretch，让「图标 · 文字(fill) · 数量(hug)」三段布局成立，
-             数量徽标因此贴到最右缘（对齐设计稿 Sidebar Nav 的 Label fill_container） -->
+        <!-- 侧边栏导航（Win11 Fluent 2：3px 左端指示条 + 柔和选中底色） -->
         <Style Selector="Button.nav">
             <Setter Property="HorizontalAlignment" Value="Stretch" />
             <Setter Property="HorizontalContentAlignment" Value="Stretch" />
             <Setter Property="FontWeight" Value="Normal" />
             <Setter Property="Foreground" Value="{DynamicResource TextTertiary}" />
+            <Setter Property="Padding" Value="6,0,10,0" />
+            <Setter Property="Margin" Value="0,0,0,3" />
         </Style>
         <Style Selector="Button.nav /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="CornerRadius" Value="6" />
+            <Setter Property="CornerRadius" Value="4" />
             <Setter Property="BorderThickness" Value="0" />
             <Setter Property="Background" Value="Transparent" />
             <Setter Property="BorderBrush" Value="Transparent" />
         </Style>
         <Style Selector="Button.nav:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Background" Value="{DynamicResource BgInput}" />
+            <Setter Property="Background" Value="{DynamicResource NavHoverBg}" />
         </Style>
         <Style Selector="Button.nav.active">
-            <Setter Property="Foreground" Value="{DynamicResource AccentFg}" />
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
+            <Setter Property="FontWeight" Value="SemiBold" />
         </Style>
         <Style Selector="Button.nav.active /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Background" Value="{DynamicResource BgHover}" />
+            <Setter Property="Background" Value="{DynamicResource NavActiveBg}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource NavActiveBd}" />
             <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="BorderBrush" Value="{DynamicResource BorderStrong}" />
         </Style>
         <Style Selector="Button.nav TextBlock.navTitle">
-            <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondary}" />
         </Style>
         <Style Selector="Button.nav Path.navIcon">
             <Setter Property="Stroke" Value="{DynamicResource TextMuted}" />
         </Style>
+        <Style Selector="Button.nav Border.navIndicator">
+            <Setter Property="IsVisible" Value="False" />
+        </Style>
         <Style Selector="Button.nav.active TextBlock.navTitle">
-            <Setter Property="Foreground" Value="{DynamicResource AccentFg}" />
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
+            <Setter Property="FontWeight" Value="SemiBold" />
         </Style>
         <Style Selector="Button.nav.active Path.navIcon">
             <Setter Property="Stroke" Value="{DynamicResource AccentFg}" />
         </Style>
+        <Style Selector="Button.nav.active Border.navIndicator">
+            <Setter Property="IsVisible" Value="True" />
+        </Style>
+        <!-- 折叠态：图标单独居中，指示条改为左缘贴边，避免活动项比非活动项右移一截 -->
+        <Style Selector="Button.nav.collapsed">
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="Margin" Value="2,0,2,3" />
+        </Style>
+        <!-- 折叠态：根容器收缩到内容并整体居中，图标才严格居中；指示条隐藏，选中只靠高亮胶囊表达 -->
+        <Style Selector="Button.nav.collapsed Grid.navRoot">
+            <Setter Property="HorizontalAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Button.nav StackPanel.navGroup">
+            <Setter Property="HorizontalAlignment" Value="Left" />
+        </Style>
+        <Style Selector="Button.nav.collapsed StackPanel.navGroup">
+            <Setter Property="HorizontalAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Button.nav.collapsed Border.navIndicator">
+            <Setter Property="IsVisible" Value="False" />
+        </Style>
 
-        <!-- 窗口控制按钮（最小化/最大化/关闭） -->
+        <!-- 底部全局状态栏按钮 -->
+        <Style Selector="Button.statusBtn">
+            <Setter Property="Height" Value="22" />
+            <Setter Property="MinHeight" Value="22" />
+            <Setter Property="Padding" Value="7,0" />
+            <Setter Property="FontSize" Value="{DynamicResource TypeMicro}" />
+            <Setter Property="FontWeight" Value="Normal" />
+            <Setter Property="Foreground" Value="{DynamicResource TextTertiary}" />
+        </Style>
+        <Style Selector="Button.statusBtn /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="CornerRadius" Value="4" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Background" Value="Transparent" />
+        </Style>
+        <Style Selector="Button.statusBtn:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource BgHover}" />
+        </Style>
+        <Style Selector="Button.statusBtn:pointerover">
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
+        </Style>
+
+        <!-- 窗口控制按钮（最小化/最大化/关闭）：经过呈明显中性灰，关闭为红底白字 -->
+        <Style Selector="Button.wctl">
+            <Setter Property="Foreground" Value="{DynamicResource WctlIcon}" />
+        </Style>
+        <Style Selector="Button.wctl Path.ic">
+            <Setter Property="Stroke" Value="{DynamicResource WctlIcon}" />
+        </Style>
         <Style Selector="Button.wctl /template/ ContentPresenter#PART_ContentPresenter">
             <Setter Property="CornerRadius" Value="0" />
             <Setter Property="BorderThickness" Value="0" />
             <Setter Property="Background" Value="Transparent" />
         </Style>
         <Style Selector="Button.wctl:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Background" Value="{DynamicResource BgHover}" />
+            <Setter Property="Background" Value="{DynamicResource WctlHover}" />
+        </Style>
+        <Style Selector="Button.wctl:pointerover Path.ic">
+            <Setter Property="Stroke" Value="{DynamicResource WctlIconHover}" />
+        </Style>
+        <Style Selector="Button.wctl:pressed /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource WctlPressed}" />
+            <Setter Property="Opacity" Value="1" />
+        </Style>
+        <Style Selector="Button.wctl-close">
+            <Setter Property="Foreground" Value="{DynamicResource WctlIcon}" />
+        </Style>
+        <Style Selector="Button.wctl-close Path.ic">
+            <Setter Property="Stroke" Value="{DynamicResource WctlIcon}" />
         </Style>
         <Style Selector="Button.wctl-close /template/ ContentPresenter#PART_ContentPresenter">
             <Setter Property="CornerRadius" Value="0" />
@@ -1150,6 +1380,16 @@
         </Style>
         <Style Selector="Button.wctl-close:pointerover /template/ ContentPresenter#PART_ContentPresenter">
             <Setter Property="Background" Value="#E81123" />
+        </Style>
+        <Style Selector="Button.wctl-close:pointerover Path.ic">
+            <Setter Property="Stroke" Value="#FFFFFF" />
+        </Style>
+        <Style Selector="Button.wctl-close:pressed /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#C42B1C" />
+            <Setter Property="Opacity" Value="1" />
+        </Style>
+        <Style Selector="Button.wctl-close:pressed Path.ic">
+            <Setter Property="Stroke" Value="#FFFFFF" />
         </Style>
 
         <!-- 行内无边框图标按钮 -->
@@ -1165,32 +1405,33 @@
             <Setter Property="Background" Value="{DynamicResource BgHover}" />
         </Style>
 
-        <!-- 分段控件的选项由 MainWindow 内的 Border.segChip 原生绘制，
-             此处不再保留按钮版本，避免两套视觉语言并存 -->
-
         <!-- ============================================================
-             输入框 · 严格垂直居中
+             输入框 · 统一桌面微圆角与舒适内边距（覆盖 Fluent 底部蓝线）
              ============================================================ -->
         <Style Selector="TextBox">
-            <Setter Property="CornerRadius" Value="6" />
-            <Setter Property="MinHeight" Value="36" />
+            <Setter Property="CornerRadius" Value="4" />
+            <Setter Property="MinHeight" Value="34" />
             <Setter Property="VerticalContentAlignment" Value="Center" />
             <Setter Property="FontSize" Value="{DynamicResource TypeBody}" />
-            <Setter Property="Padding" Value="0" />
-            <Setter Property="Foreground" Value="{DynamicResource TextSecondary}" />
+            <Setter Property="Padding" Value="10,0" />
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
             <Setter Property="CaretBrush" Value="{DynamicResource AccentFg}" />
+            <Setter Property="SelectionBrush" Value="{DynamicResource AccentSurface}" />
         </Style>
         <Style Selector="TextBox /template/ Border#PART_BorderElement">
             <Setter Property="Background" Value="{DynamicResource BgInput}" />
             <Setter Property="BorderBrush" Value="{DynamicResource BorderStrong}" />
             <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="CornerRadius" Value="6" />
+            <Setter Property="CornerRadius" Value="4" />
         </Style>
         <Style Selector="TextBox:pointerover /template/ Border#PART_BorderElement">
+            <Setter Property="Background" Value="{DynamicResource BgInput}" />
             <Setter Property="BorderBrush" Value="{DynamicResource BorderHover}" />
         </Style>
         <Style Selector="TextBox:focus /template/ Border#PART_BorderElement">
+            <Setter Property="Background" Value="{DynamicResource BgInput}" />
             <Setter Property="BorderBrush" Value="{DynamicResource AccentFill}" />
+            <Setter Property="BorderThickness" Value="1" />
         </Style>
 
         <!-- ============================================================

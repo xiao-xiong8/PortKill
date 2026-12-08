@@ -62,6 +62,18 @@ Bootstrap/ApplicationComposition 显式装配依赖。PortToolServices 保证刷
 
 Desktop/Features/Ports/Services 承担名称关联和筛选排序。生产搜索由单一后台消费者处理，只保留最新请求并校验版本，UI 线程归并显示行；交互期间的后台结构调整继续经过静默闸口。ConnectionRowCache 复用当前网络快照中暂被过滤的显示行，连接退出或创建时间变化时清理；隐藏行解除事件订阅并清除选择，恢复搜索不带回旧选择。
 
+Docker 能力位于 Ports 模块的 `PortKiller.Docker` 命名空间，由 PortToolServices 装配。`DockerEngineClient` 使用本机 Named Pipe 和源生成 JSON，协商 API 1.41—1.51；只读取实际 `NetworkSettings.Ports`，不把 EXPOSE 或进程名称当作容器归属。Engine 身份、完整容器 ID、启动时间、重启次数和映射共同参与操作前复检。连接按请求持有租约，context 切换和查询故障可触发重新发现，不中断已有无限等待的停止请求，也不自动重试修改请求。
+
+`DockerInventoryCoordinator` 独立轮询并发布不可变容器快照，成功后约 2 秒、故障后约 10 秒重查；当前未接入 Engine events。`EndpointOwnershipResolver` 按协议、地址族、地址/作用域及端口匹配，通配覆盖与相等分开处理。原生进程证据冲突、多候选、host/共享网络及 Swarm 等拓扑阻止自动操作。Windows 快照不变时，Docker 变化仍触发名称、详情、过滤、HUD 和动作更新。Docker 发布行有独立来源标记，不伪造 Windows 监听状态或 PID，也不计入宿主网络计数。
+
+`EndpointOwnershipIndex` 为一次关联/计划/核验共享地址索引，按协议、地址族及端口分桶，再匹配完整 IP（保留 IPv6 scope）与通配地址；同容器重叠发布按完整身份去重，同宿主端点复用归属计算。没有发布候选时，原生与平台行仍分别分类。生产快照关联由 `DockerEnrichmentCoordinator` 的单一后台消费者处理，有界通道只保留最新请求，新请求取消旧计算；后台及 UI 提交分别核对版本。原始 Windows 快照保持独立，关联期间保留筛选和强制刷新的意图，列表提交继续遵守交互闸口。
+
+`ContainerStopCoordinator` 冻结整容器范围，复检后调用 `/stop?t=-1`；30 秒为前台提醒时限，不触发 Engine 自动强杀。配置 SIGKILL/KILL 或十进制值为 9 的信号（包括 09、+9、0009）的容器直接进入单独强制确认；所有 kill 请求都要求显式确认并再次核验。默认保留重启策略；可选禁用前由 `RestartPolicyJournal` 原子保存恢复记录，遇到不同旧策略记录会拒绝覆盖。恢复再次校验 Engine、完整 ID 及当前策略。平台进程名仅用于 SystemProtection 的原生终止保护，不能用于证明端口归属。
+
+停止后的核验结合容器退出、Engine 发布、Windows 网络表和对应端点的短暂独占绑定，连续三个稳定样本才报告 Released。其他容器接管、原生端点残留、查询故障分别报告，未自动追杀新持有者。未观察到原 Windows 绑定的 NAT 发布目前缺少 HNS/WinNAT 消失证据，即使绑定探测通过也只报告 Unknown；已确认容器停止的这类结果结束当前容器操作，避免长期阻塞后续目标。桌面适配包含精确端点过滤、容器详情、策略记录选择、整容器影响确认及强制确认，业务停止与匹配保留在 Ports 模块。
+
+桌面批量操作逐项更新累计报告，包含已完成、当前待确认及未执行的容器和混选原生记录。建立停止会话前核验失败会结束当前批次，保留失败原因与完整身份，清除失效确认队列；后续目标需重新选择。已建立会话的观察异常保留继续观察入口，不撤回已发请求或自动重发。策略恢复错误保留独立恢复确认流程。
+
 Program 设置 Core.DiagnosticLog 和 Updates.UpdateLog 的日志出口，底层不再调用 App.WriteLog。更新安装/恢复仍先于 UI、单实例及提权初始化；健康确认仍在原有工作区初始化成功后，未提前到空 Shell 出现时。
 
 ## 页面与扩展

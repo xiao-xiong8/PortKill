@@ -98,14 +98,14 @@
 </UserControl.Resources>
 <Grid RowDefinitions="Auto,*" >
 
-                        <!-- 工具栏 + 统计 + 表格（批量条已移入表格卡片顶部） -->
-                        <Grid Grid.Row="0" RowDefinitions="Auto" Margin="18,14,18,0">
-                            <Grid Grid.Row="0" RowDefinitions="Auto,Auto" RowSpacing="14">
+                        <!-- 顶部工作台工具栏 + 紧凑筛选胶囊 + 可折叠高级筛选条 -->
+                        <Grid Grid.Row="0" Margin="16,12,16,0">
+                            <StackPanel Spacing="10">
 
                                 <!-- ① 工具栏 -->
-                                <Grid x:Name="PortToolbar" Grid.Row="0" ColumnDefinitions="Auto,Auto,Auto,*,Auto,Auto,Auto"
-                                      RowDefinitions="Auto" ColumnSpacing="9" RowSpacing="9" SizeChanged="OnToolbarSizeChanged">
-                                    <Border x:Name="SearchField" Grid.Column="0" Classes="search" Width="330">
+                                <Grid x:Name="PortToolbar" ColumnDefinitions="Auto,Auto,Auto,*,Auto,Auto,Auto,Auto"
+                                      RowDefinitions="Auto" ColumnSpacing="8" RowSpacing="8" SizeChanged="OnToolbarSizeChanged">
+                                    <Border x:Name="SearchField" Grid.Column="0" Classes="search" Width="280">
                                         <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
                                             <Viewbox Grid.Column="0" Width="14" Height="14" VerticalAlignment="Center">
                                                 <Canvas Width="24" Height="24">
@@ -137,24 +137,42 @@
                                         </Grid>
                                     </Border>
 
-                                    <ComboBox x:Name="CategoryFilter" Grid.Column="1" Width="134" Height="36" CornerRadius="6"
+                                    <ComboBox x:Name="CategoryFilter" Grid.Column="1" Width="120" Height="34" MinHeight="34" CornerRadius="4"
                                               FontSize="{DynamicResource TypeBody}"
                                               ItemsSource="{Binding CategoryOptions}"
                                               SelectedItem="{Binding SelectedCategory, Mode=TwoWay}" />
 
-                                    <ComboBox x:Name="StateFilter" Grid.Column="2" Width="126" Height="36" CornerRadius="6"
+                                    <ComboBox x:Name="StateFilter" Grid.Column="2" Width="116" Height="34" MinHeight="34" CornerRadius="4"
                                               FontSize="{DynamicResource TypeBody}"
                                               ItemsSource="{Binding StateOptions}"
                                               SelectedItem="{Binding SelectedState, Mode=TwoWay}" />
 
-                                    <Button x:Name="ToolbarRefreshButton" Grid.Column="4" Classes="tool" Width="80" Height="36"
-                                            Command="{Binding RefreshCommand}">
-                                        <StackPanel Orientation="Horizontal" Spacing="7">
+                                    <Button x:Name="ToolbarFilterButton" Grid.Column="4" Classes="filterToggle"
+                                            Classes.active="{Binding IsAdvancedFilterOpen}"
+                                            Height="34" Padding="10,0"
+                                            Command="{Binding ToggleAdvancedFilterCommand}"
+                                            ToolTip.Tip="展开或收起精确筛选与 Docker 容器选项">
+                                        <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
                                             <Viewbox Width="13" Height="13" VerticalAlignment="Center">
                                                 <Canvas Width="24" Height="24">
-                                                    <Path Classes="ic" StrokeThickness="2.2" Stroke="{DynamicResource TextTertiary}"
+                                                    <Path Classes="ic" StrokeThickness="1.9" Stroke="{DynamicResource TextTertiary}"
+                                                          Data="M3.5 5.5h17l-6.5 7.5v5.5l-4 1.8v-7.3L3.5 5.5Z" />
+                                                </Canvas>
+                                            </Viewbox>
+                                            <TextBlock Text="高级筛选" FontSize="{DynamicResource TypeBody}" VerticalAlignment="Center" />
+                                            <Ellipse Width="6" Height="6" Fill="{DynamicResource AccentFill}"
+                                                     IsVisible="{Binding HasActiveExactFilters}" VerticalAlignment="Center" />
+                                        </StackPanel>
+                                    </Button>
+
+                                    <Button x:Name="ToolbarRefreshButton" Grid.Column="5" Classes="tool" Padding="10,0" Height="34"
+                                            Command="{Binding RefreshCommand}">
+                                        <StackPanel Orientation="Horizontal" Spacing="6">
+                                            <Viewbox Width="13" Height="13" VerticalAlignment="Center">
+                                                <Canvas Width="24" Height="24">
+                                                    <Path Classes="ic" StrokeThickness="2.1" Stroke="{DynamicResource TextTertiary}"
                                                           Data="M20.5 12a8.5 8.5 0 1 1-2.6-6.1" />
-                                                    <Path Classes="ic" StrokeThickness="2.2" Stroke="{DynamicResource TextTertiary}"
+                                                    <Path Classes="ic" StrokeThickness="2.1" Stroke="{DynamicResource TextTertiary}"
                                                           Data="M20.5 4.2v5.4h-5.4" />
                                                 </Canvas>
                                             </Viewbox>
@@ -162,7 +180,7 @@
                                         </StackPanel>
                                     </Button>
 
-                                    <Button x:Name="ToolbarColumnsButton" Grid.Column="5" Classes="tool" Width="40" Height="36"
+                                    <Button x:Name="ToolbarColumnsButton" Grid.Column="6" Classes="tool" Width="36" Height="34"
                                             Click="OnColumnSettingsClick" ToolTip.Tip="列设置">
                                         <Viewbox Width="14" Height="14">
                                             <Canvas Width="24" Height="24">
@@ -174,119 +192,142 @@
                                         </Viewbox>
                                     </Button>
 
-
-                                    <Button x:Name="ToolbarReleaseButton" Grid.Column="6" Classes="primary" Height="36" Padding="14,0"
+                                    <Button x:Name="ToolbarReleaseButton" Grid.Column="7" Classes="primary" Height="34" Padding="13,0"
                                             Command="{Binding ReleaseAllTimeWaitCommand}"
                                             ToolTip.Tip="清理 IPv4 TCP TIME_WAIT；监听端口请使用终止或诊断">
-                                        <StackPanel Orientation="Horizontal" Spacing="7">
+                                        <StackPanel Orientation="Horizontal" Spacing="6">
                                             <Viewbox Width="13" Height="13" VerticalAlignment="Center">
                                                 <Canvas Width="24" Height="24">
-                                                    <Path Classes="ic" StrokeThickness="2" Stroke="#FFFFFF"
+                                                    <Path Classes="ic" StrokeThickness="2" Stroke="{DynamicResource AccentText}"
                                                           Data="M13.5 2 4 13.5h6.5L9.5 22 20 10.5h-6.5L13.5 2Z" />
                                                 </Canvas>
                                             </Viewbox>
-                                            <TextBlock Text="一键释放" FontSize="{DynamicResource TypeBody}" Foreground="#FFFFFF" VerticalAlignment="Center" />
+                                            <TextBlock Text="一键释放" FontSize="{DynamicResource TypeBody}" Foreground="{DynamicResource AccentText}" VerticalAlignment="Center" />
                                         </StackPanel>
                                     </Button>
                                 </Grid>
 
-                                <!-- ② 统计条（点击卡片快速筛选，再点回到全部） -->
-                                <Grid Grid.Row="1" ColumnDefinitions="*,*,*,*,*" ColumnSpacing="10">
-                                    <Border Grid.Column="0" Classes="stat" Tag="listen"
-                                            Classes.active="{Binding IsStatListenActive}"
-                                            PointerPressed="OnStatCardPressed"
-                                            ToolTip.Tip="只看 LISTENING（再点一次取消）">
-                                        <StackPanel Spacing="3">
-                                            <TextBlock Classes="statLabel" Text="监听中" />
-                                            <TextBlock Classes="statValue" Text="{Binding ListeningCount}"
-                                                       Foreground="{DynamicResource StatListen}" />
-                                        </StackPanel>
-                                    </Border>
-                                    <Border Grid.Column="1" Classes="stat" Tag="established"
-                                            Classes.active="{Binding IsStatEstablishedActive}"
-                                            PointerPressed="OnStatCardPressed"
-                                            ToolTip.Tip="只看 ESTABLISHED（再点一次取消）">
-                                        <StackPanel Spacing="3">
-                                            <TextBlock Classes="statLabel" Text="已连接" />
-                                            <TextBlock Classes="statValue" Text="{Binding EstablishedCount}"
-                                                       Foreground="{DynamicResource StatConnected}" />
-                                        </StackPanel>
-                                    </Border>
-                                    <Border Grid.Column="2" Classes="stat" Tag="timewait"
-                                            Classes.active="{Binding IsStatTimeWaitActive}"
-                                            PointerPressed="OnStatCardPressed"
-                                            ToolTip.Tip="只看 TIME_WAIT（再点一次取消）">
-                                        <StackPanel Spacing="3">
-                                            <TextBlock Classes="statLabel" Text="等待释放" />
-                                            <TextBlock Classes="statValue" Text="{Binding TimeWaitCount}"
-                                                       Foreground="{DynamicResource StatWait}" />
-                                        </StackPanel>
-                                    </Border>
-                                    <Border Grid.Column="3" Classes="stat" Tag="kernel"
-                                            Classes.active="{Binding IsStatKernelActive}"
-                                            PointerPressed="OnStatCardPressed"
-                                            ToolTip.Tip="只看内核服务（再点一次取消）">
-                                        <StackPanel Spacing="3">
-                                            <TextBlock Classes="statLabel" Text="内核占用" />
-                                            <TextBlock Classes="statValue" Text="{Binding KernelCount}"
-                                                       Foreground="{DynamicResource StatKernel}" />
-                                        </StackPanel>
-                                    </Border>
-                                    <Border Grid.Column="4" Classes="stat" Tag="all"
-                                            Classes.active="{Binding IsStatAllActive}"
-                                            PointerPressed="OnStatCardPressed"
-                                            ToolTip.Tip="清除状态与分类筛选">
-                                        <StackPanel Spacing="3">
-                                            <TextBlock Classes="statLabel" Text="活跃端口总数" />
-                                            <TextBlock Classes="statValue" Text="{Binding TotalCount}"
-                                                       Foreground="{DynamicResource StatTotal}" />
-                                        </StackPanel>
-                                    </Border>
+                                <!-- ② 紧凑统计筛选胶囊条（单行 32px 高，替代原先 5 张占空大卡） -->
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <WrapPanel Grid.Column="0" Orientation="Horizontal">
+                                        <Button Classes="statPill" Margin="0,0,8,0"
+                                                Classes.active="{Binding IsStatAllActive}"
+                                                Command="{Binding FilterByStatCommand}" CommandParameter="all"
+                                                ToolTip.Tip="显示全部活跃端口">
+                                            <StackPanel Orientation="Horizontal" Spacing="7">
+                                                <TextBlock Text="全部" FontSize="{DynamicResource TypeCaption}" VerticalAlignment="Center" />
+                                                <TextBlock Text="{Binding TotalCount}" FontFamily="{DynamicResource AppFontMono}"
+                                                           FontWeight="Normal" FontSize="{DynamicResource TypeBody}"
+                                                           Foreground="{DynamicResource StatTotal}" VerticalAlignment="Center" />
+                                            </StackPanel>
+                                        </Button>
+
+                                        <Button Classes="statPill" Margin="0,0,8,0"
+                                                Classes.active="{Binding IsStatListenActive}"
+                                                Command="{Binding FilterByStatCommand}" CommandParameter="listen"
+                                                ToolTip.Tip="只看 LISTENING（再点一次取消）">
+                                            <StackPanel Orientation="Horizontal" Spacing="7">
+                                                <Ellipse Width="6" Height="6" Fill="{DynamicResource StatListen}" VerticalAlignment="Center" />
+                                                <TextBlock Text="监听中" FontSize="{DynamicResource TypeCaption}" VerticalAlignment="Center" />
+                                                <TextBlock Text="{Binding ListeningCount}" FontFamily="{DynamicResource AppFontMono}"
+                                                           FontWeight="Normal" FontSize="{DynamicResource TypeBody}"
+                                                           Foreground="{DynamicResource StatListen}" VerticalAlignment="Center" />
+                                            </StackPanel>
+                                        </Button>
+
+                                        <Button Classes="statPill" Margin="0,0,8,0"
+                                                Classes.active="{Binding IsStatEstablishedActive}"
+                                                Command="{Binding FilterByStatCommand}" CommandParameter="established"
+                                                ToolTip.Tip="只看 ESTABLISHED（再点一次取消）">
+                                            <StackPanel Orientation="Horizontal" Spacing="7">
+                                                <Ellipse Width="6" Height="6" Fill="{DynamicResource StatConnected}" VerticalAlignment="Center" />
+                                                <TextBlock Text="已连接" FontSize="{DynamicResource TypeCaption}" VerticalAlignment="Center" />
+                                                <TextBlock Text="{Binding EstablishedCount}" FontFamily="{DynamicResource AppFontMono}"
+                                                           FontWeight="Normal" FontSize="{DynamicResource TypeBody}"
+                                                           Foreground="{DynamicResource StatConnected}" VerticalAlignment="Center" />
+                                            </StackPanel>
+                                        </Button>
+
+                                        <Button Classes="statPill" Margin="0,0,8,0"
+                                                Classes.active="{Binding IsStatTimeWaitActive}"
+                                                Command="{Binding FilterByStatCommand}" CommandParameter="timewait"
+                                                ToolTip.Tip="只看 TIME_WAIT（再点一次取消）">
+                                            <StackPanel Orientation="Horizontal" Spacing="7">
+                                                <Ellipse Width="6" Height="6" Fill="{DynamicResource StatWait}" VerticalAlignment="Center" />
+                                                <TextBlock Text="等待释放" FontSize="{DynamicResource TypeCaption}" VerticalAlignment="Center" />
+                                                <TextBlock Text="{Binding TimeWaitCount}" FontFamily="{DynamicResource AppFontMono}"
+                                                           FontWeight="Normal" FontSize="{DynamicResource TypeBody}"
+                                                           Foreground="{DynamicResource StatWait}" VerticalAlignment="Center" />
+                                            </StackPanel>
+                                        </Button>
+
+                                        <Button Classes="statPill"
+                                                Classes.active="{Binding IsStatKernelActive}"
+                                                Command="{Binding FilterByStatCommand}" CommandParameter="kernel"
+                                                ToolTip.Tip="只看内核服务（再点一次取消）">
+                                            <StackPanel Orientation="Horizontal" Spacing="7">
+                                                <Ellipse Width="6" Height="6" Fill="{DynamicResource StatKernel}" VerticalAlignment="Center" />
+                                                <TextBlock Text="内核占用" FontSize="{DynamicResource TypeCaption}" VerticalAlignment="Center" />
+                                                <TextBlock Text="{Binding KernelCount}" FontFamily="{DynamicResource AppFontMono}"
+                                                           FontWeight="Normal" FontSize="{DynamicResource TypeBody}"
+                                                           Foreground="{DynamicResource StatKernel}" VerticalAlignment="Center" />
+                                            </StackPanel>
+                                        </Button>
+                                    </WrapPanel>
+
+                                    <TextBlock Grid.Column="1" Text="应用名称补全中…" IsVisible="{Binding IsApplicationMetadataPending}"
+                                               FontSize="{DynamicResource TypeMicro}" Foreground="{DynamicResource TextMuted}"
+                                               VerticalAlignment="Center" Margin="8,0,0,0" />
                                 </Grid>
 
-                                <!-- ③ 批量操作条（已移入表格卡片顶部，与设计稿一致） -->
-                            </Grid>
+                                <!-- ③ 可折叠高级筛选条（替代原生 Expander，点击工具栏「高级筛选」展开） -->
+                                <Border x:Name="AdvancedFilterBar" Classes="card" Padding="14,10"
+                                        IsVisible="{Binding IsAdvancedFilterOpen}">
+                                    <StackPanel Spacing="8">
+                                        <WrapPanel>
+                                            <TextBox Width="116" MinHeight="32" Height="32" Margin="0,0,8,4" PlaceholderText="本地端口"
+                                                     Text="{Binding ExactLocalPort, Mode=TwoWay}" />
+                                            <TextBox Width="186" MinHeight="32" Height="32" Margin="0,0,8,4" PlaceholderText="完整宿主 IP 地址"
+                                                     Text="{Binding ExactLocalAddress, Mode=TwoWay}" />
+                                            <ComboBox Width="114" MinHeight="32" Height="32" Margin="0,0,8,4" ItemsSource="{Binding ExactProtocolOptions}"
+                                                      SelectedItem="{Binding ExactProtocol, Mode=TwoWay}" />
+                                            <ComboBox Width="124" MinHeight="32" Height="32" Margin="0,0,8,4" ItemsSource="{Binding ExactFamilyOptions}"
+                                                      SelectedItem="{Binding ExactFamily, Mode=TwoWay}" />
+                                            <ComboBox Width="134" MinHeight="32" Height="32" Margin="0,0,8,4" ItemsSource="{Binding ExactOwnerOptions}"
+                                                      SelectedItem="{Binding ExactOwner, Mode=TwoWay}" />
+                                            <Button Classes="tool" Height="32" Padding="12,0" Margin="0,0,8,4" Content="清除条件"
+                                                    IsEnabled="{Binding HasActiveExactFilters}"
+                                                    Command="{Binding ClearExactFiltersCommand}" />
+                                        </WrapPanel>
+                                        <TextBlock Text="{Binding ExactFilterError}"
+                                                   IsVisible="{Binding ExactFilterError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                                                   TextWrapping="Wrap" FontSize="{DynamicResource TypeCaption}" Foreground="{DynamicResource WarnFg}" />
+                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                                            <TextBlock Grid.Column="0" Text="{Binding DockerStatusText}" TextWrapping="Wrap"
+                                                       FontSize="{DynamicResource TypeCaption}" Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center" />
+                                            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                                <Button Classes="tool" Height="28" Padding="10,0" Content="继续观察容器操作"
+                                                        FontSize="{DynamicResource TypeCaption}"
+                                                        IsVisible="{Binding HasPendingDockerStop}" Command="{Binding ContinueDockerStopCommand}" CommandParameter="{Binding ConfirmationId}" />
+                                                <Button Classes="tool" Height="28" Padding="10,0" Content="查看重启策略恢复记录"
+                                                        FontSize="{DynamicResource TypeCaption}"
+                                                        Command="{Binding ReviewDockerPolicyCommand}" />
+                                            </StackPanel>
+                                        </Grid>
+                                    </StackPanel>
+                                </Border>
+                            </StackPanel>
                         </Grid>
 
-                        <!-- ④ 数据表格（设计稿：卡片 8px 圆角 + 1px 描边，贴合页面 18px 内边距） -->
-                        <Border Grid.Row="1" Classes="card" Margin="18,14,18,18" ClipToBounds="True">
-                            <Grid RowDefinitions="Auto,*,Auto">
+                        <!-- ④ 数据表格（底部无缝衔接全局状态栏，无冗余占高） -->
+                        <Border Grid.Row="1" Classes="card" Margin="16,10,16,14" ClipToBounds="True">
+                            <Grid RowDefinitions="Auto,*">
 
-                                <!-- 表头区：批量条（选中时出现，设计稿 50px） + 36px 表头 -->
+                                <!-- 表头区：批量条（选中时出现） + 36px 表头 -->
                                 <StackPanel Grid.Row="0">
 
-                                <Expander Header="精确筛选与 Docker 容器" HorizontalAlignment="Stretch" Margin="12,4">
-                                    <StackPanel Spacing="8" Margin="0,8">
-                                        <WrapPanel>
-                                            <TextBox Width="115" Margin="0,0,8,6" PlaceholderText="本地端口"
-                                                     Text="{Binding ExactLocalPort, Mode=TwoWay}" />
-                                            <TextBox Width="185" Margin="0,0,8,6" PlaceholderText="完整宿主 IP 地址"
-                                                     Text="{Binding ExactLocalAddress, Mode=TwoWay}" />
-                                            <ComboBox Width="115" Margin="0,0,8,6" ItemsSource="{Binding ExactProtocolOptions}"
-                                                      SelectedItem="{Binding ExactProtocol, Mode=TwoWay}" />
-                                            <ComboBox Width="125" Margin="0,0,8,6" ItemsSource="{Binding ExactFamilyOptions}"
-                                                      SelectedItem="{Binding ExactFamily, Mode=TwoWay}" />
-                                            <ComboBox Width="135" Margin="0,0,8,6" ItemsSource="{Binding ExactOwnerOptions}"
-                                                      SelectedItem="{Binding ExactOwner, Mode=TwoWay}" />
-                                            <Button Classes="tool" Margin="0,0,8,6" Content="清除精确筛选" Command="{Binding ClearExactFiltersCommand}" />
-                                        </WrapPanel>
-                                        <TextBlock Text="{Binding ExactFilterError}" TextWrapping="Wrap" Foreground="{DynamicResource WarnFg}" />
-                                        <TextBlock Text="{Binding DockerStatusText}" TextWrapping="Wrap" Foreground="{DynamicResource TextMuted}" />
-                                        <TextBlock Text="Docker 发布记录与 Windows 网络记录分别展示；顶部计数仅统计宿主网络表。"
-                                                   TextWrapping="Wrap" Foreground="{DynamicResource TextMuted}" />
-                                        <WrapPanel>
-                                            <Button Classes="tool" Content="继续观察容器操作" Margin="0,0,8,0"
-                                                    IsVisible="{Binding HasPendingDockerStop}" Command="{Binding ContinueDockerStopCommand}" CommandParameter="{Binding ConfirmationId}" />
-                                            <Button Classes="tool" Content="查看重启策略恢复记录" Command="{Binding ReviewDockerPolicyCommand}" />
-                                        </WrapPanel>
-                                    </StackPanel>
-                                </Expander>
-
-                                <TextBlock Text="应用名称补全中" IsVisible="{Binding IsApplicationMetadataPending}" Margin="16,6"
-                                           FontSize="{DynamicResource TypeCaption}" Foreground="{DynamicResource TextMuted}" />
-
                                 <!-- ③ 批量操作条 -->
-                                <Border Height="50" Padding="16,0,12,0"
+                                <Border Height="46" Padding="14,0,12,0"
                                         IsVisible="{Binding HasSelection}"
                                         Background="{DynamicResource AccentSurface}"
                                         BorderBrush="{DynamicResource AccentBorder}" BorderThickness="0,0,0,1">
@@ -302,10 +343,10 @@
                                         <TextBlock Grid.Column="1" Text="{Binding SelectionSummary}" FontSize="{DynamicResource TypeBody}"
                                                    FontWeight="Medium" Foreground="{DynamicResource AccentSoft}"
                                                    VerticalAlignment="Center" />
-                                        <Button Grid.Column="2" Classes="batch-danger" Height="30" Padding="13,0"
+                                        <Button Grid.Column="2" Classes="batch-danger" Height="28" Padding="12,0"
                                                 Content="终止所选" FontSize="{DynamicResource TypeCaption}"
                                                 Command="{Binding KillCheckedCommand}" />
-                                        <Button Grid.Column="3" Classes="tool" Height="30" Padding="13,0"
+                                        <Button Grid.Column="3" Classes="tool" Height="28" Padding="12,0"
                                                 Content="取消选择" FontSize="{DynamicResource TypeCaption}"
                                                 Command="{Binding ClearSelectionCommand}" />
                                     </Grid>
@@ -588,7 +629,7 @@
                                         <Canvas x:Name="HeaderOverlay" IsHitTestVisible="False">
                                             <Border x:Name="WidthTip" Classes="widthTip" IsVisible="False">
                                                 <TextBlock x:Name="WidthTipText" FontFamily="{DynamicResource AppFontMono}"
-                                                           FontSize="{DynamicResource TypeTiny}" Foreground="#FFFFFF" />
+                                                           FontSize="{DynamicResource TypeTiny}" Foreground="{DynamicResource AccentText}" />
                                             </Border>
                                             <Border x:Name="InsertLine" Width="2" Height="30" CornerRadius="2"
                                                     Background="{DynamicResource AccentFill}" IsVisible="False" />
@@ -629,10 +670,11 @@
                                             <DataTemplate x:DataType="m:PortConnectionItem">
                                                 <Border Classes="row"
                                                         Classes.checked="{Binding IsChecked}"
+                                                        Classes.focused="{Binding IsFocused}"
                                                         PointerPressed="OnRowPressed">
                                                     <Grid>
-                                                        <Border Width="2" HorizontalAlignment="Left"
-                                                                Background="{DynamicResource AccentFill}"
+                                                        <Border Width="2.5" HorizontalAlignment="Left"
+                                                                Background="{DynamicResource AccentSoft}"
                                                                 IsVisible="{Binding IsFocused}" />
                                                         <Grid Margin="0,0,16,0">
                                                             <Grid.ColumnDefinitions>
@@ -696,7 +738,6 @@
                                                             <TextBlock Grid.Column="{Binding $parent[UserControl].((vm:PortsViewModel)DataContext).ColIdx3}" Classes="ellipsis tableCell"
                                                                        IsVisible="{Binding $parent[UserControl].((vm:PortsViewModel)DataContext).IsColVisible3}"
                                                                        Text="{Binding ProcessDisplay}" ToolTip.Tip="{Binding ProcessDisplay}" FontSize="{DynamicResource TypeBody}"
-                                                                       FontWeight="Medium"
                                                                        Foreground="{DynamicResource TextPrimary}" />
 
                                                             <TextBlock Grid.Column="{Binding $parent[UserControl].((vm:PortsViewModel)DataContext).ColIdx4}" Classes="mono tableCell"
@@ -709,21 +750,23 @@
                                                                        Text="{Binding LocalEndpoint}" FontSize="{DynamicResource TypeMonoCaption}"
                                                                        Foreground="{DynamicResource TextMuted}" />
 
-                                                            <Grid Grid.Column="{Binding $parent[UserControl].((vm:PortsViewModel)DataContext).ColIdx6}" Margin="8,0"
+                                                            <!-- 悬停或选中时才显露轻量行内操作，平时零视觉噪点 -->
+                                                            <Grid Grid.Column="{Binding $parent[UserControl].((vm:PortsViewModel)DataContext).ColIdx6}"
+                                                                  Classes="rowActions" Margin="8,0"
                                                                   VerticalAlignment="Center" HorizontalAlignment="Left"
                                                                   IsVisible="{Binding $parent[UserControl].((vm:PortsViewModel)DataContext).IsColVisible6}">
-                                                                <Button Classes="danger" Width="76" Height="26"
-                                                                        Content="{Binding ActionLabel}" FontSize="{DynamicResource TypeCaption}" Padding="0"
+                                                                <Button Classes="rowAct danger" MinWidth="72"
+                                                                        Content="{Binding ActionLabel}"
                                                                         HorizontalAlignment="Left"
                                                                         IsVisible="{Binding ShowKillAction}"
                                                                         Click="OnKillRowClick" />
-                                                                <Button Classes="warn" Width="76" Height="26"
-                                                                        Content="释放" FontSize="{DynamicResource TypeCaption}" Padding="0"
+                                                                <Button Classes="rowAct warn" MinWidth="72"
+                                                                        Content="释放"
                                                                         HorizontalAlignment="Left"
                                                                         IsVisible="{Binding ShowReleaseAction}"
                                                                         Click="OnReleaseRowClick" />
-                                                                <Button Classes="soft" Width="76" Height="26"
-                                                                        Content="诊断" FontSize="{DynamicResource TypeCaption}" Padding="0"
+                                                                <Button Classes="rowAct soft" MinWidth="72"
+                                                                        Content="诊断"
                                                                         HorizontalAlignment="Left"
                                                                         IsVisible="{Binding ShowDiagnoseAction}"
                                                                         Click="OnDiagnoseRowClick" />
@@ -735,13 +778,6 @@
                                         </ItemsControl.ItemTemplate>
                                     </views:ConnectionItemsControl>
                                 </ScrollViewer>
-
-                                <!-- 底部渐隐：视口高度一般不是行高的整数倍，
-                                     最后一行常被裁掉一截（动作按钮被切成两半），
-                                     用 26px 渐隐收尾，读起来是「下面还有内容」而不是「画错了」 -->
-                                <Border Grid.Row="1" Height="26" VerticalAlignment="Bottom"
-                                        IsHitTestVisible="False"
-                                        Background="{DynamicResource ScrollFade}" />
 
                                 <!-- 空状态 -->
                                 <Border Grid.Row="1" IsVisible="{Binding ShowEmptyState}"
@@ -865,31 +901,6 @@
                                         </Border>
                                     </StackPanel>
                                 </Border>
-
-                                <!-- 表尾 · 38px -->
-                                <Border Grid.Row="2" Height="38" Background="{DynamicResource BgTableHead}"
-                                        BorderBrush="{DynamicResource BorderSoft}" BorderThickness="0,1,0,0"
-                                        Padding="16,0">
-                                    <Grid ColumnDefinitions="*,Auto">
-                                        <TextBlock Grid.Column="0" FontSize="{DynamicResource TypeCaption}"
-                                                   Foreground="{DynamicResource TextMuted}"
-                                                   VerticalAlignment="Center"
-                                                   TextTrimming="CharacterEllipsis">
-                                            <Run Text="共" />
-                                            <Run Text="{Binding TotalCount}" />
-                                            <Run Text="个端口 · 并发快照" />
-                                            <Run Text="{Binding ScanDurationText}" />
-                                            <Run Text="· FNV-1a 拓扑指纹" />
-                                        </TextBlock>
-                                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8"
-                                                    VerticalAlignment="Center">
-                                            <Border Classes="key"><TextBlock Text="F5 刷新" /></Border>
-                                            <Border Classes="key"><TextBlock Text="Delete 终止" /></Border>
-                                            <Border Classes="key"><TextBlock Text="Ctrl+C 复制" /></Border>
-                                            <Border Classes="key"><TextBlock Text="Esc 关闭" /></Border>
-                                        </StackPanel>
-                                    </Grid>
-                                </Border>
                             </Grid>
                         </Border>
 
@@ -897,7 +908,7 @@
                         <Border Grid.Row="1" IsVisible="{Binding IsToastVisible}"
                                 Classes="toast" Classes.err="{Binding ToastIsError}"
                                 HorizontalAlignment="Right" VerticalAlignment="Bottom"
-                                Margin="0,0,32,54" Width="420" Height="54" CornerRadius="8"
+                                Margin="0,0,24,24" Width="420" Height="54" CornerRadius="6"
                                 Padding="14,0,12,0" Background="{DynamicResource BgCard}"
                                 BorderThickness="1" BoxShadow="0 10 28 -4 #8C000000">
                             <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="10">
@@ -926,7 +937,7 @@
                                                Foreground="{DynamicResource TextSecondary}"
                                                TextTrimming="CharacterEllipsis" />
                                     <TextBlock Text="{Binding ToastDescription}" ToolTip.Tip="{Binding ToastDescription}" FontSize="{DynamicResource TypeMicro}"
-                                               Foreground="{DynamicResource TextMuted}"
+                                               Foreground="{DynamicResource TextTertiary}"
                                                TextTrimming="CharacterEllipsis" />
                                 </StackPanel>
                                 <Button Grid.Column="2" Classes="bare" Padding="6,4" FontSize="{DynamicResource TypeBody}"
@@ -1014,8 +1025,8 @@
                             </Border>
                             </StackPanel>
                             <Border Height="1" Background="{DynamicResource BorderSoft}" Margin="0,6" />
-                            <Border Classes="colMenuItem" PointerPressed="OnResetColumns">
-                            <TextBlock Text="重置为默认列宽与顺序" Foreground="{DynamicResource TextTertiary}" />
+                            <Border Classes="colMenuItem reset" PointerPressed="OnResetColumns">
+                            <TextBlock Text="重置为默认列宽与顺序" />
                             </Border>
                             </StackPanel>
                         </Border>

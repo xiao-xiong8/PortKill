@@ -1,12 +1,13 @@
 <Styles xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 <Style Selector="TextBlock.kvLabel">
             <Setter Property="FontSize" Value="{DynamicResource TypeMicro}" />
-            <Setter Property="Foreground" Value="{DynamicResource TextDim}" />
+            <Setter Property="FontWeight" Value="Medium" />
+            <Setter Property="Foreground" Value="{DynamicResource TextMuted}" />
         </Style>
         <Style Selector="TextBlock.kvValue">
             <Setter Property="FontSize" Value="{DynamicResource TypeMonoCaption}" />
             <Setter Property="FontFamily" Value="{DynamicResource AppFontMono}" />
-            <Setter Property="Foreground" Value="{DynamicResource TextTertiary}" />
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondary}" />
             <Setter Property="TextWrapping" Value="Wrap" />
         </Style>
         <Style Selector="TextBlock.copyable">
@@ -20,7 +21,7 @@
         <!-- 详情面板：进程端口小胶囊 -->
         <Style Selector="Border.portChip">
             <Setter Property="Height" Value="26" />
-            <Setter Property="CornerRadius" Value="6" />
+            <Setter Property="CornerRadius" Value="4" />
             <Setter Property="Padding" Value="9,0" />
             <Setter Property="Background" Value="{DynamicResource BgHover}" />
             <Setter Property="BorderBrush" Value="{DynamicResource BorderStrong}" />
@@ -45,7 +46,7 @@
         <!-- 进程树行 -->
         <Style Selector="Border.treeRow">
             <Setter Property="Height" Value="30" />
-            <Setter Property="CornerRadius" Value="5" />
+            <Setter Property="CornerRadius" Value="4" />
         </Style>
         <Style Selector="Border.treeRow.root">
             <Setter Property="Background" Value="{DynamicResource AccentSurface}" />

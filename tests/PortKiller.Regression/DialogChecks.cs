@@ -23,7 +23,7 @@ internal static class DialogChecks
     {
         var app = Application.Current!;
         var previousTheme = app.RequestedThemeVariant;
-        var previousTokens = TypographyService.Compute(12, 12, true).Keys.ToDictionary(k => k, k => app.Resources[k]);
+        var previousTokens = TypographyService.Compute(13, 13, true).Keys.ToDictionary(k => k, k => app.Resources[k]);
         string? output = Environment.GetEnvironmentVariable("PORTKILLER_DIALOG_ARTIFACTS");
         if (output != null) Directory.CreateDirectory(output);
         // 先显示空宿主，避免启动扫描、托盘或连接真实终止服务。
@@ -40,7 +40,7 @@ internal static class DialogChecks
             foreach (var theme in new[] { ThemeVariant.Light, ThemeVariant.Dark })
             {
                 app.RequestedThemeVariant = theme;
-                SetTypography(12, 12);
+                SetTypography(13, 13);
                 foreach (string name in new[] { "Exit", "Family", "Intercept" })
                 {
                     Populate(vm, false); Show(vm, name); await Layout(window);
@@ -57,7 +57,7 @@ internal static class DialogChecks
                     if (output != null) SaveContext(card, Path.Combine(output, $"{theme}-{name}-context.png"));
                     await CheckKeyboard(window, vm, name);
                     // 最小主窗口 + 最大设置字号 + 长目标列表。
-                    window.Width = 1180; window.Height = 700; SetTypography(16, 14);
+                    window.Width = 1180; window.Height = 700; SetTypography(17, 15);
                     Populate(vm, true); Show(vm, name); await Layout(window);
                     CheckLayout(window, name, true);
                     var body = window.FindControl<ScrollViewer>(name + "Body")!;
@@ -68,7 +68,7 @@ internal static class DialogChecks
                         body.Offset = default; await Layout(window);
                         SaveContext(card, Path.Combine(output, $"{theme}-{name}-long-max-font.png"));
                     }
-                    Show(vm, null); window.Width = 1600; window.Height = 900; SetTypography(12, 12);
+                    Show(vm, null); window.Width = 1360; window.Height = 840; SetTypography(13, 13);
                 }
             }
             await CheckRiskGuards(window, vm);
@@ -140,7 +140,7 @@ internal static class DialogChecks
             && footerTop.Y + footer.Bounds.Height <= card.Bounds.Height, $"{name} 正文覆盖或挤掉底部操作区。");
         var cancelTop = cancel.TranslatePoint(default, card)!.Value;
         var confirmTop = confirm.TranslatePoint(default, card)!.Value;
-        Program.Assert(Math.Abs(cancel.Bounds.Width - confirm.Bounds.Width) < 1 && cancel.Bounds.Height >= 42
+        Program.Assert(Math.Abs(cancel.Bounds.Width - confirm.Bounds.Width) < 1 && cancel.Bounds.Height >= 38
             && confirmTop.X - (cancelTop.X + cancel.Bounds.Width) >= 12
             && confirmTop.X + confirm.Bounds.Width <= card.Bounds.Width - 24, $"{name} 按钮不等宽、过小或相互挤压。");
         Program.Assert(body.Extent.Width <= body.Viewport.Width + 1, $"{name} 长目标文本横向溢出。");
@@ -220,7 +220,14 @@ internal static class DialogChecks
                 var state = (IPseudoClasses)close.Classes;
                 var header = close.GetVisualAncestors().OfType<Border>().First(b => b.Classes.Contains("dialogHeader"));
                 var rest = ((ISolidColorBrush)header.Background!).Color;
-                var hover = theme == ThemeVariant.Dark ? Color.Parse("#40506A") : Color.Parse("#DCE7F5");
+                // 关闭按钮悬停改为浅红（复用 Danger 语义令牌），预期值从主题资源解析，避免硬编码。
+                window.TryFindResource("DangerBg", theme, out var hoverBrush);
+                var hover = ((ISolidColorBrush)hoverBrush!).Color;
+                double hoverAlpha = hover.A / 255.0;
+                var hoverComposed = Color.FromRgb(
+                    (byte)Math.Round(hover.R * hoverAlpha + rest.R * (1 - hoverAlpha)),
+                    (byte)Math.Round(hover.G * hoverAlpha + rest.G * (1 - hoverAlpha)),
+                    (byte)Math.Round(hover.B * hoverAlpha + rest.B * (1 - hoverAlpha)));
                 await Task.Delay(140);
                 // 保留实际过渡；逐帧检查普通移入/移出及尚未完成就反向的快速悬停。
                 foreach (var (hovering, frames, settle) in new[]
@@ -254,8 +261,8 @@ internal static class DialogChecks
                         (byte)Math.Round(pixel.Blue * alpha + rest.B * (1 - alpha)));
                     // 透明像素经预乘/还原有 8 位量化误差，每通道留 3 阶容差。
                     static bool Between(byte value, byte a, byte b) => value >= Math.Min(a, b) - 3 && value <= Math.Max(a, b) + 3;
-                    Program.Assert(Between(composed.R, rest.R, hover.R) && Between(composed.G, rest.G, hover.G)
-                        && Between(composed.B, rest.B, hover.B),
+                    Program.Assert(Between(composed.R, rest.R, hoverComposed.R) && Between(composed.G, rest.G, hoverComposed.G)
+                        && Between(composed.B, rest.B, hoverComposed.B),
                         $"{theme}/{name} 关闭按钮过渡出现异常亮帧：{composed}（背景 {surface.Background}）。");
                 }
             }

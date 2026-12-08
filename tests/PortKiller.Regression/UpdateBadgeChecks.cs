@@ -59,10 +59,13 @@ internal static class UpdateBadgeChecks
                         if (stage != UpdateStage.Failed)
                         {
                             var icon = badge.GetVisualDescendants().OfType<Avalonia.Controls.Shapes.Path>().Single(path => path.IsVisible);
-                            static bool IsUpdateBlue(IBrush? brush)
-                                => brush is ISolidColorBrush solid && solid.Color == Color.FromRgb(0x33, 0x9C, 0xFF);
-                            Program.Assert(IsUpdateBlue(badge.BorderBrush) && IsUpdateBlue(icon.Stroke),
-                                $"{theme}/{stage} 更新徽章颜色不符合 #339CFF：border={badge.BorderBrush}, stroke={icon.Stroke}。");
+                            window.TryFindResource("UpdateAccentBorder", theme, out var borderRes);
+                            window.TryFindResource("UpdateAccentFg", theme, out var fgRes);
+                            var expectedBorder = ((ISolidColorBrush)borderRes!).Color;
+                            var expectedFg = ((ISolidColorBrush)fgRes!).Color;
+                            Program.Assert(badge.BorderBrush is ISolidColorBrush actualBorder && actualBorder.Color == expectedBorder
+                                && icon.Stroke is ISolidColorBrush actualStroke && actualStroke.Color == expectedFg,
+                                $"{theme}/{stage} 更新徽章颜色不符合主题令牌 UpdateAccentBorder/UpdateAccentFg：border={badge.BorderBrush}, stroke={icon.Stroke}。");
                         }
                         Program.Assert(DesktopTestRuntime.For(main).Desktop.UpdateBadgeMenuText.Length > 0 && DesktopTestRuntime.For(main).Desktop.UpdateBadgeText.Length > 0,
                             "徽章/托盘文案缺失。");

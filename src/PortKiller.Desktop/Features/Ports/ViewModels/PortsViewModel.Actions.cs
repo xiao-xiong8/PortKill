@@ -83,6 +83,15 @@ public partial class PortsViewModel
     public void CancelIntercept(Guid? requestId = null)
     { if (CancelConfirmation(requestId)) IsInterceptVisible = false; }
 
+    /// <summary>拦截弹窗的「打开内核诊断」：先关闭拦截，再按当前目标请求诊断。</summary>
+    [RelayCommand]
+    private async Task OpenKernelFromInterceptAsync()
+    {
+        int? port = _focusedItem?.LocalPort;
+        CancelIntercept(ConfirmationId);
+        if (port is { } value && DiagnosisRequested is { } diagnose) await diagnose(value);
+    }
+
     [RelayCommand]
     public Task ConfirmInterceptAsync(Guid? requestId = null)
      => _dependencies.Tasks.Run(() => ConfirmInterceptAsyncCore(requestId));

@@ -27,4 +27,14 @@
         <Style Selector="Border.colMenuItem:pointerover">
             <Setter Property="Background" Value="{DynamicResource MenuHover}" />
         </Style>
+        <!-- 「重置为默认列宽与顺序」：带描边的次级动作，与上方列表项区分层级 -->
+        <Style Selector="Border.colMenuItem.reset">
+            <Setter Property="BorderBrush" Value="{DynamicResource MenuBorder}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Margin" Value="0,4,0,0" />
+        </Style>
+        <Style Selector="Border.colMenuItem.reset > TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondary}" />
+            <Setter Property="HorizontalAlignment" Value="Center" />
+        </Style>
 </Styles>

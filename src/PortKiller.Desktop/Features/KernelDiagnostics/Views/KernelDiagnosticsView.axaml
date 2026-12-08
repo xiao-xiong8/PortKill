@@ -7,8 +7,8 @@
              x:Class="PortKiller.Features.KernelDiagnostics.KernelDiagnosticsView"
              x:DataType="vm:KernelDiagnosticsViewModel">
 <ScrollViewer >
-                        <StackPanel Margin="26" Spacing="18">
-                            <StackPanel Spacing="5">
+                        <StackPanel Margin="24,18,24,18" Spacing="16">
+                            <StackPanel Spacing="4">
                                 <TextBlock Classes="pageTitle" Text="内核诊断" />
                                 <TextBlock Classes="pageDesc"
                                            Text="定位 PID 4 (System) 与 HTTP.sys 内核驱动背后的真实占用者。8 类 Web 依赖服务通过原生服务管理器毫秒级检索。" />
@@ -150,22 +150,31 @@
                                     </StackPanel>
                                 </Border>
 
-                                <TextBlock Classes="sectionTitle" Text="诊断报告 · URLACL 与处置建议" />
-                                <Border Classes="card" Padding="16">
-                                    <TextBox Text="{Binding DiagnosticReport}" IsReadOnly="True"
-                                             AcceptsReturn="True" TextWrapping="Wrap"
-                                             FontFamily="{DynamicResource AppFontMono}" FontSize="{DynamicResource TypeMonoCaption}"
-                                             Background="Transparent" BorderThickness="0"
-                                             Foreground="{DynamicResource TextTertiary}"
-                                             MinHeight="180" MaxHeight="320" />
+                                <Border Classes="card" ClipToBounds="True">
+                                    <StackPanel>
+                                        <Border Height="38" Background="{DynamicResource BgTableHead}"
+                                                BorderBrush="{DynamicResource BorderSoft}" BorderThickness="0,0,0,1"
+                                                Padding="16,0">
+                                            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+                                                <TextBlock Grid.Column="0" Text="诊断报告 · URLACL 与处置建议"
+                                                           FontSize="{DynamicResource TypeCaption}" FontWeight="SemiBold"
+                                                           Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" />
+                                                <Button Grid.Column="1" Classes="tool" Height="26" Padding="10,0"
+                                                        FontSize="{DynamicResource TypeCaption}"
+                                                        Content="复制诊断报告" Command="{Binding CopyReportCommand}" />
+                                                <Button Grid.Column="2" Classes="primary" Height="26" Padding="10,0"
+                                                        FontSize="{DynamicResource TypeCaption}"
+                                                        Content="打开 services.msc" Command="{Binding OpenServicesManagerCommand}" />
+                                            </Grid>
+                                        </Border>
+                                        <TextBox Text="{Binding DiagnosticReport}" IsReadOnly="True"
+                                                 AcceptsReturn="True" TextWrapping="Wrap"
+                                                 FontFamily="{DynamicResource AppFontMono}" FontSize="{DynamicResource TypeMonoCaption}"
+                                                 Background="Transparent" BorderThickness="0" Padding="16,14"
+                                                 Foreground="{DynamicResource TextSecondary}"
+                                                 MinHeight="180" MaxHeight="340" />
+                                    </StackPanel>
                                 </Border>
-
-                                <StackPanel Orientation="Horizontal" Spacing="8">
-                                    <Button Classes="primary" Height="34" Padding="14,0"
-                                            Content="打开 services.msc" Command="{Binding OpenServicesManagerCommand}" />
-                                    <Button Classes="tool" Height="34" Padding="14,0"
-                                            Content="复制诊断报告" Command="{Binding CopyReportCommand}" />
-                                </StackPanel>
                             </StackPanel>
                         </StackPanel>
                     </ScrollViewer>

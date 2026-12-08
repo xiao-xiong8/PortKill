@@ -6,90 +6,13 @@
              xmlns:views="using:PortKiller.Views"
              x:Class="PortKiller.Features.Settings.SettingsView"
              x:DataType="vm:SettingsViewModel">
-    <UserControl.Resources>
-        <ResourceDictionary>
-            <ResourceDictionary.ThemeDictionaries>
-                <ResourceDictionary x:Key="Light">
-                    <SolidColorBrush x:Key="UpdateActionHoverText" Color="#245C8A" />
-                    <SolidColorBrush x:Key="UpdateActionHoverBackground" Color="#F3F7FB" />
-                    <SolidColorBrush x:Key="UpdateActionPressedBackground" Color="#EAF2FA" />
-                    <SolidColorBrush x:Key="UpdateActionHoverBorder" Color="#C4D4E4" />
-                </ResourceDictionary>
-                <ResourceDictionary x:Key="Dark">
-                    <SolidColorBrush x:Key="UpdateActionHoverText" Color="#CEE3F7" />
-                    <SolidColorBrush x:Key="UpdateActionHoverBackground" Color="#1C2834" />
-                    <SolidColorBrush x:Key="UpdateActionPressedBackground" Color="#233345" />
-                    <SolidColorBrush x:Key="UpdateActionHoverBorder" Color="#435A70" />
-                </ResourceDictionary>
-            </ResourceDictionary.ThemeDictionaries>
-        </ResourceDictionary>
-    </UserControl.Resources>
-    <UserControl.Styles>
-        <Style Selector="Button.updateAction">
-            <Setter Property="MinHeight" Value="42" />
-            <Setter Property="Width" Value="144" />
-            <Setter Property="MinWidth" Value="144" />
-            <Setter Property="Padding" Value="20,9" />
-            <Setter Property="Margin" Value="0,0,12,12" />
-            <Setter Property="FontSize" Value="14" />
-            <Setter Property="Foreground" Value="{DynamicResource TextSecondary}" />
-            <Setter Property="Transitions" Value="{x:Null}" />
-        </Style>
-        <Style Selector="Button.updateAction /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="CornerRadius" Value="8" />
-            <Setter Property="Background" Value="{DynamicResource BgInput}" />
-            <Setter Property="BorderBrush" Value="{DynamicResource BorderStrong}" />
-            <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="Foreground" Value="{DynamicResource TextSecondary}" />
-            <Setter Property="Transitions">
-                <Transitions>
-                    <BrushTransition Property="Background" Duration="0:0:0.14" />
-                    <BrushTransition Property="BorderBrush" Duration="0:0:0.14" />
-                    <BrushTransition Property="Foreground" Duration="0:0:0.14" />
-                </Transitions>
-            </Setter>
-        </Style>
-        <Style Selector="Button.updateAction:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Background" Value="{DynamicResource UpdateActionHoverBackground}" />
-            <Setter Property="BorderBrush" Value="{DynamicResource UpdateActionHoverBorder}" />
-            <Setter Property="Foreground" Value="{DynamicResource UpdateActionHoverText}" />
-        </Style>
-        <Style Selector="Button.updateAction:pressed">
-            <Setter Property="RenderTransform" Value="none" />
-        </Style>
-        <Style Selector="Button.updateAction:pressed /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Background" Value="{DynamicResource UpdateActionPressedBackground}" />
-            <Setter Property="BorderBrush" Value="{DynamicResource UpdateActionHoverBorder}" />
-            <Setter Property="Foreground" Value="{DynamicResource UpdateActionHoverText}" />
-            <Setter Property="Opacity" Value="1" />
-        </Style>
-        <Style Selector="Button.updateAction.primary">
-            <Setter Property="FontWeight" Value="SemiBold" />
-            <Setter Property="Foreground" Value="White" />
-        </Style>
-        <Style Selector="Button.updateAction.primary /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Background" Value="#0F6CBD" />
-            <Setter Property="BorderBrush" Value="Transparent" />
-            <Setter Property="BorderThickness" Value="0" />
-            <Setter Property="Foreground" Value="White" />
-        </Style>
-        <Style Selector="Button.updateAction.primary:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Background" Value="#1265AC" />
-            <Setter Property="Foreground" Value="#F5F9FF" />
-        </Style>
-        <Style Selector="Button.updateAction.primary:pressed /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Background" Value="#105E9F" />
-            <Setter Property="Foreground" Value="#F5F9FF" />
-        </Style>
-    </UserControl.Styles>
-<Grid
-                          RowDefinitions="Auto,Auto,*,Auto" Margin="26">
+<Grid RowDefinitions="Auto,Auto,*,Auto" Margin="24,18,24,18">
 
                         <!-- ═══ 页头 ═══ -->
-                        <StackPanel Grid.Row="0" Spacing="5" Margin="0,0,0,16">
+                        <StackPanel Grid.Row="0" Spacing="4" Margin="0,0,0,14">
                             <TextBlock Classes="pageTitle" Text="系统设置" />
                             <TextBlock Classes="pageDesc"
-                                       Text="配置启动特权、外观排版与后台监控引擎 · 所有改动即时写入本地 config.json，无需重启即可生效。" />
+                                       Text="配置启动特权、外观排版与后台监控引擎 · 所有改动即时写入本地配置，无需重启即可生效。" />
                         </StackPanel>
 
                         <!-- ═══ 分组标签栏（34px 标签 + 底线，与设计稿一致） ═══ -->
@@ -159,23 +82,35 @@
                                       HorizontalScrollBarVisibility="Disabled">
                             <Grid RowDefinitions="Auto,Auto">
 
-                                <Border x:Name="ApplicationUpdateCard" Grid.Row="1" Classes="card" Margin="0,12,0,0" Padding="20,18"
+                                <Border x:Name="ApplicationUpdateCard" Grid.Row="1" Classes="card" Margin="0,12,0,0" ClipToBounds="True"
                                         IsVisible="{Binding IsSettingsTabEngine}">
-                                    <StackPanel Spacing="10">
-                                        <TextBlock Text="应用更新" FontSize="{DynamicResource TypeCard}"
-                                                   FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" />
-                                        <TextBlock Text="管理更新状态；主界面版本号旁也可直接下载或重启更新。"
-                                                   TextWrapping="Wrap" Foreground="{DynamicResource TextMuted}" />
-                                        <TextBlock Text="{Binding Updates.CurrentVersion}" Foreground="{DynamicResource TextSecondary}" />
-                                        <TextBlock Text="{Binding Updates.DetailText}" TextWrapping="Wrap"
-                                                   Foreground="{DynamicResource TextMuted}" />
-                                        <WrapPanel Margin="0,6,-12,-12">
-                                            <Button Classes="updateAction primary" Content="打开更新窗口" Command="{Binding OpenUpdatesCommand}" />
-                                            <Button Classes="updateAction" Content="{Binding Updates.CheckButtonText}" Command="{Binding Updates.CheckCommand}"
-                                                    IsEnabled="{Binding Updates.CanPrimary}" />
-                                            <Button Classes="updateAction" Content="重启并安装…" Command="{Binding RequestInstallUpdateCommand}"
-                                                    IsVisible="{Binding Updates.IsReady}" />
-                                        </WrapPanel>
+                                    <StackPanel>
+                                        <StackPanel Margin="18,14,18,12" Spacing="3">
+                                            <TextBlock Text="应用更新" FontSize="{DynamicResource TypeCard}"
+                                                       FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" />
+                                            <TextBlock Text="管理更新状态；主界面标题栏版本号旁也可直接下载或重启更新"
+                                                       FontSize="{DynamicResource TypeCaption}"
+                                                       Foreground="{DynamicResource TextMuted}" />
+                                        </StackPanel>
+                                        <Border Height="1" Background="{DynamicResource BorderSoft}" />
+                                        <Grid Margin="18,14" ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                                            <StackPanel Grid.Column="0" Spacing="4" VerticalAlignment="Center">
+                                                <TextBlock Text="{Binding Updates.CurrentVersion}" FontSize="{DynamicResource TypeBody}"
+                                                           FontWeight="Medium" Foreground="{DynamicResource TextSecondary}" />
+                                                <TextBlock Text="{Binding Updates.DetailText}" FontSize="{DynamicResource TypeCaption}"
+                                                           TextWrapping="Wrap" Foreground="{DynamicResource TextMuted}" />
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                                <Button Classes="tool" Height="32" Padding="14,0"
+                                                        Content="{Binding Updates.CheckButtonText}" Command="{Binding Updates.CheckCommand}"
+                                                        IsEnabled="{Binding Updates.CanPrimary}" />
+                                                <Button Classes="tool" Height="32" Padding="14,0"
+                                                        Content="重启并安装…" Command="{Binding RequestInstallUpdateCommand}"
+                                                        IsVisible="{Binding Updates.IsReady}" />
+                                                <Button Classes="primary" Height="32" Padding="14,0"
+                                                        Content="打开更新窗口" Command="{Binding OpenUpdatesCommand}" />
+                                            </StackPanel>
+                                        </Grid>
                                     </StackPanel>
                                 </Border>
 
@@ -258,9 +193,9 @@
 
                                     <!-- 左：设置卡 -->
                                     <Border Grid.Column="0" Classes="card" ClipToBounds="True"
-                                            MinHeight="560" VerticalAlignment="Top">
+                                            VerticalAlignment="Top">
                                         <StackPanel>
-                                            <StackPanel Margin="18,14,18,12" Spacing="3">
+                                            <StackPanel Margin="16,11,16,10" Spacing="2">
                                                 <TextBlock Text="外观与排版" FontSize="{DynamicResource TypeCard}"
                                                            FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" />
                                                 <TextBlock Text="主题配色、界面字号与标题缩放 · 全部实时生效并写入 config.json"
@@ -270,8 +205,8 @@
                                             <Border Height="1" Background="{DynamicResource BorderSoft}" />
 
                                             <!-- 主题配色方案 -->
-                                            <Grid Height="64" Margin="18,0" ColumnDefinitions="*,Auto">
-                                                <StackPanel Grid.Column="0" Spacing="3" VerticalAlignment="Center">
+                                            <Grid Height="54" Margin="16,0" ColumnDefinitions="*,Auto">
+                                                <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
                                                     <TextBlock Text="主题配色方案" FontSize="{DynamicResource TypeBody}"
                                                                FontWeight="Medium" Foreground="{DynamicResource TextSecondary}" />
                                                     <TextBlock Text="默认跟随系统 / 主机实时切换，也可锁定纯深色或纯浅色"
@@ -300,9 +235,9 @@
                                             <Border Height="1" Background="{DynamicResource BorderSoft}" />
 
                                             <!-- 界面字号：连续轴 + 预设吸附 -->
-                                            <StackPanel Margin="18,14,18,16" Spacing="12">
+                                            <StackPanel Margin="16,10,16,12" Spacing="8">
                                                 <Grid ColumnDefinitions="*,Auto">
-                                                    <StackPanel Grid.Column="0" Spacing="3" Margin="0,0,16,0">
+                                                    <StackPanel Grid.Column="0" Spacing="2" Margin="0,0,16,0">
                                                         <TextBlock Text="界面字号" FontSize="{DynamicResource TypeBody}"
                                                                    FontWeight="Medium" Foreground="{DynamicResource TextSecondary}" />
                                                         <TextBlock Text="拖动即时预览 · 作用于标题 / 正文 / 辅助说明；数据等宽字体走独立轴，表格列宽保持稳定"
@@ -315,13 +250,9 @@
                                                             <TextBlock Text="{Binding UiFontSizeText}"
                                                                        FontFamily="{DynamicResource AppFontMono}" />
                                                         </Border>
-                                                        <Border Classes="badge ok"
-                                                                IsVisible="{Binding TypographyWithinBudget}">
-                                                            <TextBlock Text="{Binding TypographyCostText}"
-                                                                       FontFamily="{DynamicResource AppFontMono}" />
-                                                        </Border>
-                                                        <Border Classes="badge alert"
-                                                                IsVisible="{Binding !TypographyWithinBudget}">
+                                                        <Border Classes="badge"
+                                                                Classes.ok="{Binding TypographyWithinBudget}"
+                                                                Classes.alert="{Binding TypographyCostIsAlert}">
                                                             <TextBlock Text="{Binding TypographyCostText}"
                                                                        FontFamily="{DynamicResource AppFontMono}" />
                                                         </Border>
@@ -329,17 +260,17 @@
                                                 </Grid>
 
                                                 <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
-                                                    <TextBlock Grid.Column="0" Text="10"
+                                                    <TextBlock Grid.Column="0" Text="11"
                                                                FontFamily="{DynamicResource AppFontMono}"
                                                                FontSize="{DynamicResource TypeTiny}"
                                                                Foreground="{DynamicResource TextDim}"
                                                                VerticalAlignment="Center" />
                                                     <Slider Grid.Column="1" Classes="typescale"
-                                                            Minimum="10" Maximum="16" TickFrequency="0.5"
+                                                            Minimum="11" Maximum="17" TickFrequency="0.5"
                                                             IsSnapToTickEnabled="True"
                                                             Value="{Binding UiFontSize, Mode=TwoWay}"
-                                                            ToolTip.Tip="界面字号 10 – 16 px · 0.5 步进" />
-                                                    <TextBlock Grid.Column="2" Text="16"
+                                                            ToolTip.Tip="界面字号 11 – 17 px · 0.5 步进" />
+                                                    <TextBlock Grid.Column="2" Text="17"
                                                                FontFamily="{DynamicResource AppFontMono}"
                                                                FontSize="{DynamicResource TypeTiny}"
                                                                Foreground="{DynamicResource TextDim}"
@@ -349,34 +280,34 @@
                                                 <!-- 预设吸附：解决「纯连续滑块不知道该停哪」 -->
                                                 <StackPanel Orientation="Horizontal" Spacing="6">
                                                     <Button Classes="chip" Classes.active="{Binding IsUiPresetCompact}"
-                                                            Command="{Binding SetUiFontSizePresetCommand}" CommandParameter="11">
-                                                        <StackPanel Orientation="Horizontal" Spacing="6">
-                                                            <TextBlock Text="紧凑" FontSize="{DynamicResource TypeCaption}" />
-                                                            <TextBlock Text="11" FontFamily="{DynamicResource AppFontMono}"
-                                                                       FontSize="{DynamicResource TypeMicro}" Opacity="0.7" />
-                                                        </StackPanel>
-                                                    </Button>
-                                                    <Button Classes="chip" Classes.active="{Binding IsUiPresetStandard}"
                                                             Command="{Binding SetUiFontSizePresetCommand}" CommandParameter="12">
                                                         <StackPanel Orientation="Horizontal" Spacing="6">
-                                                            <TextBlock Text="标准" FontSize="{DynamicResource TypeCaption}" />
+                                                            <TextBlock Text="紧凑" FontSize="{DynamicResource TypeCaption}" />
                                                             <TextBlock Text="12" FontFamily="{DynamicResource AppFontMono}"
                                                                        FontSize="{DynamicResource TypeMicro}" Opacity="0.7" />
                                                         </StackPanel>
                                                     </Button>
-                                                    <Button Classes="chip" Classes.active="{Binding IsUiPresetComfort}"
+                                                    <Button Classes="chip" Classes.active="{Binding IsUiPresetStandard}"
                                                             Command="{Binding SetUiFontSizePresetCommand}" CommandParameter="13">
                                                         <StackPanel Orientation="Horizontal" Spacing="6">
-                                                            <TextBlock Text="舒适" FontSize="{DynamicResource TypeCaption}" />
+                                                            <TextBlock Text="标准" FontSize="{DynamicResource TypeCaption}" />
                                                             <TextBlock Text="13" FontFamily="{DynamicResource AppFontMono}"
                                                                        FontSize="{DynamicResource TypeMicro}" Opacity="0.7" />
                                                         </StackPanel>
                                                     </Button>
-                                                    <Button Classes="chip" Classes.active="{Binding IsUiPresetLarge}"
+                                                    <Button Classes="chip" Classes.active="{Binding IsUiPresetComfort}"
                                                             Command="{Binding SetUiFontSizePresetCommand}" CommandParameter="14">
                                                         <StackPanel Orientation="Horizontal" Spacing="6">
-                                                            <TextBlock Text="大号" FontSize="{DynamicResource TypeCaption}" />
+                                                            <TextBlock Text="舒适" FontSize="{DynamicResource TypeCaption}" />
                                                             <TextBlock Text="14" FontFamily="{DynamicResource AppFontMono}"
+                                                                       FontSize="{DynamicResource TypeMicro}" Opacity="0.7" />
+                                                        </StackPanel>
+                                                    </Button>
+                                                    <Button Classes="chip" Classes.active="{Binding IsUiPresetLarge}"
+                                                            Command="{Binding SetUiFontSizePresetCommand}" CommandParameter="15">
+                                                        <StackPanel Orientation="Horizontal" Spacing="6">
+                                                            <TextBlock Text="大号" FontSize="{DynamicResource TypeCaption}" />
+                                                            <TextBlock Text="15" FontFamily="{DynamicResource AppFontMono}"
                                                                        FontSize="{DynamicResource TypeMicro}" Opacity="0.7" />
                                                         </StackPanel>
                                                     </Button>
@@ -386,9 +317,9 @@
                                             <Border Height="1" Background="{DynamicResource BorderSoft}" />
 
                                             <!-- 数据字号：与界面字号解耦的第二条轴 -->
-                                            <StackPanel Margin="18,14,18,16" Spacing="12">
+                                            <StackPanel Margin="16,10,16,12" Spacing="8">
                                                 <Grid ColumnDefinitions="*,Auto">
-                                                    <StackPanel Grid.Column="0" Spacing="3" Margin="0,0,16,0">
+                                                    <StackPanel Grid.Column="0" Spacing="2" Margin="0,0,16,0">
                                                         <TextBlock Text="数据字号" FontSize="{DynamicResource TypeBody}"
                                                                    FontWeight="Medium" Foreground="{DynamicResource TextSecondary}" />
                                                         <TextBlock Text="仅作用于数据文字（端口号 / PID / 本地地址），默认 Inter 等宽数字，与界面字号互不干扰"
@@ -402,17 +333,17 @@
                                                 </Grid>
 
                                                 <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
-                                                    <TextBlock Grid.Column="0" Text="10"
+                                                    <TextBlock Grid.Column="0" Text="11"
                                                                FontFamily="{DynamicResource AppFontMono}"
                                                                FontSize="{DynamicResource TypeTiny}"
                                                                Foreground="{DynamicResource TextDim}"
                                                                VerticalAlignment="Center" />
                                                     <Slider Grid.Column="1" Classes="typescale"
-                                                            Minimum="10" Maximum="14" TickFrequency="0.5"
+                                                            Minimum="11" Maximum="15" TickFrequency="0.5"
                                                             IsSnapToTickEnabled="True"
                                                             Value="{Binding MonoFontSize, Mode=TwoWay}"
-                                                            ToolTip.Tip="数据字号 10 – 14 px · 0.5 步进" />
-                                                    <TextBlock Grid.Column="2" Text="14"
+                                                            ToolTip.Tip="数据字号 11 – 15 px · 0.5 步进" />
+                                                    <TextBlock Grid.Column="2" Text="15"
                                                                FontFamily="{DynamicResource AppFontMono}"
                                                                FontSize="{DynamicResource TypeTiny}"
                                                                Foreground="{DynamicResource TextDim}"
@@ -423,12 +354,12 @@
                                             <Border Height="1" Background="{DynamicResource BorderSoft}" />
 
                                             <!-- 标题跟随正文缩放 -->
-                                            <Grid Height="64" Margin="18,0" ColumnDefinitions="*,Auto">
-                                                <StackPanel Grid.Column="0" Spacing="3" VerticalAlignment="Center"
+                                            <Grid Height="54" Margin="16,0" ColumnDefinitions="*,Auto">
+                                                <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center"
                                                             Margin="0,0,16,0">
                                                     <TextBlock Text="标题跟随正文缩放" FontSize="{DynamicResource TypeBody}"
                                                                FontWeight="Medium" Foreground="{DynamicResource TextSecondary}" />
-                                                    <TextBlock Text="关闭后页面主标题与统计数字锁定设计稿原始档位（20 / 19），正文仍可自由缩放"
+                                                    <TextBlock Text="关闭后页面主标题与统计数字锁定标准档位（21 / 18），正文仍可自由缩放"
                                                                FontSize="{DynamicResource TypeCaption}"
                                                                Foreground="{DynamicResource TextMuted}" TextWrapping="Wrap" />
                                                 </StackPanel>
@@ -441,8 +372,8 @@
                                             <Border Height="1" Background="{DynamicResource BorderSoft}" />
 
                                             <!-- 减少界面动效（WCAG 2.3：尊重动态效果偏好） -->
-                                            <Grid Height="64" Margin="18,0" ColumnDefinitions="*,Auto">
-                                                <StackPanel Grid.Column="0" Spacing="3" VerticalAlignment="Center"
+                                            <Grid Height="54" Margin="16,0" ColumnDefinitions="*,Auto">
+                                                <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center"
                                                             Margin="0,0,16,0">
                                                     <TextBlock Text="减少界面动效" FontSize="{DynamicResource TypeBody}"
                                                                FontWeight="Medium" Foreground="{DynamicResource TextSecondary}" />
@@ -459,12 +390,12 @@
                                             <Border Height="1" Background="{DynamicResource BorderSoft}" />
 
                                             <!-- 仅重排版的局部复位（全局复位在页脚） -->
-                                            <Grid Height="56" Margin="18,0" ColumnDefinitions="*,Auto">
-                                                <StackPanel Grid.Column="0" Spacing="3" VerticalAlignment="Center"
+                                            <Grid Height="48" Margin="16,0" ColumnDefinitions="*,Auto">
+                                                <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center"
                                                             Margin="0,0,16,0">
-                                                    <TextBlock Text="恢复设计稿默认字号" FontSize="{DynamicResource TypeBody}"
+                                                    <TextBlock Text="恢复默认排版" FontSize="{DynamicResource TypeBody}"
                                                                FontWeight="Medium" Foreground="{DynamicResource TextSecondary}" />
-                                                    <TextBlock Text="界面 12 / 数据 12 · 标题跟随正文 · 内置字体栈"
+                                                    <TextBlock Text="界面 13 / 数据 13 · 标题跟随正文 · 内置字体栈"
                                                                FontSize="{DynamicResource TypeCaption}"
                                                                Foreground="{DynamicResource TextMuted}" />
                                                 </StackPanel>
@@ -475,9 +406,9 @@
                                         </StackPanel>
                                     </Border>
 
-                                    <!-- 右：实时预览卡（本轮新增的关键结构） -->
+                                    <!-- 右：实时预览卡 -->
                                     <Border Grid.Column="1" Classes="card" ClipToBounds="True"
-                                            MinHeight="560" VerticalAlignment="Top">
+                                            VerticalAlignment="Top">
                                         <StackPanel>
                                             <Grid Margin="16,14,16,12" ColumnDefinitions="*,Auto">
                                                 <TextBlock Grid.Column="0" Text="实时预览"
@@ -701,13 +632,13 @@
                                         </Grid>
                                         <Border x:Name="FontLicenseInfo" BorderBrush="{DynamicResource BorderSoft}" BorderThickness="0,1,0,0" Padding="18,16">
                                             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="20">
-                                                <StackPanel Spacing="5" VerticalAlignment="Center">
-                                                    <TextBlock Text="内嵌字体说明" FontSize="14" FontWeight="Medium" Foreground="{DynamicResource TextSecondary}" />
-                                                    <TextBlock Text="查看 Noto Sans SC 与 Inter 的官方来源及完整授权原文。" FontSize="12"
-                                                               Foreground="{DynamicResource TextTertiary}" TextWrapping="Wrap" />
-                                                </StackPanel>
-                                                <Button x:Name="FontLicensesButton" Grid.Column="1" Classes="updateAction" Content="查看字体来源与授权" Click="OnShowFontLicenses"
-                                                        Width="208" MinWidth="208" Margin="0" Padding="18,9" VerticalAlignment="Center" />
+                                                 <StackPanel Spacing="5" VerticalAlignment="Center">
+                                                     <TextBlock Text="内嵌字体说明" FontSize="{DynamicResource TypeCard}" FontWeight="Medium" Foreground="{DynamicResource TextSecondary}" />
+                                                     <TextBlock Text="查看 Noto Sans SC 与 Inter 的官方来源及完整授权原文。" FontSize="{DynamicResource TypeCaption}"
+                                                                Foreground="{DynamicResource TextTertiary}" TextWrapping="Wrap" />
+                                                 </StackPanel>
+                                                 <Button x:Name="FontLicensesButton" Grid.Column="1" Classes="tool" Content="查看字体来源与授权" Click="OnShowFontLicenses"
+                                                         Height="34" Padding="16,0" VerticalAlignment="Center" />
                                             </Grid>
                                         </Border>
                                     </StackPanel>
@@ -729,11 +660,11 @@
                                         <Grid Height="64" Margin="18,0" ColumnDefinitions="*,Auto">
                                             <StackPanel Grid.Column="0" Spacing="3" VerticalAlignment="Center"
                                                         Margin="0,0,16,0">
-                                                <TextBlock Text="后台实时监听" FontSize="{DynamicResource TypeBody}"
-                                                           FontWeight="Medium" Foreground="{DynamicResource TextSecondary}" />
-                                                <TextBlock Text="FNV-1a 拓扑指纹侦测 · 无变动时保持零开销、零重绘"
-                                                           FontSize="{DynamicResource TypeCaption}"
-                                                           Foreground="{DynamicResource TextMuted}" />
+                                                 <TextBlock Text="后台实时监听" FontSize="{DynamicResource TypeBody}"
+                                                            FontWeight="Medium" Foreground="{DynamicResource TextSecondary}" />
+                                                 <TextBlock Text="低开销增量变更探测 · 网络表无变动时保持零开销、零重绘"
+                                                            FontSize="{DynamicResource TypeCaption}"
+                                                            Foreground="{DynamicResource TextMuted}" />
                                             </StackPanel>
                                             <ToggleButton Grid.Column="1" Theme="{StaticResource AppSwitch}"
                                                           VerticalAlignment="Center"
@@ -806,9 +737,9 @@
                                         <TextBlock Text="已自动保存" FontSize="{DynamicResource TypeCaption}"
                                                    Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center" />
                                     </StackPanel>
-                                    <Button Classes="tool" Height="30" Padding="12,0" Content="恢复默认设置"
-                                            Command="{Binding RestoreDefaultsCommand}"
-                                            ToolTip.Tip="主题跟随系统 · 字号 12 · 探测间隔 2 秒" />
+                                     <Button Classes="tool" Height="30" Padding="12,0" Content="恢复默认设置"
+                                             Command="{Binding RestoreDefaultsCommand}"
+                                             ToolTip.Tip="主题跟随系统 · 字号 13 · 探测间隔 2 秒" />
                                 </StackPanel>
                             </Grid>
                         </StackPanel>

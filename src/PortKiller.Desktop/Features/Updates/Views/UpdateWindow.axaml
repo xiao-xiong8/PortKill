@@ -12,60 +12,60 @@
             <ResourceDictionary.ThemeDictionaries>
                 <ResourceDictionary x:Key="Light">
                     <SolidColorBrush x:Key="UpdateSurface" Color="#FFFFFF" />
-                    <SolidColorBrush x:Key="UpdateCard" Color="#F7F9FC" />
-                    <SolidColorBrush x:Key="UpdateHover" Color="#EDF1F8" />
-                    <SolidColorBrush x:Key="UpdateBorder" Color="#E7EBF2" />
-                    <SolidColorBrush x:Key="UpdateBorderStrong" Color="#D8DFEB" />
-                    <SolidColorBrush x:Key="UpdateText" Color="#19243B" />
-                    <SolidColorBrush x:Key="UpdateBody" Color="#48556E" />
-                    <SolidColorBrush x:Key="UpdateMuted" Color="#7D899E" />
-                    <SolidColorBrush x:Key="UpdateAccent" Color="#345FF1" />
-                    <SolidColorBrush x:Key="UpdateAccentHover" Color="#254CDB" />
-                    <SolidColorBrush x:Key="UpdateAccentSoft" Color="#EDF2FF" />
-                    <SolidColorBrush x:Key="UpdateAccentText" Color="#345BD7" />
-                    <SolidColorBrush x:Key="UpdateSuccess" Color="#238465" />
-                    <SolidColorBrush x:Key="UpdateSuccessSoft" Color="#EDF8F2" />
-                    <SolidColorBrush x:Key="UpdateWarning" Color="#C27A30" />
-                    <SolidColorBrush x:Key="UpdateErrorSoft" Color="#FBF7F3" />
-                    <SolidColorBrush x:Key="UpdateErrorBorder" Color="#E1D8D1" />
-                    <SolidColorBrush x:Key="UpdateTrack" Color="#E7ECF6" />
-                    <Color x:Key="UpdateTintColor">#08345FF1</Color>
-                    <Color x:Key="UpdateAccentColor">#345FF1</Color>
+                    <SolidColorBrush x:Key="UpdateCard" Color="#FAFAFA" />
+                    <SolidColorBrush x:Key="UpdateHover" Color="#ECECEC" />
+                    <SolidColorBrush x:Key="UpdateBorder" Color="#E6E6E6" />
+                    <SolidColorBrush x:Key="UpdateBorderStrong" Color="#D4D4D4" />
+                    <SolidColorBrush x:Key="UpdateText" Color="#1F1F1F" />
+                    <SolidColorBrush x:Key="UpdateBody" Color="#3B3B3B" />
+                    <SolidColorBrush x:Key="UpdateMuted" Color="#737373" />
+                    <SolidColorBrush x:Key="UpdateAccent" Color="#383838" />
+                    <SolidColorBrush x:Key="UpdateAccentHover" Color="#4D4D4D" />
+                    <SolidColorBrush x:Key="UpdateAccentSoft" Color="#EAEAEA" />
+                    <SolidColorBrush x:Key="UpdateAccentText" Color="#2E2E2E" />
+                    <SolidColorBrush x:Key="UpdateSuccess" Color="#2E7D5B" />
+                    <SolidColorBrush x:Key="UpdateSuccessSoft" Color="#EEF6F2" />
+                    <SolidColorBrush x:Key="UpdateWarning" Color="#A66332" />
+                    <SolidColorBrush x:Key="UpdateErrorSoft" Color="#F9F0F1" />
+                    <SolidColorBrush x:Key="UpdateErrorBorder" Color="#E8C6CA" />
+                    <SolidColorBrush x:Key="UpdateTrack" Color="#E0E0E0" />
+                    <Color x:Key="UpdateTintColor">#08000000</Color>
+                    <Color x:Key="UpdateAccentColor">#383838</Color>
                 </ResourceDictionary>
                 <ResourceDictionary x:Key="Dark">
-                    <SolidColorBrush x:Key="UpdateSurface" Color="#141D2E" />
-                    <SolidColorBrush x:Key="UpdateCard" Color="#1A2539" />
-                    <SolidColorBrush x:Key="UpdateHover" Color="#243149" />
-                    <SolidColorBrush x:Key="UpdateBorder" Color="#283449" />
-                    <SolidColorBrush x:Key="UpdateBorderStrong" Color="#38465F" />
-                    <SolidColorBrush x:Key="UpdateText" Color="#EEF2FC" />
-                    <SolidColorBrush x:Key="UpdateBody" Color="#B6C2D8" />
-                    <SolidColorBrush x:Key="UpdateMuted" Color="#8292AD" />
-                    <SolidColorBrush x:Key="UpdateAccent" Color="#537BFF" />
-                    <SolidColorBrush x:Key="UpdateAccentHover" Color="#6A8CFF" />
-                    <SolidColorBrush x:Key="UpdateAccentSoft" Color="#223254" />
-                    <SolidColorBrush x:Key="UpdateAccentText" Color="#96B0FF" />
-                    <SolidColorBrush x:Key="UpdateSuccess" Color="#76D4B0" />
-                    <SolidColorBrush x:Key="UpdateSuccessSoft" Color="#1D3934" />
-                    <SolidColorBrush x:Key="UpdateWarning" Color="#E9B579" />
-                    <SolidColorBrush x:Key="UpdateErrorSoft" Color="#292A30" />
-                    <SolidColorBrush x:Key="UpdateErrorBorder" Color="#494A51" />
-                    <SolidColorBrush x:Key="UpdateTrack" Color="#2C3952" />
-                    <Color x:Key="UpdateTintColor">#08537BFF</Color>
-                    <Color x:Key="UpdateAccentColor">#537BFF</Color>
+                    <SolidColorBrush x:Key="UpdateSurface" Color="#202023" />
+                    <SolidColorBrush x:Key="UpdateCard" Color="#18181A" />
+                    <SolidColorBrush x:Key="UpdateHover" Color="#2C2C30" />
+                    <SolidColorBrush x:Key="UpdateBorder" Color="#2A2A2E" />
+                    <SolidColorBrush x:Key="UpdateBorderStrong" Color="#3A3A40" />
+                    <SolidColorBrush x:Key="UpdateText" Color="#F4F4F5" />
+                    <SolidColorBrush x:Key="UpdateBody" Color="#D4D4D8" />
+                    <SolidColorBrush x:Key="UpdateMuted" Color="#7D7D87" />
+                    <SolidColorBrush x:Key="UpdateAccent" Color="#464952" />
+                    <SolidColorBrush x:Key="UpdateAccentHover" Color="#555964" />
+                    <SolidColorBrush x:Key="UpdateAccentSoft" Color="#1CFFFFFF" />
+                    <SolidColorBrush x:Key="UpdateAccentText" Color="#E4E4E7" />
+                    <SolidColorBrush x:Key="UpdateSuccess" Color="#73B195" />
+                    <SolidColorBrush x:Key="UpdateSuccessSoft" Color="#1C73B195" />
+                    <SolidColorBrush x:Key="UpdateWarning" Color="#CC8E5E" />
+                    <SolidColorBrush x:Key="UpdateErrorSoft" Color="#18CE7B85" />
+                    <SolidColorBrush x:Key="UpdateErrorBorder" Color="#40CE7B85" />
+                    <SolidColorBrush x:Key="UpdateTrack" Color="#2C2C30" />
+                    <Color x:Key="UpdateTintColor">#08FFFFFF</Color>
+                    <Color x:Key="UpdateAccentColor">#71717A</Color>
                 </ResourceDictionary>
             </ResourceDictionary.ThemeDictionaries>
             <LinearGradientBrush x:Key="UpdateIconGradient" StartPoint="0%,0%" EndPoint="100%,100%">
-                <GradientStop Offset="0" Color="#6080FF" /><GradientStop Offset="0.55" Color="#4267F2" /><GradientStop Offset="1" Color="#3456DB" />
+                <GradientStop Offset="0" Color="#63666F" /><GradientStop Offset="0.55" Color="#464952" /><GradientStop Offset="1" Color="#33363D" />
             </LinearGradientBrush>
             <LinearGradientBrush x:Key="UpdateSuccessGradient" StartPoint="0%,0%" EndPoint="100%,100%">
-                <GradientStop Offset="0" Color="#47CF8A" /><GradientStop Offset="0.55" Color="#2ABB78" /><GradientStop Offset="1" Color="#20AB6C" />
+                <GradientStop Offset="0" Color="#5FA385" /><GradientStop Offset="0.55" Color="#448B6C" /><GradientStop Offset="1" Color="#2E7D5B" />
             </LinearGradientBrush>
             <LinearGradientBrush x:Key="UpdateErrorGradient" StartPoint="0%,0%" EndPoint="100%,100%">
-                <GradientStop Offset="0" Color="#F77B79" /><GradientStop Offset="0.55" Color="#EE5B5B" /><GradientStop Offset="1" Color="#DB454B" />
+                <GradientStop Offset="0" Color="#D16B76" /><GradientStop Offset="0.55" Color="#BE525E" /><GradientStop Offset="1" Color="#A94452" />
             </LinearGradientBrush>
             <LinearGradientBrush x:Key="UpdateProgressGradient" StartPoint="0%,50%" EndPoint="100%,50%">
-                <GradientStop Offset="0" Color="#7395FF" /><GradientStop Offset="1" Color="{DynamicResource UpdateAccentColor}" />
+                <GradientStop Offset="0" Color="#71717A" /><GradientStop Offset="1" Color="{DynamicResource UpdateAccentColor}" />
             </LinearGradientBrush>
             <LinearGradientBrush x:Key="UpdateBodyGradient" StartPoint="0%,0%" EndPoint="80%,100%">
                 <GradientStop Offset="0" Color="{DynamicResource UpdateTintColor}" /><GradientStop Offset="0.58" Color="Transparent" />
@@ -107,20 +107,20 @@
         <Style Selector="TextBlock.heading.status"><Setter Property="LetterSpacing" Value="-0.625" /></Style>
         <Style Selector="Path.glyph"><Setter Property="Stroke" Value="White" /><Setter Property="StrokeThickness" Value="1.6" /><Setter Property="StrokeLineCap" Value="Round" /><Setter Property="StrokeJoin" Value="Round" /></Style>
         <Style Selector="Path.smallIcon"><Setter Property="Stroke" Value="{DynamicResource UpdateMuted}" /><Setter Property="StrokeThickness" Value="1.7" /><Setter Property="StrokeLineCap" Value="Round" /><Setter Property="StrokeJoin" Value="Round" /></Style>
-        <Style Selector="Border.updateArt"><Setter Property="Width" Value="68" /><Setter Property="Height" Value="68" /><Setter Property="CornerRadius" Value="20" /><Setter Property="Background" Value="{StaticResource UpdateIconGradient}" /><Setter Property="BorderBrush" Value="#42FFFFFF" /><Setter Property="BorderThickness" Value="1" /><Setter Property="BoxShadow" Value="0 5 10 -5 #38284BAF" /></Style>
+        <Style Selector="Border.updateArt"><Setter Property="Width" Value="64" /><Setter Property="Height" Value="64" /><Setter Property="CornerRadius" Value="16" /><Setter Property="Background" Value="{StaticResource UpdateIconGradient}" /><Setter Property="BorderBrush" Value="#42FFFFFF" /><Setter Property="BorderThickness" Value="1" /><Setter Property="BoxShadow" Value="0 5 10 -5 #380284C7" /></Style>
         <Style Selector="Border.updateArt.success"><Setter Property="Background" Value="{StaticResource UpdateSuccessGradient}" /></Style>
         <Style Selector="Border.updateArt.error"><Setter Property="Background" Value="{StaticResource UpdateErrorGradient}" /></Style>
-        <Style Selector="Border.updateCard"><Setter Property="Background" Value="{DynamicResource UpdateCard}" /><Setter Property="CornerRadius" Value="12" /><Setter Property="BorderBrush" Value="{DynamicResource UpdateBorder}" /><Setter Property="BorderThickness" Value="1" /><Setter Property="Padding" Value="16,14" /></Style>
+        <Style Selector="Border.updateCard"><Setter Property="Background" Value="{DynamicResource UpdateCard}" /><Setter Property="CornerRadius" Value="8" /><Setter Property="BorderBrush" Value="{DynamicResource UpdateBorder}" /><Setter Property="BorderThickness" Value="1" /><Setter Property="Padding" Value="16,14" /></Style>
         <Style Selector="Border.errorCard"><Setter Property="Background" Value="{DynamicResource UpdateErrorSoft}" /><Setter Property="BorderBrush" Value="{DynamicResource UpdateErrorBorder}" /></Style>
         <Style Selector="Border.noteTag"><Setter Property="Background" Value="{DynamicResource UpdateHover}" /><Setter Property="CornerRadius" Value="4" /><Setter Property="MinWidth" Value="32" /><Setter Property="Height" Value="19" /><Setter Property="Padding" Value="5,0" /></Style>
-        <Style Selector="Border.noteTag TextBlock"><Setter Property="Foreground" Value="{DynamicResource UpdateMuted}" /><Setter Property="FontSize" Value="10" /><Setter Property="FontWeight" Value="Medium" /></Style>
+        <Style Selector="Border.noteTag TextBlock"><Setter Property="Foreground" Value="{DynamicResource UpdateMuted}" /><Setter Property="FontSize" Value="11" /><Setter Property="FontWeight" Value="Medium" /></Style>
         <Style Selector="Border.noteTag.new"><Setter Property="Background" Value="{DynamicResource UpdateAccentSoft}" /></Style>
         <Style Selector="Border.noteTag.new TextBlock"><Setter Property="Foreground" Value="{DynamicResource UpdateAccentText}" /></Style>
         <Style Selector="Border.noteTag.improve"><Setter Property="Background" Value="{DynamicResource UpdateSuccessSoft}" /></Style>
         <Style Selector="Border.noteTag.improve TextBlock"><Setter Property="Foreground" Value="{DynamicResource UpdateSuccess}" /></Style>
         <Style Selector="Button">
-            <Setter Property="Height" Value="38" /><Setter Property="MinHeight" Value="38" /><Setter Property="Padding" Value="17,0" />
-            <Setter Property="FontSize" Value="12" /><Setter Property="FontWeight" Value="SemiBold" /><Setter Property="CornerRadius" Value="8" />
+            <Setter Property="Height" Value="34" /><Setter Property="MinHeight" Value="34" /><Setter Property="Padding" Value="16,0" />
+            <Setter Property="FontSize" Value="13" /><Setter Property="FontWeight" Value="Medium" /><Setter Property="CornerRadius" Value="6" />
             <Setter Property="Foreground" Value="{DynamicResource UpdateBody}" /><Setter Property="Background" Value="{DynamicResource UpdateSurface}" />
             <Setter Property="BorderBrush" Value="{DynamicResource UpdateBorderStrong}" /><Setter Property="BorderThickness" Value="1" />
             <Setter Property="HorizontalContentAlignment" Value="Center" /><Setter Property="Transitions" Value="{x:Null}" /><Setter Property="RenderTransform" Value="none" />
@@ -129,11 +129,11 @@
         <Style Selector="Button:pointerover"><Setter Property="Background" Value="{DynamicResource UpdateHover}" /></Style>
         <Style Selector="Button:pressed"><Setter Property="Opacity" Value="0.85" /></Style>
         <Style Selector="Button:disabled"><Setter Property="Opacity" Value="0.55" /></Style>
-        <Style Selector="Button:focus-visible /template/ Border#PART_UpdateButtonBorder"><Setter Property="BoxShadow" Value="0 0 0 2 #66345FF1" /></Style>
+        <Style Selector="Button:focus-visible /template/ Border#PART_UpdateButtonBorder"><Setter Property="BoxShadow" Value="0 0 0 2 #660EA5E9" /></Style>
         <Style Selector="Button.updatePrimary"><Setter Property="Background" Value="{DynamicResource UpdateAccent}" /><Setter Property="BorderBrush" Value="Transparent" /><Setter Property="Foreground" Value="White" /></Style>
         <Style Selector="Button.updatePrimary:pointerover"><Setter Property="Background" Value="{DynamicResource UpdateAccentHover}" /></Style>
-        <Style Selector="Button.updatePrimary /template/ Border#PART_UpdateButtonBorder"><Setter Property="BoxShadow" Value="0 3 7 -3 #7A345FF1" /></Style>
-        <Style Selector="Button.updatePrimary:pointerover /template/ Border#PART_UpdateButtonBorder"><Setter Property="BoxShadow" Value="0 4 12 -3 #6B345FF1" /></Style>
+        <Style Selector="Button.updatePrimary /template/ Border#PART_UpdateButtonBorder"><Setter Property="BoxShadow" Value="0 3 7 -3 #550EA5E9" /></Style>
+        <Style Selector="Button.updatePrimary:pointerover /template/ Border#PART_UpdateButtonBorder"><Setter Property="BoxShadow" Value="0 4 12 -3 #660EA5E9" /></Style>
         <Style Selector="Button.updatePrimary Path.smallIcon"><Setter Property="Stroke" Value="White" /></Style>
         <Style Selector="Button.updateLink"><Setter Property="Height" Value="20" /><Setter Property="MinHeight" Value="20" /><Setter Property="Padding" Value="0" /><Setter Property="Background" Value="Transparent" /><Setter Property="BorderBrush" Value="Transparent" /><Setter Property="Foreground" Value="{DynamicResource UpdateAccentText}" /><Setter Property="FontSize" Value="11" /><Setter Property="FontWeight" Value="Medium" /></Style>
         <Style Selector="Button.updateLink:pointerover"><Setter Property="Background" Value="Transparent" /></Style>
@@ -145,7 +145,7 @@
         <Style Selector="Button.caption:pointerover"><Setter Property="Background" Value="{DynamicResource UpdateHover}" /></Style>
         <Style Selector="Button.caption:pressed"><Setter Property="Opacity" Value="1" /></Style>
         <Style Selector="Button.caption.close:pointerover"><Setter Property="Background" Value="#16E95A5A" /></Style>
-        <Style Selector="Button.caption:focus-visible /template/ Border#PART_CaptionBorder"><Setter Property="BoxShadow" Value="0 0 0 2 #66345FF1" /></Style>
+        <Style Selector="Button.caption:focus-visible /template/ Border#PART_CaptionBorder"><Setter Property="BoxShadow" Value="0 0 0 2 #6652525B" /></Style>
         <Style Selector="Path.captionIcon"><Setter Property="Stroke" Value="{DynamicResource UpdateMuted}" /><Setter Property="StrokeThickness" Value="1.5" /><Setter Property="StrokeLineCap" Value="Round" /></Style>
         <Style Selector="Button.caption:pointerover Path.captionIcon"><Setter Property="Stroke" Value="{DynamicResource UpdateText}" /></Style>
         <Style Selector="Button.caption.close:pointerover Path.captionIcon"><Setter Property="Stroke" Value="#D84D4D" /></Style>
@@ -159,17 +159,17 @@
             <Setter Property="FontSize" Value="11" /><Setter Property="Foreground" Value="{DynamicResource UpdateMuted}" />
             <Setter Property="Template"><ControlTemplate><Grid ColumnDefinitions="15,8,Auto" VerticalAlignment="Center"><Border x:Name="PART_CheckBorder" Width="15" Height="15" CornerRadius="4" BorderBrush="{DynamicResource UpdateBorderStrong}" BorderThickness="1" Background="{DynamicResource UpdateSurface}" /><Border Width="15" Height="15" CornerRadius="4" Background="{DynamicResource UpdateAccent}" IsVisible="{Binding IsChecked, RelativeSource={RelativeSource TemplatedParent}}"><Path Data="M3 8l3 3 7-7" Width="11" Height="11" Stretch="Uniform" Stroke="White" StrokeThickness="1.8" HorizontalAlignment="Center" VerticalAlignment="Center" /></Border><ContentPresenter Grid.Column="2" Content="{TemplateBinding Content}" Foreground="{TemplateBinding Foreground}" VerticalAlignment="Center" /></Grid></ControlTemplate></Setter>
         </Style>
-        <Style Selector="CheckBox:focus-visible /template/ Border#PART_CheckBorder"><Setter Property="BoxShadow" Value="0 0 0 2 #66345FF1" /></Style>
+        <Style Selector="CheckBox:focus-visible /template/ Border#PART_CheckBorder"><Setter Property="BoxShadow" Value="0 0 0 2 #6652525B" /></Style>
         <Style Selector="ToggleButton.updateSwitch">
             <Setter Property="Width" Value="32" /><Setter Property="Height" Value="19" /><Setter Property="MinHeight" Value="19" /><Setter Property="Padding" Value="0" />
             <Setter Property="Template"><ControlTemplate><Border x:Name="PART_SwitchTrack" Background="{DynamicResource UpdateBorderStrong}" CornerRadius="20"><Border x:Name="PART_SwitchThumb" Width="15" Height="15" Margin="2" Background="White" CornerRadius="8" HorizontalAlignment="Left" /></Border></ControlTemplate></Setter>
         </Style>
         <Style Selector="ToggleButton.updateSwitch:checked /template/ Border#PART_SwitchTrack"><Setter Property="Background" Value="{DynamicResource UpdateAccent}" /></Style>
         <Style Selector="ToggleButton.updateSwitch:checked /template/ Border#PART_SwitchThumb"><Setter Property="HorizontalAlignment" Value="Right" /></Style>
-        <Style Selector="ToggleButton.updateSwitch:focus-visible /template/ Border#PART_SwitchTrack"><Setter Property="BoxShadow" Value="0 0 0 2 #66345FF1" /></Style>
+        <Style Selector="ToggleButton.updateSwitch:focus-visible /template/ Border#PART_SwitchTrack"><Setter Property="BoxShadow" Value="0 0 0 2 #6652525B" /></Style>
     </Window.Styles>
     <!-- 保留 560×400 和原来的标题栏/底栏高度，在当前窗口中适配 HTML 的视觉层级。 -->
-    <Border x:Name="UpdateSurfaceRoot" CornerRadius="18" BorderThickness="1" BorderBrush="{DynamicResource UpdateBorder}" Background="{DynamicResource UpdateSurface}" ClipToBounds="True">
+    <Border x:Name="UpdateSurfaceRoot" CornerRadius="10" BorderThickness="1" BorderBrush="{DynamicResource UpdateBorderStrong}" Background="{DynamicResource UpdateSurface}" ClipToBounds="True">
         <Panel>
             <Grid RowDefinitions="40,*,64">
                 <Border x:Name="UpdateTitleBar" Background="Transparent" PointerPressed="OnTitlePointerPressed">

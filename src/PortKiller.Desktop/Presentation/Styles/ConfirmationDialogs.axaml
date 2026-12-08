@@ -6,45 +6,45 @@
             <ResourceDictionary.ThemeDictionaries>
                 <ResourceDictionary x:Key="Light">
                     <SolidColorBrush x:Key="DialogSurface" Color="#FFFFFF" />
-                    <SolidColorBrush x:Key="DialogSectionSurface" Color="#F5F7FA" />
-                    <SolidColorBrush x:Key="DialogOutline" Color="#94A3B8" />
-                    <SolidColorBrush x:Key="DialogDivider" Color="#DCE2EA" />
-                    <SolidColorBrush x:Key="DialogSecondary" Color="#526071" />
-                    <SolidColorBrush x:Key="DialogHover" Color="#DCE7F5" />
-                    <SolidColorBrush x:Key="DialogCloseRest" Color="#00DCE7F5" />
-                    <SolidColorBrush x:Key="DialogPressed" Color="#CDDCEF" />
-                    <SolidColorBrush x:Key="DialogFocus" Color="#0F6CBD" />
-                    <SolidColorBrush x:Key="DialogActionFill" Color="#245E89" />
-                    <SolidColorBrush x:Key="DialogActionHover" Color="#1F537A" />
-                    <SolidColorBrush x:Key="DialogActionPressed" Color="#1C496B" />
-                    <SolidColorBrush x:Key="DialogDangerFill" Color="#AD263A" />
-                    <SolidColorBrush x:Key="DialogDangerHover" Color="#9D2335" />
-                    <SolidColorBrush x:Key="DialogDangerPressed" Color="#8D2030" />
-                    <BoxShadows x:Key="DialogShadow">0 16 48 -8 #26000000</BoxShadows>
+                    <SolidColorBrush x:Key="DialogSectionSurface" Color="#F5F5F5" />
+                    <SolidColorBrush x:Key="DialogOutline" Color="#E0E0E0" />
+                    <SolidColorBrush x:Key="DialogDivider" Color="#EBEBEB" />
+                    <SolidColorBrush x:Key="DialogSecondary" Color="#4D4D4D" />
+                    <SolidColorBrush x:Key="DialogHover" Color="#F2F2F2" />
+                    <SolidColorBrush x:Key="DialogCloseRest" Color="#00BE123C" />
+                    <SolidColorBrush x:Key="DialogPressed" Color="#E8E8E8" />
+                    <SolidColorBrush x:Key="DialogFocus" Color="#0369A1" />
+                    <SolidColorBrush x:Key="DialogActionFill" Color="#0369A1" />
+                    <SolidColorBrush x:Key="DialogActionHover" Color="#075985" />
+                    <SolidColorBrush x:Key="DialogActionPressed" Color="#0C4A6E" />
+                    <SolidColorBrush x:Key="DialogDangerFill" Color="#B03846" />
+                    <SolidColorBrush x:Key="DialogDangerHover" Color="#992D3A" />
+                    <SolidColorBrush x:Key="DialogDangerPressed" Color="#7F222E" />
+                    <BoxShadows x:Key="DialogShadow">0 16 48 -8 #20000000</BoxShadows>
                 </ResourceDictionary>
                 <ResourceDictionary x:Key="Dark">
-                    <SolidColorBrush x:Key="DialogSurface" Color="#24272E" />
-                    <SolidColorBrush x:Key="DialogSectionSurface" Color="#20232A" />
-                    <SolidColorBrush x:Key="DialogOutline" Color="#64748B" />
-                    <SolidColorBrush x:Key="DialogDivider" Color="#414956" />
-                    <SolidColorBrush x:Key="DialogSecondary" Color="#BDC7D5" />
-                    <SolidColorBrush x:Key="DialogHover" Color="#40506A" />
-                    <SolidColorBrush x:Key="DialogCloseRest" Color="#0040506A" />
-                    <SolidColorBrush x:Key="DialogPressed" Color="#394759" />
-                    <SolidColorBrush x:Key="DialogFocus" Color="#8AC9FF" />
-                    <SolidColorBrush x:Key="DialogActionFill" Color="#285F8D" />
-                    <SolidColorBrush x:Key="DialogActionHover" Color="#2D6A9C" />
-                    <SolidColorBrush x:Key="DialogActionPressed" Color="#265B86" />
-                    <SolidColorBrush x:Key="DialogDangerFill" Color="#A52B40" />
-                    <SolidColorBrush x:Key="DialogDangerHover" Color="#B22F46" />
-                    <SolidColorBrush x:Key="DialogDangerPressed" Color="#98283B" />
+                    <SolidColorBrush x:Key="DialogSurface" Color="#252526" />
+                    <SolidColorBrush x:Key="DialogSectionSurface" Color="#181818" />
+                    <SolidColorBrush x:Key="DialogOutline" Color="#3A3A3A" />
+                    <SolidColorBrush x:Key="DialogDivider" Color="#2B2B2B" />
+                    <SolidColorBrush x:Key="DialogSecondary" Color="#A0A0A0" />
+                    <SolidColorBrush x:Key="DialogHover" Color="#2A2D2E" />
+                    <SolidColorBrush x:Key="DialogCloseRest" Color="#00FB7185" />
+                    <SolidColorBrush x:Key="DialogPressed" Color="#2F2F2F" />
+                    <SolidColorBrush x:Key="DialogFocus" Color="#38BDF8" />
+                    <SolidColorBrush x:Key="DialogActionFill" Color="#0369A1" />
+                    <SolidColorBrush x:Key="DialogActionHover" Color="#075985" />
+                    <SolidColorBrush x:Key="DialogActionPressed" Color="#0C4A6E" />
+                    <SolidColorBrush x:Key="DialogDangerFill" Color="#BA404E" />
+                    <SolidColorBrush x:Key="DialogDangerHover" Color="#CE5462" />
+                    <SolidColorBrush x:Key="DialogDangerPressed" Color="#9E303D" />
                     <BoxShadows x:Key="DialogShadow">0 20 56 -8 #99000000</BoxShadows>
                 </ResourceDictionary>
             </ResourceDictionary.ThemeDictionaries>
 
             <ControlTheme x:Key="DialogCardTheme" TargetType="ContentControl">
-                <Setter Property="CornerRadius" Value="12" />
-                <Setter Property="BorderThickness" Value="2" />
+                <Setter Property="CornerRadius" Value="8" />
+                <Setter Property="BorderThickness" Value="1.5" />
                 <Setter Property="BorderBrush" Value="{DynamicResource DialogOutline}" />
                 <Setter Property="Background" Value="{DynamicResource DialogSurface}" />
                 <!-- 只有一个圆角表面；在现有 ContentPresenter 上裁剪内容，
@@ -123,12 +123,12 @@
     <!-- 独立模板隔离 Fluent / 全局 PART_ContentPresenter 的悬停颜色覆盖。 -->
     <Style Selector="Button.dialogAction">
         <Setter Property="Width" Value="{DynamicResource DialogActionWidth}" />
-        <Setter Property="MinWidth" Value="144" />
-        <Setter Property="MinHeight" Value="42" />
-        <Setter Property="Padding" Value="16,10" />
+        <Setter Property="MinWidth" Value="128" />
+        <Setter Property="MinHeight" Value="38" />
+        <Setter Property="Padding" Value="14,8" />
         <Setter Property="FontSize" Value="{DynamicResource TypeDialogBody}" />
         <Setter Property="FontWeight" Value="Medium" />
-        <Setter Property="CornerRadius" Value="8" />
+        <Setter Property="CornerRadius" Value="4" />
         <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
         <Setter Property="Background" Value="{DynamicResource DialogSurface}" />
         <Setter Property="BorderBrush" Value="{DynamicResource DialogOutline}" />
@@ -146,7 +146,7 @@
                                           HorizontalAlignment="Center" VerticalAlignment="Center" />
                     </Border>
                     <Border x:Name="DialogButtonFocus" BorderBrush="{DynamicResource DialogFocus}" BorderThickness="2"
-                            CornerRadius="10" Margin="-3" IsVisible="False" IsHitTestVisible="False" />
+                            CornerRadius="7" Margin="-3" IsVisible="False" IsHitTestVisible="False" />
                 </Grid>
             </ControlTemplate>
         </Setter>
@@ -187,8 +187,16 @@
     <Style Selector="Button.dialogAction.destructive:pressed /template/ Border#DialogButtonSurface">
         <Setter Property="Background" Value="{DynamicResource DialogDangerPressed}" />
     </Style>
+    <!-- 禁用态：中性化（不再保留语义色），与主界面 Button:disabled 同一套反馈 -->
     <Style Selector="Button.dialogAction:disabled">
-        <Setter Property="Opacity" Value="0.45" />
+        <Setter Property="Background" Value="{DynamicResource BgDisabled}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource BorderSoft}" />
+        <Setter Property="Foreground" Value="{DynamicResource TextDim}" />
+        <Setter Property="Opacity" Value="1" />
+    </Style>
+    <Style Selector="Button.dialogAction:disabled /template/ Border#DialogButtonSurface">
+        <Setter Property="Background" Value="{DynamicResource BgDisabled}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource BorderSoft}" />
     </Style>
     <Style Selector="Button.dialogAction:focus-visible /template/ Border#DialogButtonFocus">
         <Setter Property="IsVisible" Value="True" />
@@ -203,7 +211,28 @@
         <Setter Property="Background" Value="{DynamicResource DialogCloseRest}" />
         <Setter Property="BorderThickness" Value="0" />
     </Style>
+    <!-- 弹窗内部关闭按钮：浅红悬停（与标题栏全红 hover 分两级），复用 Danger 语义令牌 -->
+    <Style Selector="Button.dialogAction.dialogClose Path">
+        <Setter Property="Stroke" Value="{DynamicResource DialogSecondary}" />
+    </Style>
+    <Style Selector="Button.dialogAction.dialogClose:pointerover /template/ Border#DialogButtonSurface">
+        <Setter Property="Background" Value="{DynamicResource DangerBg}" />
+    </Style>
+    <Style Selector="Button.dialogAction.dialogClose:pointerover Path">
+        <Setter Property="Stroke" Value="{DynamicResource DangerFg}" />
+    </Style>
     <Style Selector="Window.nomotion Button.dialogAction /template/ Border#DialogButtonSurface">
         <Setter Property="Transitions" Value="{x:Null}" />
+    </Style>
+    <!-- 行内链接式动作（如「打开内核诊断」）：无边框、无最小宽度，悬停走对话框悬停色 -->
+    <Style Selector="Button.dialogAction.dialogLink">
+        <Setter Property="MinWidth" Value="0" />
+        <Setter Property="MinHeight" Value="0" />
+        <Setter Property="Width" Value="NaN" />
+        <Setter Property="Padding" Value="6,2" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="FontSize" Value="{DynamicResource TypeDialogCaption}" />
+        <Setter Property="Foreground" Value="{DynamicResource AccentFg}" />
     </Style>
 </Styles>

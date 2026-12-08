@@ -28,6 +28,8 @@ public partial class ProcessInspectorViewModel : PortKiller.ViewModels.ViewModel
     {
         _tasks = tasks; _scannerService = services.Scanner; _processService = services.Processes;
         _detailService = services.Details; _notifications = notifications; _lifetime = lifetime;
+        InspPorts.CollectionChanged += (_, _) => OnPropertyChanged(nameof(HasInspPorts));
+        InspChildren.CollectionChanged += (_, _) => OnPropertyChanged(nameof(HasInspChildren));
     }
     internal long Queries => Interlocked.Read(ref _inspectorQueries);
     internal long Pending => Interlocked.Read(ref _inspectorPending);
@@ -57,6 +59,8 @@ public partial class ProcessInspectorViewModel : PortKiller.ViewModels.ViewModel
 
     public ObservableCollection<PortChipItem> InspPorts { get; } = new();
     public ObservableCollection<ProcessTreeNodeViewModel> InspChildren { get; } = new();
+    public bool HasInspPorts => InspPorts.Count > 0;
+    public bool HasInspChildren => InspChildren.Count > 0;
 
     internal void Show(PortConnectionItem? selected, IReadOnlyList<PortConnection> items, bool full)
     {

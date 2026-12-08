@@ -96,12 +96,12 @@ internal static class UpdateUiChecks
                         window.Measure(new Size(560, 400)); window.Arrange(new Rect(0, 0, 560, 400));
                         await Avalonia.Threading.Dispatcher.UIThread.InvokeAsync(window.UpdateLayout, Avalonia.Threading.DispatcherPriority.Background);
                         var root = window.FindControl<Border>("UpdateSurfaceRoot")!;
-                        Program.Assert(root.Bounds.Size == new Size(560, 400) && root.CornerRadius == new CornerRadius(18),
+                        Program.Assert(root.Bounds.Size == new Size(560, 400) && root.CornerRadius == new CornerRadius(10),
                             $"{theme}/{stage} 窗口尺寸或圆角不符：root={root.Bounds}, window={window.Bounds}, radius={root.CornerRadius}。");
                         Program.Assert(window.GetVisualDescendants().OfType<TextBlock>().Any(t => t.IsEffectivelyVisible && t.Text == vm.Title),
                             $"{theme}/{stage} 缺少状态标题。");
-                        Program.Assert(root.Background is ISolidColorBrush surface && surface.Color == Color.Parse(theme == ThemeVariant.Light ? "#FFFFFF" : "#141D2E"),
-                            $"{theme}/{stage} 窗口未使用 HTML 的主题底色。");
+                        Program.Assert(root.Background is ISolidColorBrush surface && surface.Color == Color.Parse(theme == ThemeVariant.Light ? "#FFFFFF" : "#202023"),
+                            $"{theme}/{stage} 窗口未使用统一主题底色。");
                         var footer = window.FindControl<Border>("UpdateFooter")!;
                         foreach (var button in footer.GetVisualDescendants().OfType<Button>().Where(button => button.IsEffectivelyVisible))
                         {
@@ -113,9 +113,9 @@ internal static class UpdateUiChecks
                         if (!vm.IsTransfer)
                         {
                             var primary = window.FindControl<Button>("UpdatePrimaryButton")!;
-                            Program.Assert(primary.Background is ISolidColorBrush accent && accent.Color == Color.Parse(theme == ThemeVariant.Light ? "#345FF1" : "#537BFF")
+                            Program.Assert(primary.Background is ISolidColorBrush accent && accent.Color == Color.Parse(theme == ThemeVariant.Light ? "#383838" : "#464952")
                                 && primary.GetVisualDescendants().OfType<TextBlock>().Any(t => t.Text == vm.PrimaryText && t.Foreground is ISolidColorBrush foreground && foreground.Color == Colors.White),
-                                $"{theme}/{stage} 主按钮的主题蓝色或浅色文字被其他模板覆盖。");
+                                $"{theme}/{stage} 主按钮的主题配色或浅色文字被其他模板覆盖。");
                         }
                         if (vm.IsLatest)
                         {

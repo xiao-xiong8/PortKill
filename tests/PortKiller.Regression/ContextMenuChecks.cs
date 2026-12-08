@@ -40,7 +40,7 @@ internal static class ContextMenuChecks
                 await Task.Delay(160);
                 Program.Assert(menu.IsOpen, "端口右键菜单没有实际打开。");
                 var rest = ((ISolidColorBrush)menu.Background!).Color;
-                var hover = theme == ThemeVariant.Dark ? Color.Parse("#344156") : Color.Parse("#E5EDF8");
+                var hover = theme == ThemeVariant.Dark ? Color.Parse("#2E2E33") : Color.Parse("#ECECEC");
                 foreach (var item in menu.Items.OfType<MenuItem>())
                 {
                     var surface = item.GetVisualDescendants().OfType<Border>().Single(b => b.Name == "root");

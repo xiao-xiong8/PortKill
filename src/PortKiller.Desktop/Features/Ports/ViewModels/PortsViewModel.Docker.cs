@@ -23,6 +23,7 @@ public partial class PortsViewModel
     private bool _dockerEnrichmentPending => _dependencies.Workspace.EnrichmentPending;
     private int _dockerPostPending;
     [ObservableProperty] private string _dockerStatusText = "Docker：尚未查询";
+    [ObservableProperty] private bool _isAdvancedFilterOpen;
     [ObservableProperty] private string _exactLocalPort = "";
     [ObservableProperty] private string _exactLocalAddress = "";
     [ObservableProperty] private string _exactProtocol = "全部协议";
@@ -31,6 +32,11 @@ public partial class PortsViewModel
     public string[] ExactProtocolOptions { get; } = { "全部协议", "TCP", "UDP" };
     public string[] ExactFamilyOptions { get; } = { "全部地址族", "IPv4", "IPv6" };
     public string[] ExactOwnerOptions { get; } = { "全部占用者", "Docker 容器", "Windows 进程", "待确认" };
+    public bool HasActiveExactFilters => !string.IsNullOrWhiteSpace(ExactLocalPort)
+        || !string.IsNullOrWhiteSpace(ExactLocalAddress)
+        || ExactProtocol != "全部协议"
+        || ExactFamily != "全部地址族"
+        || ExactOwner != "全部占用者";
     public string ExactFilterError => ExactLocalPort.Trim().Length > 0 && (!int.TryParse(ExactLocalPort, out int port) || port is < 1 or > 65535)
         ? "本地端口请输入 1—65535。" : ExactLocalAddress.Trim().Length > 0 && !IPAddress.TryParse(ExactLocalAddress.Trim(), out _)
         ? "宿主地址必须是完整 IP 地址；IPv6 链路本地地址需保留作用域。" : "";
@@ -39,7 +45,14 @@ public partial class PortsViewModel
     partial void OnExactProtocolChanged(string value) => OnExactFilterChanged();
     partial void OnExactFamilyChanged(string value) => OnExactFilterChanged();
     partial void OnExactOwnerChanged(string value) => OnExactFilterChanged();
-    private void OnExactFilterChanged() { OnPropertyChanged(nameof(ExactFilterError)); _connectionQueries.Invalidate(); ApplyFilter(); }
+    private void OnExactFilterChanged()
+    {
+        OnPropertyChanged(nameof(ExactFilterError));
+        OnPropertyChanged(nameof(HasActiveExactFilters));
+        _connectionQueries.Invalidate();
+        ApplyFilter();
+    }
+    [RelayCommand] private void ToggleAdvancedFilter() => IsAdvancedFilterOpen = !IsAdvancedFilterOpen;
     [RelayCommand] private void ClearExactFilters()
     { ExactLocalPort = ExactLocalAddress = ""; ExactProtocol = "全部协议"; ExactFamily = "全部地址族"; ExactOwner = "全部占用者"; }
 

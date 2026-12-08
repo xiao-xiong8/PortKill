@@ -64,11 +64,13 @@ internal static class ApplicationNameUiChecks
                         await Pump(window);
                         var title = active.GetVisualDescendants().OfType<TextBlock>().Single(x => x.Classes.Contains("navTitle"));
                         var icon = active.GetVisualDescendants().OfType<IconPath>().Single(x => x.Classes.Contains("navIcon"));
-                        app.Resources.TryGetResource("AccentFg", window.ActualThemeVariant, out var resource);
-                        var expected = (ISolidColorBrush)resource!;
-                        Program.Assert(title.Foreground is ISolidColorBrush text && text.Color == expected.Color
+                        app.Resources.TryGetResource("TextPrimary", window.ActualThemeVariant, out var textResource);
+                        app.Resources.TryGetResource("AccentFg", window.ActualThemeVariant, out var iconResource);
+                        var expectedText = (ISolidColorBrush)textResource!;
+                        var expected = (ISolidColorBrush)iconResource!;
+                        Program.Assert(title.Foreground is ISolidColorBrush text && text.Color == expectedText.Color
                             && icon.Stroke is ISolidColorBrush stroke && stroke.Color == expected.Color,
-                            $"{theme}/{tool}/{pseudo} 导航文字或图标未使用主题蓝色。");
+                            $"{theme}/{tool}/{pseudo} 导航文字或图标未使用激活样式颜色。");
                         foreach (var other in buttons.Where(x => !ReferenceEquals(x, active)))
                         {
                             var otherIcon = other.GetVisualDescendants().OfType<IconPath>().Single(x => x.Classes.Contains("navIcon"));
@@ -159,7 +161,7 @@ internal static class ApplicationNameUiChecks
                 foreach (var pair in TypographyService.Compute(font, Math.Min(14, font), true)) app.Resources[pair.Key] = pair.Value;
                 await Pump(window);
                 var realized = window.GetVisualDescendants().OfType<Border>().Where(b => b.Classes.Contains("row") && b.IsVisible).ToArray();
-                Program.Assert(realized.All(r => Math.Abs(r.Bounds.Height - 48) < .1), "字体预设改变了固定行高。");
+                Program.Assert(realized.All(r => Math.Abs(r.Bounds.Height - 40) < .1), "字体预设改变了固定行高。");
                 Program.Assert(realized.SelectMany(r => r.GetVisualDescendants().OfType<TextBlock>())
                     .Where(t => t.Text is "微信" or "wechat.exe").All(t => t.TextWrapping == TextWrapping.NoWrap), "名称发生换行。");
             }

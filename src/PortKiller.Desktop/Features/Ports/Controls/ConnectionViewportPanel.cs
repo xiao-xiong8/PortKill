@@ -32,7 +32,7 @@ public sealed class ConnectionViewportPanel : VirtualizingPanel
         set => SetValue(ColumnMeasureVersionProperty, value);
     }
 
-    internal const double RowHeight = 48;
+    internal const double RowHeight = 40;
     private const double BufferScreens = 0.5;
     private readonly Dictionary<Control, int> _indices = new();
     private readonly Dictionary<int, Control> _containers = new();

@@ -49,6 +49,51 @@ public partial class SettingsViewModel : PortKiller.ViewModels.ViewModelBase, Po
     [ObservableProperty] private bool _isAutoStart = true;
     [ObservableProperty] private bool _alwaysRunAsAdmin;
 
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(SidebarColumnWidth))]
+    [NotifyPropertyChangedFor(nameof(SidebarToggleTooltip))]
+    private bool _isSidebarCollapsed;
+
+    public double SidebarColumnWidth => IsSidebarCollapsed ? 52 : 200;
+
+    /// <summary>折叠开关提示随状态切换，避免静态文案与实际动作相反。</summary>
+    public string SidebarToggleTooltip => IsSidebarCollapsed ? "展开导航栏" : "收起导航栏";
+
+    [RelayCommand]
+    public void ToggleSidebar() => IsSidebarCollapsed = !IsSidebarCollapsed;
+
+    partial void OnIsSidebarCollapsedChanged(bool value) => UpdateSettings(s => s.IsSidebarCollapsed = value);
+
+    [ObservableProperty] private double _inspectorWidth = 336.0;
+
+    public double? RestoredWindowWidth { get; private set; }
+    public double? RestoredWindowHeight { get; private set; }
+    public bool RestoredWindowMaximized { get; private set; }
+
+    internal void SaveInspectorWidth(double width)
+    {
+        if (!double.IsFinite(width) || width < 280 || width > 480) return;
+        double rounded = Math.Round(width);
+        InspectorWidth = rounded;
+        UpdateSettings(s => s.InspectorWidth = rounded);
+    }
+
+    internal void SaveWindowLayout(double width, double height, bool maximized)
+    {
+        if (!double.IsFinite(width) || !double.IsFinite(height) || width < 600 || height < 400) return;
+        double w = Math.Round(width);
+        double h = Math.Round(height);
+        UpdateSettings(s =>
+        {
+            if (!maximized)
+            {
+                s.WindowWidth = w;
+                s.WindowHeight = h;
+            }
+            s.WindowMaximized = maximized;
+        });
+    }
+
     public bool IsThemeSystem => SelectedTheme == "跟随系统";
     public bool IsThemeDark => SelectedTheme == "深色模式";
     public bool IsThemeLight => SelectedTheme == "浅色模式";
@@ -86,15 +131,15 @@ public partial class SettingsViewModel : PortKiller.ViewModels.ViewModelBase, Po
     [RelayCommand]
     public void IncreaseUiFontSize()
     {
-        if (UiFontSize < 16.0)
-            UiFontSize = Math.Min(16.0, Math.Round(UiFontSize + 0.5, 1));
+        if (UiFontSize < TypographyService.UiMax)
+            UiFontSize = Math.Min(TypographyService.UiMax, Math.Round(UiFontSize + 0.5, 1));
     }
 
     [RelayCommand]
     public void DecreaseUiFontSize()
     {
-        if (UiFontSize > 10.0)
-            UiFontSize = Math.Max(10.0, Math.Round(UiFontSize - 0.5, 1));
+        if (UiFontSize > TypographyService.UiMin)
+            UiFontSize = Math.Max(TypographyService.UiMin, Math.Round(UiFontSize - 0.5, 1));
     }
 
     [ObservableProperty]
@@ -109,9 +154,10 @@ public partial class SettingsViewModel : PortKiller.ViewModels.ViewModelBase, Po
     public string MonoFontDisplay => string.IsNullOrWhiteSpace(MonoFontFamilyName) ? "Inter（等宽数字）" : MonoFontFamilyName;
 
     /// <summary>最近一次排版切换的实测耗时读数（预算 50 ms）。</summary>
-    [ObservableProperty] private string _typographyCostText = "切换耗时 —";
+    [ObservableProperty] private string _typographyCostText = "待测量";
 
     public bool TypographyWithinBudget => _fonts.LastApplyWithinBudget;
+    public bool TypographyCostIsAlert => _fonts.LastApplyMs > TypographyService.BudgetMs;
 
     // 字体枚举结果与选择
     public ObservableCollection<FontOption> FilteredUiFonts { get; } = new();
@@ -356,10 +402,10 @@ public partial class SettingsViewModel : PortKiller.ViewModels.ViewModelBase, Po
 
     partial void OnReduceMotionChanged(bool value) => UpdateSettings(s => s.ReduceMotion = value);
 
-    private const double UiPresetCompactPx = 11;
-    private const double UiPresetStandardPx = 12;
-    private const double UiPresetComfortPx = 13;
-    private const double UiPresetLargePx = 14;
+    private const double UiPresetCompactPx = 12;
+    private const double UiPresetStandardPx = 13;
+    private const double UiPresetComfortPx = 14;
+    private const double UiPresetLargePx = 15;
 
     /// <summary>界面字号的四个预设锚点（连续滑块之外可一键吸附的档位）。</summary>
     public bool IsUiPresetCompact => Math.Abs(UiFontSize - UiPresetCompactPx) < 0.01;
@@ -378,7 +424,7 @@ public partial class SettingsViewModel : PortKiller.ViewModels.ViewModelBase, Po
     }
 
     /// <summary>
-    /// 恢复设计稿默认：主题跟随系统 · 探测间隔 2 秒 · 界面 12 / 数据 12 · 内置字体栈。
+    /// 恢复设计稿默认：主题跟随系统 · 探测间隔 2 秒 · 界面 13 / 数据 13 · 内置字体栈。
     /// （原实现在 code-behind，现下沉到 VM，与其余设置项同源。）
     /// </summary>
     [RelayCommand]
@@ -392,7 +438,7 @@ public partial class SettingsViewModel : PortKiller.ViewModels.ViewModelBase, Po
 
         ShowToast(
             "已恢复默认设置",
-            "主题跟随系统 · 界面字号 12px · 数据字号 12px · 内置字体栈 · 探测间隔 2 秒");
+            "主题跟随系统 · 界面字号 13px · 数据字号 13px · 内置字体栈 · 探测间隔 2 秒");
     }
 
     // ── 分组 4 · 监控引擎 ───────────────────────────────────────────────
@@ -470,6 +516,7 @@ public partial class SettingsViewModel : PortKiller.ViewModels.ViewModelBase, Po
             : "排版无变化";
 
         OnPropertyChanged(nameof(TypographyWithinBudget));
+        OnPropertyChanged(nameof(TypographyCostIsAlert));
     }
 
     // ══════════════════════════════════════════════════════════════════
@@ -600,6 +647,11 @@ public partial class SettingsViewModel : PortKiller.ViewModels.ViewModelBase, Po
         MonoFontFamilyName = settings.MonoFontFamily;
         ReduceMotion = settings.ReduceMotion;
         SettingsTab = settings.SettingsTab;
+        IsSidebarCollapsed = settings.IsSidebarCollapsed;
+        InspectorWidth = settings.InspectorWidth is >= 280 and <= 480 ? settings.InspectorWidth : 336.0;
+        RestoredWindowWidth = settings.WindowWidth;
+        RestoredWindowHeight = settings.WindowHeight;
+        RestoredWindowMaximized = settings.WindowMaximized;
     }
     internal void CompleteRestore()
     {

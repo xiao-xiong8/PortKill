@@ -58,21 +58,29 @@ internal static class MockScreenshotChecks
             foreach (var theme in new[] { ThemeVariant.Light, ThemeVariant.Dark })
             {
                 Application.Current.RequestedThemeVariant = theme;
+                // 确保每轮主题验收都有完整的 7 条模拟数据，不受上一轮切换视图触发空筛选的影响。
+                if (ports.FilteredItems.Count != rows.Length)
+                {
+                    ports.FilteredItems.Clear();
+                    foreach (var row in rows) ports.FilteredItems.Add(row);
+                    ports.TotalCount = ports.FilteredCount = rows.Length;
+                    ports.ListeningCount = 5; ports.EstablishedCount = 1; ports.TimeWaitCount = 1; ports.KernelCount = 2;
+                }
                 runtime.Shell.Select("ports");
                 runtime.Inspector.InspectorVisible = false;
-                await Capture(main, new Size(1180, 700), $"{theme}-Ports", output, screenshots);
+                await Capture(main, new Size(1360, 840), $"{theme}-Ports", output, screenshots);
                 Program.Assert(RenderedTexts(main).Any(t => t.Text == "Mock.Web.exe"),
                     "Mock 列表没有呈现固定进程数据。");
                 Application.Current.TryGetResource("BgCard", theme, out var cardBrush);
                 using (var image = SKBitmap.Decode(screenshots[^1]))
-                foreach (var card in main.GetVisualDescendants().OfType<Border>()
-                    .Where(border => border.Classes.Contains("stat") && !border.Classes.Contains("active")))
+                foreach (var pill in main.GetVisualDescendants().OfType<Button>()
+                    .Where(btn => btn.Classes.Contains("statPill") && !btn.Classes.Contains("active")))
                 {
-                    var origin = card.TranslatePoint(new Point(3, card.Bounds.Height / 2), (Control)main.Content!)!.Value;
+                    var origin = pill.TranslatePoint(new Point(4, pill.Bounds.Height / 2), (Control)main.Content!)!.Value;
                     var actual = image.GetPixel((int)origin.X, (int)origin.Y);
                     var expected = ((ISolidColorBrush)cardBrush!).Color;
                     Program.Assert(actual.Red == expected.R && actual.Green == expected.G && actual.Blue == expected.B,
-                        "Mock 统计卡截图残留了上一主题的动画颜色。");
+                        "Mock 统计胶囊截图残留了上一主题的动画颜色。");
                 }
                 var inspector = runtime.Inspector;
                 inspector.InspName = "Mock.Web.exe"; inspector.InspApplicationName = "Mock Web Service";
@@ -80,7 +88,7 @@ internal static class MockScreenshotChecks
                 inspector.InspExePath = @"C:\Mock\Mock.Web.exe"; inspector.InspStartTime = "2026-11-14 08:00:00";
                 inspector.InspParent = "Mock.Host.exe (41000)"; inspector.InspPillListening = true;
                 inspector.InspectorVisible = true;
-                await Capture(main, new Size(1600, 900), $"{theme}-Inspector", output, screenshots);
+                await Capture(main, new Size(1360, 840), $"{theme}-Inspector", output, screenshots);
                 Program.Assert(RenderedTexts(main).Any(t => t.Text == inspector.InspExePath),
                     "Mock 详情没有呈现独立 Inspector 状态。");
                 inspector.InspectorVisible = false;
@@ -89,7 +97,7 @@ internal static class MockScreenshotChecks
                 foreach (string tab in new[] { "startup", "appearance", "fonts", "engine" })
                 {
                     runtime.SettingsViewModel.SettingsTab = tab;
-                    await Capture(main, new Size(1180, 700), $"{theme}-Settings-{tab}", output, screenshots);
+                    await Capture(main, new Size(1360, 840), $"{theme}-Settings-{tab}", output, screenshots);
                     Program.Assert(main.GetVisualDescendants().OfType<SettingsView>().Single().IsVisible,
                         "Shell 导航没有显示独立设置页面。");
                     var body = main.GetVisualDescendants().OfType<SettingsView>().Single()
@@ -101,7 +109,7 @@ internal static class MockScreenshotChecks
                 runtime.Shell.Select("ports");
                 ports.ExitConfirmText = "Mock：退出将停止当前监控任务。";
                 ports.IsExitConfirmVisible = true;
-                await Capture(main, new Size(1180, 700), $"{theme}-ExitConfirmation", output, screenshots);
+                await Capture(main, new Size(1360, 840), $"{theme}-ExitConfirmation", output, screenshots);
                 Program.Assert(main.FindControl<ContentControl>("ExitCard")!.IsVisible,
                     "Mock 退出确认模板未显示。");
                 ports.CancelExitCommand.Execute(ports.ExitConfirmationId);
@@ -155,7 +163,7 @@ internal static class MockScreenshotChecks
                     await Capture(main, new Size(1180, 700), "Dark-TitleHover-" + Array.IndexOf(buttons, button), output, screenshots);
                     using var image = SKBitmap.Decode(screenshots[^1]);
                     var point = button.TranslatePoint(new Point(button.Bounds.Width / 2, 0), (Control)main.Content!)!.Value;
-                    Application.Current.TryGetResource("BgHover", ThemeVariant.Dark, out var hover);
+                    Application.Current.TryGetResource("WctlHover", ThemeVariant.Dark, out var hover);
                     var expected = button.Classes.Contains("wctl-close") ? Color.Parse("#E81123") : ((ISolidColorBrush)hover!).Color;
                     var pixel = image.GetPixel((int)point.X, 0);
                     Program.Assert(pixel.Red == expected.R && pixel.Green == expected.G && pixel.Blue == expected.B,

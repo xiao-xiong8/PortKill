@@ -16,21 +16,26 @@ public partial class PortsView : UserControl
         bool compact = e.NewSize.Width < 920;
         if (compact == _compactToolbar) return;
         _compactToolbar = compact;
-        toolbar.ColumnDefinitions = new ColumnDefinitions(compact ? "Auto,Auto,*,Auto,Auto,Auto" : "Auto,Auto,Auto,*,Auto,Auto,Auto");
+        toolbar.ColumnDefinitions = new ColumnDefinitions(compact ? "Auto,Auto,*,Auto,Auto,Auto,Auto" : "Auto,Auto,Auto,*,Auto,Auto,Auto,Auto");
         toolbar.RowDefinitions = new RowDefinitions(compact ? "Auto,Auto" : "Auto");
-        // 搜索独占第一行，筛选与操作按钮进入第二行，避免右侧按钮被挤出窗口。
-        SearchField.Width = compact ? double.NaN : 330;
-        Grid.SetColumnSpan(SearchField, compact ? 6 : 1);
+        toolbar.ColumnSpacing = compact ? 6 : 8;
+        // 搜索独占第一行，筛选与操作按钮进入第二行，避免窄窗（含展开详情栏）时右侧按钮溢出。
+        SearchField.Width = compact ? double.NaN : 280;
+        CategoryFilter.Width = compact ? 100 : 120;
+        StateFilter.Width = compact ? 96 : 116;
+        Grid.SetColumnSpan(SearchField, compact ? 7 : 1);
         Grid.SetRow(CategoryFilter, compact ? 1 : 0);
         Grid.SetColumn(CategoryFilter, compact ? 0 : 1);
         Grid.SetRow(StateFilter, compact ? 1 : 0);
         Grid.SetColumn(StateFilter, compact ? 1 : 2);
+        Grid.SetRow(ToolbarFilterButton, compact ? 1 : 0);
+        Grid.SetColumn(ToolbarFilterButton, compact ? 3 : 4);
         Grid.SetRow(ToolbarRefreshButton, compact ? 1 : 0);
-        Grid.SetColumn(ToolbarRefreshButton, compact ? 3 : 4);
+        Grid.SetColumn(ToolbarRefreshButton, compact ? 4 : 5);
         Grid.SetRow(ToolbarColumnsButton, compact ? 1 : 0);
-        Grid.SetColumn(ToolbarColumnsButton, compact ? 4 : 5);
+        Grid.SetColumn(ToolbarColumnsButton, compact ? 5 : 6);
         Grid.SetRow(ToolbarReleaseButton, compact ? 1 : 0);
-        Grid.SetColumn(ToolbarReleaseButton, compact ? 5 : 6);
+        Grid.SetColumn(ToolbarReleaseButton, compact ? 6 : 7);
     }
 
     private void OnPortListScrollChanged(object? sender, ScrollChangedEventArgs e)

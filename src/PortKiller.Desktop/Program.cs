@@ -99,10 +99,8 @@ sealed class Program
                     Win32CompositionMode.RedirectionSurface
                 ],
 
-                // 本窗口 WindowDecorations=None + TransparencyLevelHint=Transparent，
-                // 由 DWM 背板按 12px 生成圆角，与根 Border 的 CornerRadius 对齐，
-                // 消除窗口边缘「内容已圆角 / 背板仍直角」露出的白边。
-                WinUICompositionBackdropCornerRadius = 12,
+                // 主窗口采用锐利直角边框：WinUI 组合背板同步设为 0，避免 DWM 强制切圆角。
+                WinUICompositionBackdropCornerRadius = 0,
 
                 // 弹出层（ComboBox 下拉 / 右键菜单 / ToolTip）内嵌进窗口渲染。
                 // 无边框窗口下原生弹窗是独立 HWND，会脱离窗口圆角与层级、并在窗口

@@ -175,7 +175,7 @@ public partial class PortsViewModel
     }
 
     // ── 系统状态的联动失效 ──────────────────────────────────────────────
-    partial void OnTotalCountChanged(int value) { NotifySystemStates(); }
+    partial void OnTotalCountChanged(int value) { NotifySystemStates(); OnPropertyChanged(nameof(PortSummaryText)); }
     partial void OnFilteredCountChanged(int value) => NotifySystemStates();
     partial void OnIsScanningChanged(bool value) => NotifySystemStates();
     partial void OnHasScanErrorChanged(bool value) => NotifySystemStates();

@@ -23,34 +23,16 @@
         ExtendClientAreaToDecorationsHint="True"
         ExtendClientAreaTitleBarHeightHint="40"
         WindowDecorations="None"
-        TransparencyLevelHint="Mica, AcrylicBlur, Transparent"
-        TransparencyBackgroundFallback="{DynamicResource BgBase}"
+        TransparencyLevelHint="None"
         KeyDown="OnWindowKeyDown"
-        Background="Transparent"
+        Background="{DynamicResource BgBase}"
         Classes.nomotion="{Binding Settings.ReduceMotion}"
         TextOptions.TextRenderingMode="Antialias"
         RenderOptions.BitmapInterpolationMode="HighQuality"
         RenderOptions.EdgeMode="Antialias">
 
-    <Window.Resources>
-
-        <!-- ═══════════════════════════════════════════════════════════
-             右键菜单项：自绘模板
-             设计稿 242px / 项高 32 / 圆角 5 / 内边距 10 / 悬停过渡 120ms。
-             原方案只覆写默认模板里的 HeaderPresenter，悬停高亮来自两处，
-             出现「高亮跳动、移开不消失」的过渡问题；这里整体接管。
-             ═══════════════════════════════════════════════════════════ -->
-
-
-        <!-- 行右键菜单 · 全表共享单实例（原先内联在每行 DataTemplate 里，
-            虚拟化滚动每实例化一行都要白造约 40 个菜单控件，是滚动卡顿主因）-->
-
-    </Window.Resources>
-
     <Window.Styles>
-        <!-- ═══════════════════════════════════════════════════════════
-             矢量图标原语：统一 24×24 设计栅格 → Viewbox 缩放到目标尺寸
-             ═══════════════════════════════════════════════════════════ -->
+        <!-- 侧栏与标题栏通用图标原语、分段容器与页面标题 -->
         <Style Selector="Path.ic">
             <Setter Property="Fill" Value="Transparent" />
             <Setter Property="StrokeThickness" Value="1.7" />
@@ -60,36 +42,11 @@
         <Style Selector="Path.icf">
             <Setter Property="StrokeThickness" Value="0" />
         </Style>
-
-        <!-- ═══════════════════════════════════════════════════════════
-             侧边栏导航
-             ═══════════════════════════════════════════════════════════ -->
         <Style Selector="TextBlock.groupLabel">
             <Setter Property="FontSize" Value="{DynamicResource TypeMicro}" />
             <Setter Property="FontWeight" Value="Medium" />
             <Setter Property="Foreground" Value="{DynamicResource TextDim}" />
         </Style>
-
-        <!-- 侧栏折叠开关：描边走样式而非内联，悬停随前景色提亮 -->
-        <Style Selector="Button.sidebarToggle Path.ic">
-            <Setter Property="Stroke" Value="{DynamicResource TextTertiary}" />
-        </Style>
-        <Style Selector="Button.sidebarToggle:pointerover Path.ic">
-            <Setter Property="Stroke" Value="{DynamicResource TextPrimary}" />
-        </Style>
-        <!-- 侧栏窗格：低透明度填充，展开宽、折叠窄，用来表达侧栏当前宽度 -->
-        <Style Selector="Button.sidebarToggle Path.paneIc">
-            <Setter Property="Fill" Value="{DynamicResource TextTertiary}" />
-            <Setter Property="StrokeThickness" Value="0" />
-            <Setter Property="Opacity" Value="0.22" />
-        </Style>
-        <Style Selector="Button.sidebarToggle:pointerover Path.paneIc">
-            <Setter Property="Fill" Value="{DynamicResource TextPrimary}" />
-        </Style>
-
-        <!-- ═══════════════════════════════════════════════════════════
-             分段控件容器（严格对齐原型：轨道 6px 圆角 + 2px 内边距 + 2px 间距）
-             ═══════════════════════════════════════════════════════════ -->
         <Style Selector="Border.segment">
             <Setter Property="Height" Value="26" />
             <Setter Property="CornerRadius" Value="6" />
@@ -101,103 +58,6 @@
         <Style Selector="Border.segment.tall">
             <Setter Property="Height" Value="30" />
         </Style>
-
-        <!-- 段内选项（Border.segChip）已升级为原生 MVVM 的 Button.segChip，
-             视觉规格与交互状态统一定义在 App.axaml 的全局样式中 -->
-
-        <!-- ═══════════════════════════════════════════════════════════
-             系统状态规范：错误态 / 骨架屏 / 权限受限 Banner
-             ═══════════════════════════════════════════════════════════ -->
-        <Style Selector="Border.errCard">
-            <Setter Property="Background" Value="{DynamicResource DangerBg}" />
-            <Setter Property="BorderBrush" Value="{DynamicResource DangerBd}" />
-            <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="CornerRadius" Value="8" />
-            <Setter Property="Padding" Value="20" />
-        </Style>
-        <Style Selector="Border.sk">
-            <Setter Property="Height" Value="14" />
-            <Setter Property="CornerRadius" Value="4" />
-            <Setter Property="VerticalAlignment" Value="Center" />
-            <Setter Property="Background" Value="{DynamicResource BorderSoft}" />
-        </Style>
-        <Style Selector="Border.sk.faint">
-            <Setter Property="Background" Value="{DynamicResource RowLine}" />
-        </Style>
-        <Style Selector="Border.permBanner">
-            <Setter Property="Height" Value="52" />
-            <Setter Property="CornerRadius" Value="6" />
-            <Setter Property="Padding" Value="14,0,12,0" />
-            <Setter Property="Background" Value="{DynamicResource AccentSurface}" />
-            <Setter Property="BorderBrush" Value="{DynamicResource AccentBorder}" />
-            <Setter Property="BorderThickness" Value="1" />
-        </Style>
-        <Style Selector="Border.chip.ok">
-            <Setter Property="BorderBrush" Value="{DynamicResource OkBd}" />
-        </Style>
-        <Style Selector="Border.chip.ok > TextBlock">
-            <Setter Property="Foreground" Value="{DynamicResource OkFg}" />
-        </Style>
-        <Style Selector="Border.chip.alert">
-            <Setter Property="BorderBrush" Value="{DynamicResource DangerBd}" />
-        </Style>
-        <Style Selector="Border.chip.alert > TextBlock">
-            <Setter Property="Foreground" Value="{DynamicResource DangerFg}" />
-        </Style>
-        <StyleInclude Source="avares://PortKiller/Features/Settings/Styles/SettingsStyles.axaml" />
-
-        <!-- 自绘开关（Border.toggle）已升级为原生 MVVM 的 ToggleButton +
-             AppSwitch 控件主题（IsChecked 双向绑定），定义在 App.axaml -->
-
-        <!-- ═══════════════════════════════════════════════════════════
-             表格：行 / 勾选框 / 服务分类标签 / 状态胶囊 / 端口号
-             ═══════════════════════════════════════════════════════════ -->
-        <StyleInclude Source="avares://PortKiller/Features/Ports/Styles/PortListStyles.axaml" />
-
-        <Style Selector="Border.chip > TextBlock">
-            <Setter Property="FontSize" Value="{DynamicResource TypeMicro}" />
-            <Setter Property="FontWeight" Value="Medium" />
-            <Setter Property="VerticalAlignment" Value="Center" />
-            <Setter Property="Foreground" Value="{DynamicResource TextTertiary}" />
-        </Style>
-        <Style Selector="Border.chip.accent">
-            <Setter Property="Background" Value="{DynamicResource AccentSurface}" />
-            <Setter Property="BorderBrush" Value="{DynamicResource AccentBorder}" />
-        </Style>
-        <Style Selector="Border.chip.accent > TextBlock">
-            <Setter Property="Foreground" Value="{DynamicResource AccentFg}" />
-        </Style>
-        <Style Selector="Border.chip.mono > TextBlock">
-            <Setter Property="FontFamily" Value="{DynamicResource AppFontMono}" />
-            <Setter Property="Foreground" Value="{DynamicResource TextMuted}" />
-        </Style>
-
-        <!-- 标题栏更新徽章：状态来自同一个 UpdateViewModel，按钮只负责入口。 -->
-        <StyleInclude Source="avares://PortKiller/Features/Updates/Styles/UpdateBadgeStyles.axaml" />
-
-        <!-- 行内 KV -->
-        <StyleInclude Source="avares://PortKiller/Features/Ports/Styles/InspectorStyles.axaml" />
-
-        <!-- ═══════════════════════════════════════════════════════════
-             内核诊断视图
-             ═══════════════════════════════════════════════════════════ -->
-        <Style Selector="Border.svcRow">
-            <Setter Property="Height" Value="44" />
-            <Setter Property="BorderThickness" Value="0,0,0,1" />
-            <Setter Property="BorderBrush" Value="{DynamicResource RowLine}" />
-        </Style>
-
-        <!-- ═══ 列设置面板（设计稿 Menu / 列设置 326px）═══ -->
-        <StyleInclude Source="avares://PortKiller/Features/Ports/Styles/ColumnMenuStyles.axaml" />
-
-
-        <!-- 全局反馈 Toast -->
-        <Style Selector="Border.toast">
-            <Setter Property="BorderBrush" Value="{DynamicResource OkBd}" />
-        </Style>
-        <Style Selector="Border.toast.err">
-            <Setter Property="BorderBrush" Value="{DynamicResource DangerBd}" />
-        </Style>
         <Style Selector="TextBlock.pageTitle">
             <Setter Property="FontSize" Value="{DynamicResource TypeTitle}" />
             <Setter Property="FontWeight" Value="Bold" />
@@ -205,17 +65,6 @@
         </Style>
         <Style Selector="TextBlock.pageDesc">
             <Setter Property="FontSize" Value="{DynamicResource TypeBody}" />
-            <Setter Property="Foreground" Value="{DynamicResource TextMuted}" />
-            <Setter Property="TextWrapping" Value="Wrap" />
-        </Style>
-        <Style Selector="TextBlock.bannerText">
-            <Setter Property="FontSize" Value="{DynamicResource TypeBody}" />
-            <Setter Property="Foreground" Value="{DynamicResource DangerFgSoft}" />
-            <Setter Property="VerticalAlignment" Value="Center" />
-            <Setter Property="TextWrapping" Value="Wrap" />
-        </Style>
-        <Style Selector="TextBlock.note">
-            <Setter Property="FontSize" Value="{DynamicResource TypeCaption}" />
             <Setter Property="Foreground" Value="{DynamicResource TextMuted}" />
             <Setter Property="TextWrapping" Value="Wrap" />
         </Style>
@@ -282,9 +131,15 @@
                     <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center"
                                 Margin="10,0,0,0" Background="Transparent" PointerPressed="OnTitleBarPressed">
                         <!-- 侧栏折叠/展开开关 -->
-                        <Button x:Name="SidebarToggleButton" Classes="bare sidebarToggle" Width="28" Height="28" Padding="0"
+                        <Button x:Name="SidebarToggleButton" Classes="bare sidebarToggle" Theme="{StaticResource BareButtonTheme}" Width="28" Height="28" Padding="0"
                                 Command="{Binding Settings.ToggleSidebarCommand}"
                                 ToolTip.Tip="{Binding Settings.SidebarToggleTooltip}" AutomationProperties.Name="切换导航栏">
+                            <Button.Styles>
+                                <Style Selector="Button.sidebarToggle Path.ic"><Setter Property="Stroke" Value="{DynamicResource TextTertiary}" /></Style>
+                                <Style Selector="Button.sidebarToggle:pointerover Path.ic"><Setter Property="Stroke" Value="{DynamicResource TextPrimary}" /></Style>
+                                <Style Selector="Button.sidebarToggle Path.paneIc"><Setter Property="Fill" Value="{DynamicResource TextTertiary}" /><Setter Property="StrokeThickness" Value="0" /><Setter Property="Opacity" Value="0.22" /></Style>
+                                <Style Selector="Button.sidebarToggle:pointerover Path.paneIc"><Setter Property="Fill" Value="{DynamicResource TextPrimary}" /></Style>
+                            </Button.Styles>
                             <Viewbox Width="16" Height="16">
                                 <Canvas Width="24" Height="24">
                                     <!-- 窗口轮廓 -->
@@ -326,19 +181,28 @@
                                    Foreground="{DynamicResource TextTertiary}" VerticalAlignment="Center"
                                    IsVisible="{Binding !IsPortsViewVisible}" />
 
-                        <Button x:Name="VersionUpdateButton" Classes="chip" Height="22" Padding="8,0" Margin="4,0,0,0"
+                        <Button x:Name="VersionUpdateButton" Classes="chip" Theme="{StaticResource PresetChipButtonTheme}" Height="22" Padding="8,0" Margin="4,0,0,0"
                                 Content="{Binding Desktop.VersionLabel}" Command="{Binding Desktop.OpenUpdatesCommand}"
                                 ToolTip.Tip="打开软件更新" AutomationProperties.Name="打开软件更新"
                                 FontFamily="{DynamicResource AppFontUi}" FontSize="{DynamicResource TypeMicro}"
                                 VerticalAlignment="Center" />
 
-                        <Button x:Name="UpdateBadgeButton" Classes="updateBadge"
+                        <Button x:Name="UpdateBadgeButton" Classes="updateBadge" Theme="{StaticResource UpdateBadgeButtonTheme}"
                                 Classes.ready="{Binding Desktop.IsUpdateBadgeReady}"
                                 Classes.failed="{Binding Desktop.IsUpdateBadgeFailed}"
                                 IsVisible="{Binding Desktop.IsUpdateBadgeVisible}"
                                 Command="{Binding Desktop.OpenUpdateEntryCommand}"
                                 ToolTip.Tip="{Binding Desktop.UpdateBadgeTooltip}"
                                 AutomationProperties.Name="{Binding Desktop.UpdateBadgeTooltip}">
+                            <Button.Styles>
+                                <Style Selector="Path.updateBadgeIcon">
+                                    <Setter Property="Stroke" Value="{DynamicResource UpdateAccentFg}" />
+                                    <Setter Property="StrokeThickness" Value="1.8" />
+                                    <Setter Property="StrokeLineCap" Value="Round" />
+                                    <Setter Property="StrokeJoin" Value="Round" />
+                                    <Setter Property="Fill" Value="Transparent" />
+                                </Style>
+                            </Button.Styles>
                             <Viewbox Width="13" Height="13" HorizontalAlignment="Center" VerticalAlignment="Center">
                                 <Canvas Width="24" Height="24">
                                     <Path Classes="updateBadgeIcon" Data="M12 5v14m-5-5 5 5 5-5"
@@ -380,6 +244,18 @@
                         Background="{DynamicResource BgSidebar}"
                         BorderBrush="{DynamicResource BorderSoft}" BorderThickness="0,0,1,0"
                         Padding="8,12">
+                    <Border.Styles>
+                        <Style Selector="Button.nav TextBlock.navTitle"><Setter Property="Foreground" Value="{DynamicResource TextSecondary}" /></Style>
+                        <Style Selector="Button.nav Path.navIcon"><Setter Property="Stroke" Value="{DynamicResource TextMuted}" /></Style>
+                        <Style Selector="Button.nav Border.navIndicator"><Setter Property="IsVisible" Value="False" /></Style>
+                        <Style Selector="Button.nav.active TextBlock.navTitle"><Setter Property="Foreground" Value="{DynamicResource TextPrimary}" /><Setter Property="FontWeight" Value="SemiBold" /></Style>
+                        <Style Selector="Button.nav.active Path.navIcon"><Setter Property="Stroke" Value="{DynamicResource AccentFg}" /></Style>
+                        <Style Selector="Button.nav.active Border.navIndicator"><Setter Property="IsVisible" Value="True" /></Style>
+                        <Style Selector="Button.nav.collapsed Grid.navRoot"><Setter Property="HorizontalAlignment" Value="Center" /></Style>
+                        <Style Selector="Button.nav StackPanel.navGroup"><Setter Property="HorizontalAlignment" Value="Left" /></Style>
+                        <Style Selector="Button.nav.collapsed StackPanel.navGroup"><Setter Property="HorizontalAlignment" Value="Center" /></Style>
+                        <Style Selector="Button.nav.collapsed Border.navIndicator"><Setter Property="IsVisible" Value="False" /></Style>
+                    </Border.Styles>
                     <Grid RowDefinitions="Auto,Auto,*,Auto,Auto,Auto">
                         <TextBlock Grid.Row="0" Classes="groupLabel" Text="工作台" Margin="8,0,0,6"
                                    IsVisible="{Binding !Settings.IsSidebarCollapsed}" />
@@ -387,7 +263,7 @@
                         <ItemsControl Grid.Row="1" ItemsSource="{Binding Tools}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate x:DataType="shell:ToolEntry">
-                                    <Button Classes="nav" Classes.active="{Binding IsActive}"
+                                    <Button Classes="nav" Theme="{StaticResource NavButtonTheme}" Classes.active="{Binding IsActive}"
                                             Classes.collapsed="{Binding $parent[Window].((shell:ShellViewModel)DataContext).Settings.IsSidebarCollapsed}"
                                             Height="38"
                                             ToolTip.Tip="{Binding Title}"
@@ -442,11 +318,11 @@
                             <TextBlock Classes="groupLabel" Text="主题外观" Margin="6,0,0,0" />
                             <Border Classes="segment">
                                 <Grid ColumnDefinitions="*,*,*" ColumnSpacing="2">
-                                    <Button Grid.Column="0" Classes="segChip sm" Classes.active="{Binding Settings.IsThemeSystem}"
+                                    <Button Grid.Column="0" Classes="segChip sm" Theme="{StaticResource SegChipButtonTheme}" Classes.active="{Binding Settings.IsThemeSystem}"
                                             Command="{Binding Settings.SetThemeCommand}" CommandParameter="跟随系统" Content="跟随" />
-                                    <Button Grid.Column="1" Classes="segChip sm" Classes.active="{Binding Settings.IsThemeDark}"
+                                    <Button Grid.Column="1" Classes="segChip sm" Theme="{StaticResource SegChipButtonTheme}" Classes.active="{Binding Settings.IsThemeDark}"
                                             Command="{Binding Settings.SetThemeCommand}" CommandParameter="深色模式" Content="深色" />
-                                    <Button Grid.Column="2" Classes="segChip sm" Classes.active="{Binding Settings.IsThemeLight}"
+                                    <Button Grid.Column="2" Classes="segChip sm" Theme="{StaticResource SegChipButtonTheme}" Classes.active="{Binding Settings.IsThemeLight}"
                                             Command="{Binding Settings.SetThemeCommand}" CommandParameter="浅色模式" Content="浅色" />
                                 </Grid>
                             </Border>
@@ -455,7 +331,7 @@
                         <!-- 权限状态收拢区（替代原先三处重复提示与主工作区 Banner） -->
                         <StackPanel Grid.Row="5" VerticalAlignment="Bottom" Spacing="8" Margin="2,10,2,0">
                             <!-- 普通用户（展开态）：柔和提醒 + 点击提权 -->
-                            <Button Classes="tool" Height="34" Padding="10,0"
+                            <Button Classes="tool" Theme="{StaticResource ToolButtonTheme}" Height="34" Padding="10,0"
                                     Command="{Binding Desktop.RestartAsAdminCommand}"
                                     HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
                                     ToolTip.Tip="当前以普通用户身份运行，部分系统特权端口（80 / 443 / 445）无法终止。点击以管理员身份重启。">
@@ -477,7 +353,7 @@
                             </Button>
 
                             <!-- 普通用户（折叠态）：精致图标提权按钮 -->
-                            <Button Classes="tool" Height="34" Width="32" Padding="0" HorizontalAlignment="Center"
+                            <Button Classes="tool" Theme="{StaticResource ToolButtonTheme}" Height="34" Width="32" Padding="0" HorizontalAlignment="Center"
                                     Command="{Binding Desktop.RestartAsAdminCommand}"
                                     ToolTip.Tip="当前为普通权限，点击以管理员身份重启">
                                 <Button.IsVisible>
@@ -539,7 +415,7 @@
                 <Grid Grid.Column="1" Background="{DynamicResource BgBase}">
                     <ports:PortsView x:Name="PortsPage" DataContext="{Binding Ports}"
                                      IsVisible="{Binding $parent[Window].((shell:ShellViewModel)DataContext).IsPortsViewVisible}" />
-                    <ContentControl Content="{Binding VisitedKernel}" IsVisible="{Binding IsKernelViewVisible}"
+                    <ContentControl x:Name="KernelPageHost" Content="{Binding VisitedKernel}" IsVisible="{Binding IsKernelViewVisible}"
                                     HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch">
                         <ContentControl.ContentTemplate>
                             <DataTemplate>
@@ -547,7 +423,7 @@
                             </DataTemplate>
                         </ContentControl.ContentTemplate>
                     </ContentControl>
-                    <ContentControl Content="{Binding VisitedSettings}" IsVisible="{Binding IsSettingsViewVisible}"
+                    <ContentControl x:Name="SettingsPageHost" Content="{Binding VisitedSettings}" IsVisible="{Binding IsSettingsViewVisible}"
                                     HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch">
                         <ContentControl.ContentTemplate>
                             <DataTemplate>
@@ -578,7 +454,7 @@
                 <Grid ColumnDefinitions="Auto,*,Auto">
                     <!-- 左侧：实时监听控制 + 快照耗时 + Docker 状态 -->
                     <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-                        <Button Classes="statusBtn" Command="{Binding Desktop.ToggleWatchCommand}"
+                        <Button Classes="statusBtn" Theme="{StaticResource StatusBarButtonTheme}" Command="{Binding Desktop.ToggleWatchCommand}"
                                 ToolTip.Tip="点击暂停或恢复后台实时监听">
                             <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
                                 <Ellipse Width="6" Height="6" Fill="{DynamicResource OkFg}"
@@ -620,7 +496,7 @@
 
                         <Border Width="1" Height="12" Background="{DynamicResource BorderStrong}" VerticalAlignment="Center" />
 
-                        <Button Classes="statusBtn" Command="{Binding Desktop.ToggleHudCommand}"
+                        <Button Classes="statusBtn" Theme="{StaticResource StatusBarButtonTheme}" Command="{Binding Desktop.ToggleHudCommand}"
                                 ToolTip.Tip="开启 / 关闭桌面端口悬浮窗 (HUD)">
                             <StackPanel Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
                                 <Ellipse Width="6" Height="6" Fill="{DynamicResource AccentFg}"
@@ -673,7 +549,12 @@
         <!-- 按钮布局和命中均位于窗口顶边；高于缩放热区，低于菜单及模态遮罩。 -->
         <StackPanel Name="WindowControls" Orientation="Horizontal" HorizontalAlignment="Right"
                     VerticalAlignment="Top" ZIndex="10">
-            <Button Classes="wctl" Width="46" Height="40" Click="OnMinimize" ToolTip.Tip="最小化"
+            <StackPanel.Styles>
+                <Style Selector="Button.wctl Path.ic, Button.wctl-close Path.ic"><Setter Property="Stroke" Value="{DynamicResource WctlIcon}" /></Style>
+                <Style Selector="Button.wctl:pointerover Path.ic"><Setter Property="Stroke" Value="{DynamicResource WctlIconHover}" /></Style>
+                <Style Selector="Button.wctl-close:pointerover Path.ic, Button.wctl-close:pressed Path.ic"><Setter Property="Stroke" Value="#FFFFFF" /></Style>
+            </StackPanel.Styles>
+            <Button Classes="wctl" Theme="{StaticResource WindowControlButtonTheme}" Width="46" Height="40" Click="OnMinimize" ToolTip.Tip="最小化"
                     chrome:WindowDecorationProperties.ElementRole="MinimizeButton"
                     AutomationProperties.Name="最小化">
                 <Viewbox Width="11" Height="11">
@@ -683,7 +564,7 @@
                     </Canvas>
                 </Viewbox>
             </Button>
-            <Button Classes="wctl" x:Name="MaxButton" Width="46" Height="40" Click="OnToggleMaximize" ToolTip.Tip="最大化"
+            <Button Classes="wctl" Theme="{StaticResource WindowControlButtonTheme}" x:Name="MaxButton" Width="46" Height="40" Click="OnToggleMaximize" ToolTip.Tip="最大化"
                     chrome:WindowDecorationProperties.ElementRole="MaximizeButton">
                 <Viewbox Width="11" Height="11">
                     <Canvas Width="24" Height="24">
@@ -692,7 +573,7 @@
                     </Canvas>
                 </Viewbox>
             </Button>
-            <Button Classes="wctl-close" Width="46" Height="40" Click="OnClose" ToolTip.Tip="关闭"
+            <Button Classes="wctl-close" Theme="{StaticResource WindowCloseButtonTheme}" Width="46" Height="40" Click="OnClose" ToolTip.Tip="关闭"
                     chrome:WindowDecorationProperties.ElementRole="CloseButton"
                     AutomationProperties.Name="关闭">
                 <Viewbox Width="11" Height="11">
@@ -704,7 +585,11 @@
             </Button>
         </StackPanel>
 
-        <!-- Shell 确认层：公共模板与主题位于 Presentation/Styles/ConfirmationDialogs.axaml。 -->
+        <!-- Shell 确认层：样式仅作用于本 Panel 内部，不再全局污染主界面全部控件。 -->
+        <Panel ZIndex="90">
+            <Panel.Styles>
+                <StyleInclude Source="/Presentation/Styles/ConfirmationDialogs.axaml" />
+            </Panel.Styles>
         <Panel x:Name="InterceptOverlay" IsVisible="{Binding Ports.IsInterceptVisible}" ZIndex="91">
             <Border Background="{DynamicResource Scrim}" />
             <ContentControl x:Name="InterceptCard" Width="720" Margin="24" HorizontalAlignment="Center" VerticalAlignment="Center"
@@ -921,6 +806,7 @@
                     </Border>
                 </Grid>
             </ContentControl>
+        </Panel>
         </Panel>
 
         <!-- 主题切换时暂存旧画面并淡出，让整页颜色同步过渡。 -->

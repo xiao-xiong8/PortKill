@@ -227,6 +227,15 @@ public partial class PortsView
         e.Handled = true;
     }
 
+    internal void OnRowActionClick(object? sender, RoutedEventArgs e)
+    {
+        var item = ResolveItem(sender);
+        if (item == null) return;
+        if (item.ShowKillAction) OnKillRowClick(sender, e);
+        else if (item.ShowReleaseAction) OnReleaseRowClick(sender, e);
+        else if (item.ShowDiagnoseAction) OnDiagnoseRowClick(sender, e);
+    }
+
     internal void OnKillRowClick(object? sender, RoutedEventArgs e) => FocusAndRun(sender, static vm => vm.KillFocusedCommand);
 
     internal void OnReleaseRowClick(object? sender, RoutedEventArgs e) => FocusAndRun(sender, static vm => vm.ReleaseFocusedTcpCommand);

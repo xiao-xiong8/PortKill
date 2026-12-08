@@ -18,12 +18,24 @@ public sealed record HostEndpoint(IPAddress Address, int Port, PortTransport Tra
     }
     internal static bool TryParseAddress(PortKiller.Models.PortConnection row, out IPAddress address)
     {
-        if (row.LocalPort is >= 1 and <= 65535 && row.Protocol is "TCP" or "UDP"
-            && IPAddress.TryParse(row.LocalAddress, out var parsed)
-            && (parsed.AddressFamily == AddressFamily.InterNetwork ? "IPv4" : "IPv6") == row.IpVersion)
+        if (row.LocalPort is >= 1 and <= 65535 && row.Protocol is "TCP" or "UDP")
         {
-            address = parsed;
-            return true;
+            if (row.IpVersion == "IPv4")
+            {
+                if (row.LocalAddress == "0.0.0.0") { address = IPAddress.Any; return true; }
+                if (row.LocalAddress == "127.0.0.1") { address = IPAddress.Loopback; return true; }
+            }
+            else if (row.IpVersion == "IPv6")
+            {
+                if (row.LocalAddress == "::") { address = IPAddress.IPv6Any; return true; }
+                if (row.LocalAddress == "::1") { address = IPAddress.IPv6Loopback; return true; }
+            }
+            if (IPAddress.TryParse(row.LocalAddress, out var parsed)
+                && (parsed.AddressFamily == AddressFamily.InterNetwork ? "IPv4" : "IPv6") == row.IpVersion)
+            {
+                address = parsed;
+                return true;
+            }
         }
         address = null!;
         return false;

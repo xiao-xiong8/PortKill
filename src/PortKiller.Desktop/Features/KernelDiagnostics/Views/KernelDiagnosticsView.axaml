@@ -4,8 +4,27 @@
              xmlns:m="using:PortKiller.Models"
              xmlns:svc="using:PortKiller.Services"
              xmlns:views="using:PortKiller.Views"
+             xmlns:presentation="using:PortKiller.Presentation"
              x:Class="PortKiller.Features.KernelDiagnostics.KernelDiagnosticsView"
              x:DataType="vm:KernelDiagnosticsViewModel">
+    <UserControl.Styles>
+        <Style Selector="Border.svcRow"><Setter Property="Height" Value="44" /><Setter Property="BorderThickness" Value="0,0,0,1" /><Setter Property="BorderBrush" Value="{DynamicResource RowLine}" /></Style>
+        <Style Selector="TextBlock.bannerText"><Setter Property="FontSize" Value="{DynamicResource TypeBody}" /><Setter Property="Foreground" Value="{DynamicResource DangerFgSoft}" /><Setter Property="VerticalAlignment" Value="Center" /><Setter Property="TextWrapping" Value="Wrap" /></Style>
+        <Style Selector="TextBlock.sectionTitle"><Setter Property="FontSize" Value="{DynamicResource TypeCaption}" /><Setter Property="FontWeight" Value="Medium" /><Setter Property="Foreground" Value="{DynamicResource TextMuted}" /></Style>
+        <Style Selector="TextBlock.th"><Setter Property="FontSize" Value="{DynamicResource TypeCaption}" /><Setter Property="Foreground" Value="{DynamicResource TextMuted}" /><Setter Property="VerticalAlignment" Value="Center" /><Setter Property="TextTrimming" Value="CharacterEllipsis" /></Style>
+        <Style Selector="TextBlock.port"><Setter Property="FontFamily" Value="{DynamicResource AppFontMono}" /><Setter Property="FontSize" Value="{DynamicResource TypeMono}" /><Setter Property="VerticalAlignment" Value="Center" /><Setter Property="TextTrimming" Value="CharacterEllipsis" /></Style>
+        <Style Selector="TextBlock.port.sys"><Setter Property="Foreground" Value="{DynamicResource SvcSysFg}" /></Style>
+        <Style Selector="TextBlock.mono"><Setter Property="FontFamily" Value="{DynamicResource AppFontMono}" /><Setter Property="VerticalAlignment" Value="Center" /><Setter Property="TextTrimming" Value="CharacterEllipsis" /></Style>
+        <Style Selector="TextBlock.ellipsis"><Setter Property="TextTrimming" Value="CharacterEllipsis" /><Setter Property="VerticalAlignment" Value="Center" /></Style>
+        <Style Selector="Border.pill"><Setter Property="Height" Value="22" /><Setter Property="CornerRadius" Value="4" /><Setter Property="Padding" Value="8,0" /><Setter Property="BorderThickness" Value="0" /><Setter Property="HorizontalAlignment" Value="Left" /><Setter Property="VerticalAlignment" Value="Center" /></Style>
+        <Style Selector="Border.pill > TextBlock"><Setter Property="FontSize" Value="{DynamicResource TypeMicro}" /><Setter Property="VerticalAlignment" Value="Center" /></Style>
+        <Style Selector="Border.pill.kernel"><Setter Property="Background" Value="{DynamicResource PillKernelBg}" /><Setter Property="BorderBrush" Value="{DynamicResource PillKernelBd}" /></Style>
+        <Style Selector="Border.pill.kernel > TextBlock"><Setter Property="Foreground" Value="{DynamicResource PillKernelFg}" /></Style>
+        <Style Selector="Border.pill.listen"><Setter Property="Background" Value="{DynamicResource PillListenBg}" /><Setter Property="BorderBrush" Value="{DynamicResource PillListenBd}" /></Style>
+        <Style Selector="Border.pill.listen > TextBlock"><Setter Property="Foreground" Value="{DynamicResource PillListenFg}" /></Style>
+        <Style Selector="Border.pill.idle"><Setter Property="Background" Value="{DynamicResource PillIdleBg}" /><Setter Property="BorderBrush" Value="{DynamicResource PillIdleBd}" /></Style>
+        <Style Selector="Border.pill.idle > TextBlock"><Setter Property="Foreground" Value="{DynamicResource PillIdleFg}" /></Style>
+    </UserControl.Styles>
 <ScrollViewer >
                         <StackPanel Margin="24,18,24,18" Spacing="16">
                             <StackPanel Spacing="4">
@@ -54,7 +73,7 @@
                                             </Canvas>
                                         </Viewbox>
                                         <TextBlock Grid.Column="1" Classes="bannerText" Text="{Binding KernelSubheading}" />
-                                        <Button Grid.Column="2" Classes="primary" Height="30" Padding="13,0"
+                                        <Button Grid.Column="2" Classes="primary" Theme="{StaticResource PrimaryButtonTheme}" Height="30" Padding="13,0"
                                                 Content="重新诊断" FontSize="{DynamicResource TypeCaption}"
                                                 Command="{Binding RunKernelDiagnosticCommand}" VerticalAlignment="Center" />
                                     </Grid>
@@ -82,11 +101,9 @@
                                                         <Grid ColumnDefinitions="92,124,122,*,72,160">
                                                             <TextBlock Grid.Column="0" Classes="port sys"
                                                                        Text="{Binding LocalPort}" />
-                                                            <Border Grid.Column="1">
-                                                                <Border Classes="pill kernel">
-                                                                    <TextBlock Text="{Binding StatusBadge}"
-                                                                               FontFamily="{DynamicResource AppFontUi}" />
-                                                                </Border>
+                                                            <Border Grid.Column="1" Classes="pill kernel">
+                                                                <TextBlock Text="{Binding StatusBadge}"
+                                                                           FontFamily="{DynamicResource AppFontUi}" />
                                                             </Border>
                                                             <TextBlock Grid.Column="2" Classes="ellipsis" FontSize="{DynamicResource TypeBody}"
                                                                        FontWeight="Medium"
@@ -99,11 +116,8 @@
                                                                        Foreground="{DynamicResource TextTertiary}"
                                                                        Text="{Binding Pid}" />
                                                             <TextBlock Grid.Column="5" Classes="mono" FontSize="{DynamicResource TypeMonoCaption}"
-                                                                       Foreground="{DynamicResource TextMuted}">
-                                                                <Run Text="{Binding Protocol}" />
-                                                                <Run Text=" · " />
-                                                                <Run Text="{Binding IpVersion}" />
-                                                            </TextBlock>
+                                                                       Foreground="{DynamicResource TextMuted}"
+                                                                       Text="{Binding ProtocolAndIp}" />
                                                         </Grid>
                                                     </Border>
                                                 </DataTemplate>
@@ -135,12 +149,10 @@
                                                             <TextBlock Grid.Column="1" Classes="ellipsis" FontSize="{DynamicResource TypeCaption}"
                                                                        Foreground="{DynamicResource TextTertiary}"
                                                                        Text="{Binding DisplayName}" />
-                                                            <Border Grid.Column="2">
-                                                                <Border Classes="pill"
-                                                                        Classes.listen="{Binding IsRunning}"
-                                                                        Classes.idle="{Binding IsStopped}">
-                                                                    <TextBlock Text="{Binding StateText}" />
-                                                                </Border>
+                                                            <Border Grid.Column="2" Classes="pill"
+                                                                    Classes.listen="{Binding IsRunning}"
+                                                                    Classes.idle="{Binding IsStopped}">
+                                                                <TextBlock Text="{Binding StateText}" />
                                                             </Border>
                                                         </Grid>
                                                     </Border>
@@ -159,10 +171,10 @@
                                                 <TextBlock Grid.Column="0" Text="诊断报告 · URLACL 与处置建议"
                                                            FontSize="{DynamicResource TypeCaption}" FontWeight="SemiBold"
                                                            Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" />
-                                                <Button Grid.Column="1" Classes="tool" Height="26" Padding="10,0"
+                                                <Button Grid.Column="1" Classes="tool" Theme="{StaticResource ToolButtonTheme}" Height="26" Padding="10,0"
                                                         FontSize="{DynamicResource TypeCaption}"
                                                         Content="复制诊断报告" Command="{Binding CopyReportCommand}" />
-                                                <Button Grid.Column="2" Classes="primary" Height="26" Padding="10,0"
+                                                <Button Grid.Column="2" Classes="primary" Theme="{StaticResource PrimaryButtonTheme}" Height="26" Padding="10,0"
                                                         FontSize="{DynamicResource TypeCaption}"
                                                         Content="打开 services.msc" Command="{Binding OpenServicesManagerCommand}" />
                                             </Grid>

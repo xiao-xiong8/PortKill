@@ -4,11 +4,33 @@
              xmlns:m="using:PortKiller.Models"
              xmlns:svc="using:PortKiller.Services"
              xmlns:views="using:PortKiller.Views"
+             xmlns:pres="using:PortKiller.Presentation"
              x:Class="PortKiller.Features.Ports.PortsView"
              x:DataType="vm:PortsViewModel">
+    <UserControl.Styles>
+        <StyleInclude Source="/Features/Ports/Styles/PortListStyles.axaml" />
+        <StyleInclude Source="/Features/Ports/Styles/ColumnMenuStyles.axaml" />
+    </UserControl.Styles>
 <UserControl.Resources>
 
         <ContextMenu x:Key="RowCtxMenu" Classes="ctx" x:DataType="m:PortConnectionItem">
+            <ContextMenu.Styles>
+                <Style Selector="ContextMenu.ctx">
+                    <Setter Property="Background" Value="{DynamicResource MenuSurface}" />
+                    <Setter Property="BorderBrush" Value="{DynamicResource MenuBorder}" />
+                    <Setter Property="Padding" Value="5" />
+                    <Setter Property="MinWidth" Value="242" />
+                    <Setter Property="FontSize" Value="{DynamicResource TypeBody}" />
+                </Style>
+                <Style Selector="ContextMenu.ctx MenuItem">
+                    <Setter Property="Theme" Value="{StaticResource AppMenuItem}" />
+                </Style>
+                <Style Selector="ContextMenu.ctx Separator">
+                    <Setter Property="Height" Value="1" />
+                    <Setter Property="Margin" Value="5,5" />
+                    <Setter Property="Background" Value="{DynamicResource MenuBorder}" />
+                </Style>
+            </ContextMenu.Styles>
             <MenuItem Click="OnCtxCopyRow">
                 <MenuItem.Header>
                     <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="9">
@@ -121,7 +143,7 @@
                                                      Text="{Binding SearchText, Mode=TwoWay}"
                                                      PlaceholderText="搜索软件 / 进程 / 端口 / PID"
                                                      VerticalContentAlignment="Center" />
-                                            <Button Grid.Column="2" Classes="bare" Width="16" Height="16"
+                                            <Button Grid.Column="2" Classes="bare" Theme="{StaticResource BareButtonTheme}" Width="16" Height="16"
                                                     Click="OnClearSearch"
                                                     IsVisible="{Binding SearchText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
                                                     VerticalAlignment="Center" Padding="0">
@@ -148,6 +170,7 @@
                                               SelectedItem="{Binding SelectedState, Mode=TwoWay}" />
 
                                     <Button x:Name="ToolbarFilterButton" Grid.Column="4" Classes="filterToggle"
+                                            Theme="{StaticResource FilterToggleButtonTheme}"
                                             Classes.active="{Binding IsAdvancedFilterOpen}"
                                             Height="34" Padding="10,0"
                                             Command="{Binding ToggleAdvancedFilterCommand}"
@@ -165,7 +188,7 @@
                                         </StackPanel>
                                     </Button>
 
-                                    <Button x:Name="ToolbarRefreshButton" Grid.Column="5" Classes="tool" Padding="10,0" Height="34"
+                                    <Button x:Name="ToolbarRefreshButton" Grid.Column="5" Classes="tool" Theme="{StaticResource ToolButtonTheme}" Padding="10,0" Height="34"
                                             Command="{Binding RefreshCommand}">
                                         <StackPanel Orientation="Horizontal" Spacing="6">
                                             <Viewbox Width="13" Height="13" VerticalAlignment="Center">
@@ -180,7 +203,7 @@
                                         </StackPanel>
                                     </Button>
 
-                                    <Button x:Name="ToolbarColumnsButton" Grid.Column="6" Classes="tool" Width="36" Height="34"
+                                    <Button x:Name="ToolbarColumnsButton" Grid.Column="6" Classes="tool" Theme="{StaticResource ToolButtonTheme}" Width="36" Height="34"
                                             Click="OnColumnSettingsClick" ToolTip.Tip="列设置">
                                         <Viewbox Width="14" Height="14">
                                             <Canvas Width="24" Height="24">
@@ -192,7 +215,7 @@
                                         </Viewbox>
                                     </Button>
 
-                                    <Button x:Name="ToolbarReleaseButton" Grid.Column="7" Classes="primary" Height="34" Padding="13,0"
+                                    <Button x:Name="ToolbarReleaseButton" Grid.Column="7" Classes="primary" Theme="{StaticResource PrimaryButtonTheme}" Height="34" Padding="13,0"
                                             Command="{Binding ReleaseAllTimeWaitCommand}"
                                             ToolTip.Tip="清理 IPv4 TCP TIME_WAIT；监听端口请使用终止或诊断">
                                         <StackPanel Orientation="Horizontal" Spacing="6">
@@ -210,7 +233,7 @@
                                 <!-- ② 紧凑统计筛选胶囊条（单行 32px 高，替代原先 5 张占空大卡） -->
                                 <Grid ColumnDefinitions="*,Auto">
                                     <WrapPanel Grid.Column="0" Orientation="Horizontal">
-                                        <Button Classes="statPill" Margin="0,0,8,0"
+                                        <Button Classes="statPill" Theme="{StaticResource StatPillButtonTheme}" Margin="0,0,8,0"
                                                 Classes.active="{Binding IsStatAllActive}"
                                                 Command="{Binding FilterByStatCommand}" CommandParameter="all"
                                                 ToolTip.Tip="显示全部活跃端口">
@@ -222,7 +245,7 @@
                                             </StackPanel>
                                         </Button>
 
-                                        <Button Classes="statPill" Margin="0,0,8,0"
+                                        <Button Classes="statPill" Theme="{StaticResource StatPillButtonTheme}" Margin="0,0,8,0"
                                                 Classes.active="{Binding IsStatListenActive}"
                                                 Command="{Binding FilterByStatCommand}" CommandParameter="listen"
                                                 ToolTip.Tip="只看 LISTENING（再点一次取消）">
@@ -235,7 +258,7 @@
                                             </StackPanel>
                                         </Button>
 
-                                        <Button Classes="statPill" Margin="0,0,8,0"
+                                        <Button Classes="statPill" Theme="{StaticResource StatPillButtonTheme}" Margin="0,0,8,0"
                                                 Classes.active="{Binding IsStatEstablishedActive}"
                                                 Command="{Binding FilterByStatCommand}" CommandParameter="established"
                                                 ToolTip.Tip="只看 ESTABLISHED（再点一次取消）">
@@ -248,7 +271,7 @@
                                             </StackPanel>
                                         </Button>
 
-                                        <Button Classes="statPill" Margin="0,0,8,0"
+                                        <Button Classes="statPill" Theme="{StaticResource StatPillButtonTheme}" Margin="0,0,8,0"
                                                 Classes.active="{Binding IsStatTimeWaitActive}"
                                                 Command="{Binding FilterByStatCommand}" CommandParameter="timewait"
                                                 ToolTip.Tip="只看 TIME_WAIT（再点一次取消）">
@@ -261,7 +284,7 @@
                                             </StackPanel>
                                         </Button>
 
-                                        <Button Classes="statPill"
+                                        <Button Classes="statPill" Theme="{StaticResource StatPillButtonTheme}"
                                                 Classes.active="{Binding IsStatKernelActive}"
                                                 Command="{Binding FilterByStatCommand}" CommandParameter="kernel"
                                                 ToolTip.Tip="只看内核服务（再点一次取消）">
@@ -295,7 +318,7 @@
                                                       SelectedItem="{Binding ExactFamily, Mode=TwoWay}" />
                                             <ComboBox Width="134" MinHeight="32" Height="32" Margin="0,0,8,4" ItemsSource="{Binding ExactOwnerOptions}"
                                                       SelectedItem="{Binding ExactOwner, Mode=TwoWay}" />
-                                            <Button Classes="tool" Height="32" Padding="12,0" Margin="0,0,8,4" Content="清除条件"
+                                            <Button Classes="tool" Theme="{StaticResource ToolButtonTheme}" Height="32" Padding="12,0" Margin="0,0,8,4" Content="清除条件"
                                                     IsEnabled="{Binding HasActiveExactFilters}"
                                                     Command="{Binding ClearExactFiltersCommand}" />
                                         </WrapPanel>
@@ -306,10 +329,10 @@
                                             <TextBlock Grid.Column="0" Text="{Binding DockerStatusText}" TextWrapping="Wrap"
                                                        FontSize="{DynamicResource TypeCaption}" Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center" />
                                             <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-                                                <Button Classes="tool" Height="28" Padding="10,0" Content="继续观察容器操作"
+                                                <Button Classes="tool" Theme="{StaticResource ToolButtonTheme}" Height="28" Padding="10,0" Content="继续观察容器操作"
                                                         FontSize="{DynamicResource TypeCaption}"
                                                         IsVisible="{Binding HasPendingDockerStop}" Command="{Binding ContinueDockerStopCommand}" CommandParameter="{Binding ConfirmationId}" />
-                                                <Button Classes="tool" Height="28" Padding="10,0" Content="查看重启策略恢复记录"
+                                                <Button Classes="tool" Theme="{StaticResource ToolButtonTheme}" Height="28" Padding="10,0" Content="查看重启策略恢复记录"
                                                         FontSize="{DynamicResource TypeCaption}"
                                                         Command="{Binding ReviewDockerPolicyCommand}" />
                                             </StackPanel>
@@ -319,7 +342,7 @@
                             </StackPanel>
                         </Grid>
 
-                        <!-- ④ 数据表格（底部无缝衔接全局状态栏，无冗余占高） -->
+                        <!-- ④ 数据表格（底部无缝衔接全局状态栏，ClipToBounds=True 自动跳过被裁剪的外投影计算） -->
                         <Border Grid.Row="1" Classes="card" Margin="16,10,16,14" ClipToBounds="True">
                             <Grid RowDefinitions="Auto,*">
 
@@ -343,10 +366,10 @@
                                         <TextBlock Grid.Column="1" Text="{Binding SelectionSummary}" FontSize="{DynamicResource TypeBody}"
                                                    FontWeight="Medium" Foreground="{DynamicResource AccentSoft}"
                                                    VerticalAlignment="Center" />
-                                        <Button Grid.Column="2" Classes="batch-danger" Height="28" Padding="12,0"
+                                        <Button Grid.Column="2" Classes="batch-danger" Theme="{StaticResource BatchDangerButtonTheme}" Height="28" Padding="12,0"
                                                 Content="终止所选" FontSize="{DynamicResource TypeCaption}"
                                                 Command="{Binding KillCheckedCommand}" />
-                                        <Button Grid.Column="3" Classes="tool" Height="28" Padding="12,0"
+                                        <Button Grid.Column="3" Classes="tool" Theme="{StaticResource ToolButtonTheme}" Height="28" Padding="12,0"
                                                 Content="取消选择" FontSize="{DynamicResource TypeCaption}"
                                                 Command="{Binding ClearSelectionCommand}" />
                                     </Grid>
@@ -380,234 +403,136 @@
                                             </Border>
 
                                             <!-- 端口 · 逻辑列 0 -->
-                                            <Border Grid.Column="{Binding ColIdx0}" Classes="thCell" Tag="0"
-                                                    IsVisible="{Binding IsColVisible0}"
-                                                    PointerPressed="OnHeaderSortPressed">
-                                                <Grid>
+                                            <Border Grid.Column="{Binding ColIdx0}" Classes="thCell" Tag="0" IsVisible="{Binding IsColVisible0}" PointerPressed="OnHeaderSortPressed">
+                                                <Panel>
                                                     <StackPanel Orientation="Horizontal" Spacing="6" Margin="8,0,0,0" VerticalAlignment="Center">
                                                         <TextBlock Classes="th" Text="端口" />
                                                         <Viewbox Width="12" Height="12" VerticalAlignment="Center">
-                                                            <Panel Width="24" Height="24">
-                                                                <Canvas Width="24" Height="24" IsVisible="{Binding IsSort0None}">
-                                                                    <Path Classes="ic thIdleArrow" StrokeThickness="2" Stroke="{DynamicResource SortIdle}" Data="M6.5 10 12 5.5 17.5 10" />
-                                                                    <Path Classes="ic thIdleArrow" StrokeThickness="2" Stroke="{DynamicResource SortIdle}" Data="M6.5 14 12 18.5 17.5 14" />
-                                                                </Canvas>
-                                                                <Canvas Width="24" Height="24" IsVisible="{Binding IsSort0Asc}">
-                                                                    <Path Classes="ic" StrokeThickness="2.2" Stroke="{DynamicResource AccentFg}" Data="M12 19V6" />
-                                                                    <Path Classes="ic" StrokeThickness="2.2" Stroke="{DynamicResource AccentFg}" Data="M6.5 11.5 12 6l5.5 5.5" />
-                                                                </Canvas>
-                                                                <Canvas Width="24" Height="24" IsVisible="{Binding IsSort0Desc}">
-                                                                    <Path Classes="ic" StrokeThickness="2.2" Stroke="{DynamicResource AccentFg}" Data="M12 5v13" />
-                                                                    <Path Classes="ic" StrokeThickness="2.2" Stroke="{DynamicResource AccentFg}" Data="M6.5 12.5 12 18l5.5-5.5" />
-                                                                </Canvas>
-                                                            </Panel>
+                                                            <Canvas Width="24" Height="24">
+                                                                <Path Classes="ic thIdleArrow" StrokeThickness="2" Stroke="{DynamicResource SortIdle}" IsVisible="{Binding IsSort0None}" Data="M6.5 10 12 5.5 17.5 10 M6.5 14 12 18.5 17.5 14" />
+                                                                <Path Classes="ic" StrokeThickness="2.2" Stroke="{DynamicResource AccentFg}" IsVisible="{Binding IsSort0Asc}" Data="M12 19V6 M6.5 11.5 12 6l5.5 5.5" />
+                                                                <Path Classes="ic" StrokeThickness="2.2" Stroke="{DynamicResource AccentFg}" IsVisible="{Binding IsSort0Desc}" Data="M12 5v13 M6.5 12.5 12 18l5.5-5.5" />
+                                                            </Canvas>
                                                         </Viewbox>
                                                     </StackPanel>
-                                                    <Border Classes="colHandle" Tag="0" PointerPressed="OnColHandlePressed"
-                                                            VerticalAlignment="Stretch" HorizontalAlignment="Right" Width="7"
-                                                            Background="Transparent" Cursor="SizeWestEast">
-                                                        <Border Classes="colHandleBar" Width="1" Height="14" CornerRadius="2"
-                                                                Background="{DynamicResource HandleBar}" VerticalAlignment="Center" />
+                                                    <Border Classes="colHandle" Tag="0" PointerPressed="OnColHandlePressed" VerticalAlignment="Stretch" HorizontalAlignment="Right" Width="7" Background="Transparent" Cursor="SizeWestEast">
+                                                        <Border Classes="colHandleBar" Width="1" Height="14" CornerRadius="2" Background="{DynamicResource HandleBar}" VerticalAlignment="Center" />
                                                     </Border>
-                                                </Grid>
+                                                </Panel>
                                             </Border>
 
                                             <!-- 状态 · 逻辑列 1 -->
-                                            <Border Grid.Column="{Binding ColIdx1}" Classes="thCell" Tag="1"
-                                                    IsVisible="{Binding IsColVisible1}"
-                                                    PointerPressed="OnHeaderSortPressed">
-                                                <Grid>
+                                            <Border Grid.Column="{Binding ColIdx1}" Classes="thCell" Tag="1" IsVisible="{Binding IsColVisible1}" PointerPressed="OnHeaderSortPressed">
+                                                <Panel>
                                                     <StackPanel Orientation="Horizontal" Spacing="6" Margin="8,0,0,0" VerticalAlignment="Center">
                                                         <TextBlock Classes="th" Text="状态" />
                                                         <Viewbox Width="12" Height="12" VerticalAlignment="Center">
-                                                            <Panel Width="24" Height="24">
-                                                                <Canvas Width="24" Height="24" IsVisible="{Binding IsSort1None}">
-                                                                    <Path Classes="ic thIdleArrow" StrokeThickness="2" Stroke="{DynamicResource SortIdle}" Data="M6.5 10 12 5.5 17.5 10" />
-                                                                    <Path Classes="ic thIdleArrow" StrokeThickness="2" Stroke="{DynamicResource SortIdle}" Data="M6.5 14 12 18.5 17.5 14" />
-                                                                </Canvas>
-                                                                <Canvas Width="24" Height="24" IsVisible="{Binding IsSort1Asc}">
-                                                                    <Path Classes="ic" StrokeThickness="2.2" Stroke="{DynamicResource AccentFg}" Data="M12 19V6" />
-                                                                    <Path Classes="ic" StrokeThickness="2.2" Stroke="{DynamicResource AccentFg}" Data="M6.5 11.5 12 6l5.5 5.5" />
-                                                                </Canvas>
-                                                                <Canvas Width="24" Height="24" IsVisible="{Binding IsSort1Desc}">
-                                                                    <Path Classes="ic" StrokeThickness="2.2" Stroke="{DynamicResource AccentFg}" Data="M12 5v13" />
-                                                                    <Path Classes="ic" StrokeThickness="2.2" Stroke="{DynamicResource AccentFg}" Data="M6.5 12.5 12 18l5.5-5.5" />
-                                                                </Canvas>
-                                                            </Panel>
+                                                            <Canvas Width="24" Height="24">
+                                                                <Path Classes="ic thIdleArrow" StrokeThickness="2" Stroke="{DynamicResource SortIdle}" IsVisible="{Binding IsSort1None}" Data="M6.5 10 12 5.5 17.5 10 M6.5 14 12 18.5 17.5 14" />
+                                                                <Path Classes="ic" StrokeThickness="2.2" Stroke="{DynamicResource AccentFg}" IsVisible="{Binding IsSort1Asc}" Data="M12 19V6 M6.5 11.5 12 6l5.5 5.5" />
+                                                                <Path Classes="ic" StrokeThickness="2.2" Stroke="{DynamicResource AccentFg}" IsVisible="{Binding IsSort1Desc}" Data="M12 5v13 M6.5 12.5 12 18l5.5-5.5" />
+                                                            </Canvas>
                                                         </Viewbox>
                                                     </StackPanel>
-                                                    <Border Classes="colHandle" Tag="1" PointerPressed="OnColHandlePressed"
-                                                            VerticalAlignment="Stretch" HorizontalAlignment="Right" Width="7"
-                                                            Background="Transparent" Cursor="SizeWestEast">
-                                                        <Border Classes="colHandleBar" Width="1" Height="14" CornerRadius="2"
-                                                                Background="{DynamicResource HandleBar}" VerticalAlignment="Center" />
+                                                    <Border Classes="colHandle" Tag="1" PointerPressed="OnColHandlePressed" VerticalAlignment="Stretch" HorizontalAlignment="Right" Width="7" Background="Transparent" Cursor="SizeWestEast">
+                                                        <Border Classes="colHandleBar" Width="1" Height="14" CornerRadius="2" Background="{DynamicResource HandleBar}" VerticalAlignment="Center" />
                                                     </Border>
-                                                </Grid>
+                                                </Panel>
                                             </Border>
 
                                             <!-- 服务分类 · 逻辑列 2 -->
-                                            <Border Grid.Column="{Binding ColIdx2}" Classes="thCell" Tag="2"
-                                                    IsVisible="{Binding IsColVisible2}"
-                                                    PointerPressed="OnHeaderSortPressed">
-                                                <Grid>
+                                            <Border Grid.Column="{Binding ColIdx2}" Classes="thCell" Tag="2" IsVisible="{Binding IsColVisible2}" PointerPressed="OnHeaderSortPressed">
+                                                <Panel>
                                                     <StackPanel Orientation="Horizontal" Spacing="6" Margin="8,0,0,0" VerticalAlignment="Center">
                                                         <TextBlock Classes="th" Text="服务分类" />
                                                         <Viewbox Width="12" Height="12" VerticalAlignment="Center">
-                                                            <Panel Width="24" Height="24">
-                                                                <Canvas Width="24" Height="24" IsVisible="{Binding IsSort2None}">
-                                                                    <Path Classes="ic thIdleArrow" StrokeThickness="2" Stroke="{DynamicResource SortIdle}" Data="M6.5 10 12 5.5 17.5 10" />
-                                                                    <Path Classes="ic thIdleArrow" StrokeThickness="2" Stroke="{DynamicResource SortIdle}" Data="M6.5 14 12 18.5 17.5 14" />
-                                                                </Canvas>
-                                                                <Canvas Width="24" Height="24" IsVisible="{Binding IsSort2Asc}">
-                                                                    <Path Classes="ic" StrokeThickness="2.2" Stroke="{DynamicResource AccentFg}" Data="M12 19V6" />
-                                                                    <Path Classes="ic" StrokeThickness="2.2" Stroke="{DynamicResource AccentFg}" Data="M6.5 11.5 12 6l5.5 5.5" />
-                                                                </Canvas>
-                                                                <Canvas Width="24" Height="24" IsVisible="{Binding IsSort2Desc}">
-                                                                    <Path Classes="ic" StrokeThickness="2.2" Stroke="{DynamicResource AccentFg}" Data="M12 5v13" />
-                                                                    <Path Classes="ic" StrokeThickness="2.2" Stroke="{DynamicResource AccentFg}" Data="M6.5 12.5 12 18l5.5-5.5" />
-                                                                </Canvas>
-                                                            </Panel>
+                                                            <Canvas Width="24" Height="24">
+                                                                <Path Classes="ic thIdleArrow" StrokeThickness="2" Stroke="{DynamicResource SortIdle}" IsVisible="{Binding IsSort2None}" Data="M6.5 10 12 5.5 17.5 10 M6.5 14 12 18.5 17.5 14" />
+                                                                <Path Classes="ic" StrokeThickness="2.2" Stroke="{DynamicResource AccentFg}" IsVisible="{Binding IsSort2Asc}" Data="M12 19V6 M6.5 11.5 12 6l5.5 5.5" />
+                                                                <Path Classes="ic" StrokeThickness="2.2" Stroke="{DynamicResource AccentFg}" IsVisible="{Binding IsSort2Desc}" Data="M12 5v13 M6.5 12.5 12 18l5.5-5.5" />
+                                                            </Canvas>
                                                         </Viewbox>
                                                     </StackPanel>
-                                                    <Border Classes="colHandle" Tag="2" PointerPressed="OnColHandlePressed"
-                                                            VerticalAlignment="Stretch" HorizontalAlignment="Right" Width="7"
-                                                            Background="Transparent" Cursor="SizeWestEast">
-                                                        <Border Classes="colHandleBar" Width="1" Height="14" CornerRadius="2"
-                                                                Background="{DynamicResource HandleBar}" VerticalAlignment="Center" />
+                                                    <Border Classes="colHandle" Tag="2" PointerPressed="OnColHandlePressed" VerticalAlignment="Stretch" HorizontalAlignment="Right" Width="7" Background="Transparent" Cursor="SizeWestEast">
+                                                        <Border Classes="colHandleBar" Width="1" Height="14" CornerRadius="2" Background="{DynamicResource HandleBar}" VerticalAlignment="Center" />
                                                     </Border>
-                                                </Grid>
+                                                </Panel>
                                             </Border>
 
                                             <!-- 应用名称 · 逻辑列 7 -->
-                                            <Border Grid.Column="{Binding ColIdx7}" Classes="thCell" Tag="7"
-                                                    IsVisible="{Binding IsColVisible7}"
-                                                    PointerPressed="OnHeaderSortPressed">
-                                                <Grid>
+                                            <Border Grid.Column="{Binding ColIdx7}" Classes="thCell" Tag="7" IsVisible="{Binding IsColVisible7}" PointerPressed="OnHeaderSortPressed">
+                                                <Panel>
                                                     <StackPanel Orientation="Horizontal" Spacing="6" Margin="8,0,0,0" VerticalAlignment="Center">
                                                         <TextBlock Classes="th" Text="应用名称" />
                                                         <Viewbox Width="12" Height="12" VerticalAlignment="Center">
-                                                            <Panel Width="24" Height="24">
-                                                                <Canvas Width="24" Height="24" IsVisible="{Binding IsSort7None}">
-                                                                    <Path Classes="ic thIdleArrow" StrokeThickness="2" Stroke="{DynamicResource SortIdle}" Data="M6.5 10 12 5.5 17.5 10" />
-                                                                    <Path Classes="ic thIdleArrow" StrokeThickness="2" Stroke="{DynamicResource SortIdle}" Data="M6.5 14 12 18.5 17.5 14" />
-                                                                </Canvas>
-                                                                <Canvas Width="24" Height="24" IsVisible="{Binding IsSort7Asc}">
-                                                                    <Path Classes="ic" StrokeThickness="2.2" Stroke="{DynamicResource AccentFg}" Data="M12 19V6" />
-                                                                    <Path Classes="ic" StrokeThickness="2.2" Stroke="{DynamicResource AccentFg}" Data="M6.5 11.5 12 6l5.5 5.5" />
-                                                                </Canvas>
-                                                                <Canvas Width="24" Height="24" IsVisible="{Binding IsSort7Desc}">
-                                                                    <Path Classes="ic" StrokeThickness="2.2" Stroke="{DynamicResource AccentFg}" Data="M12 5v13" />
-                                                                    <Path Classes="ic" StrokeThickness="2.2" Stroke="{DynamicResource AccentFg}" Data="M6.5 12.5 12 18l5.5-5.5" />
-                                                                </Canvas>
-                                                            </Panel>
+                                                            <Canvas Width="24" Height="24">
+                                                                <Path Classes="ic thIdleArrow" StrokeThickness="2" Stroke="{DynamicResource SortIdle}" IsVisible="{Binding IsSort7None}" Data="M6.5 10 12 5.5 17.5 10 M6.5 14 12 18.5 17.5 14" />
+                                                                <Path Classes="ic" StrokeThickness="2.2" Stroke="{DynamicResource AccentFg}" IsVisible="{Binding IsSort7Asc}" Data="M12 19V6 M6.5 11.5 12 6l5.5 5.5" />
+                                                                <Path Classes="ic" StrokeThickness="2.2" Stroke="{DynamicResource AccentFg}" IsVisible="{Binding IsSort7Desc}" Data="M12 5v13 M6.5 12.5 12 18l5.5-5.5" />
+                                                            </Canvas>
                                                         </Viewbox>
                                                     </StackPanel>
-                                                    <Border Classes="colHandle" Tag="7" PointerPressed="OnColHandlePressed"
-                                                            VerticalAlignment="Stretch" HorizontalAlignment="Right" Width="7"
-                                                            Background="Transparent" Cursor="SizeWestEast">
-                                                        <Border Classes="colHandleBar" Width="1" Height="14" CornerRadius="2"
-                                                                Background="{DynamicResource HandleBar}" VerticalAlignment="Center" />
+                                                    <Border Classes="colHandle" Tag="7" PointerPressed="OnColHandlePressed" VerticalAlignment="Stretch" HorizontalAlignment="Right" Width="7" Background="Transparent" Cursor="SizeWestEast">
+                                                        <Border Classes="colHandleBar" Width="1" Height="14" CornerRadius="2" Background="{DynamicResource HandleBar}" VerticalAlignment="Center" />
                                                     </Border>
-                                                </Grid>
+                                                </Panel>
                                             </Border>
 
-                                            <!-- 进程名 · 逻辑列 3（与其他业务列使用同一套像素宽度拖拽） -->
-                                            <Border Grid.Column="{Binding ColIdx3}" Classes="thCell" Tag="3"
-                                                    IsVisible="{Binding IsColVisible3}"
-                                                    PointerPressed="OnHeaderSortPressed">
-                                                <Grid>
+                                            <!-- 进程名 · 逻辑列 3 -->
+                                            <Border Grid.Column="{Binding ColIdx3}" Classes="thCell" Tag="3" IsVisible="{Binding IsColVisible3}" PointerPressed="OnHeaderSortPressed">
+                                                <Panel>
                                                     <StackPanel Orientation="Horizontal" Spacing="6" Margin="8,0,0,0" VerticalAlignment="Center">
                                                         <TextBlock Classes="th" Text="进程名" />
                                                         <Viewbox Width="12" Height="12" VerticalAlignment="Center">
-                                                            <Panel Width="24" Height="24">
-                                                                <Canvas Width="24" Height="24" IsVisible="{Binding IsSort3None}">
-                                                                    <Path Classes="ic thIdleArrow" StrokeThickness="2" Stroke="{DynamicResource SortIdle}" Data="M6.5 10 12 5.5 17.5 10" />
-                                                                    <Path Classes="ic thIdleArrow" StrokeThickness="2" Stroke="{DynamicResource SortIdle}" Data="M6.5 14 12 18.5 17.5 14" />
-                                                                </Canvas>
-                                                                <Canvas Width="24" Height="24" IsVisible="{Binding IsSort3Asc}">
-                                                                    <Path Classes="ic" StrokeThickness="2.2" Stroke="{DynamicResource AccentFg}" Data="M12 19V6" />
-                                                                    <Path Classes="ic" StrokeThickness="2.2" Stroke="{DynamicResource AccentFg}" Data="M6.5 11.5 12 6l5.5 5.5" />
-                                                                </Canvas>
-                                                                <Canvas Width="24" Height="24" IsVisible="{Binding IsSort3Desc}">
-                                                                    <Path Classes="ic" StrokeThickness="2.2" Stroke="{DynamicResource AccentFg}" Data="M12 5v13" />
-                                                                    <Path Classes="ic" StrokeThickness="2.2" Stroke="{DynamicResource AccentFg}" Data="M6.5 12.5 12 18l5.5-5.5" />
-                                                                </Canvas>
-                                                            </Panel>
+                                                            <Canvas Width="24" Height="24">
+                                                                <Path Classes="ic thIdleArrow" StrokeThickness="2" Stroke="{DynamicResource SortIdle}" IsVisible="{Binding IsSort3None}" Data="M6.5 10 12 5.5 17.5 10 M6.5 14 12 18.5 17.5 14" />
+                                                                <Path Classes="ic" StrokeThickness="2.2" Stroke="{DynamicResource AccentFg}" IsVisible="{Binding IsSort3Asc}" Data="M12 19V6 M6.5 11.5 12 6l5.5 5.5" />
+                                                                <Path Classes="ic" StrokeThickness="2.2" Stroke="{DynamicResource AccentFg}" IsVisible="{Binding IsSort3Desc}" Data="M12 5v13 M6.5 12.5 12 18l5.5-5.5" />
+                                                            </Canvas>
                                                         </Viewbox>
                                                     </StackPanel>
-                                                    <Border Classes="colHandle" Tag="3" PointerPressed="OnColHandlePressed"
-                                                            VerticalAlignment="Stretch" HorizontalAlignment="Right" Width="7"
-                                                            Background="Transparent" Cursor="SizeWestEast">
-                                                        <Border Classes="colHandleBar" Width="1" Height="14" CornerRadius="2"
-                                                                Background="{DynamicResource HandleBar}" VerticalAlignment="Center" />
+                                                    <Border Classes="colHandle" Tag="3" PointerPressed="OnColHandlePressed" VerticalAlignment="Stretch" HorizontalAlignment="Right" Width="7" Background="Transparent" Cursor="SizeWestEast">
+                                                        <Border Classes="colHandleBar" Width="1" Height="14" CornerRadius="2" Background="{DynamicResource HandleBar}" VerticalAlignment="Center" />
                                                     </Border>
-                                                </Grid>
+                                                </Panel>
                                             </Border>
 
                                             <!-- PID · 逻辑列 4 -->
-                                            <Border Grid.Column="{Binding ColIdx4}" Classes="thCell" Tag="4"
-                                                    IsVisible="{Binding IsColVisible4}"
-                                                    PointerPressed="OnHeaderSortPressed">
-                                                <Grid>
+                                            <Border Grid.Column="{Binding ColIdx4}" Classes="thCell" Tag="4" IsVisible="{Binding IsColVisible4}" PointerPressed="OnHeaderSortPressed">
+                                                <Panel>
                                                     <StackPanel Orientation="Horizontal" Spacing="6" Margin="8,0,0,0" VerticalAlignment="Center">
                                                         <TextBlock Classes="th" Text="PID" FontFamily="{DynamicResource AppFontUi}" />
                                                         <Viewbox Width="12" Height="12" VerticalAlignment="Center">
-                                                            <Panel Width="24" Height="24">
-                                                                <Canvas Width="24" Height="24" IsVisible="{Binding IsSort4None}">
-                                                                    <Path Classes="ic thIdleArrow" StrokeThickness="2" Stroke="{DynamicResource SortIdle}" Data="M6.5 10 12 5.5 17.5 10" />
-                                                                    <Path Classes="ic thIdleArrow" StrokeThickness="2" Stroke="{DynamicResource SortIdle}" Data="M6.5 14 12 18.5 17.5 14" />
-                                                                </Canvas>
-                                                                <Canvas Width="24" Height="24" IsVisible="{Binding IsSort4Asc}">
-                                                                    <Path Classes="ic" StrokeThickness="2.2" Stroke="{DynamicResource AccentFg}" Data="M12 19V6" />
-                                                                    <Path Classes="ic" StrokeThickness="2.2" Stroke="{DynamicResource AccentFg}" Data="M6.5 11.5 12 6l5.5 5.5" />
-                                                                </Canvas>
-                                                                <Canvas Width="24" Height="24" IsVisible="{Binding IsSort4Desc}">
-                                                                    <Path Classes="ic" StrokeThickness="2.2" Stroke="{DynamicResource AccentFg}" Data="M12 5v13" />
-                                                                    <Path Classes="ic" StrokeThickness="2.2" Stroke="{DynamicResource AccentFg}" Data="M6.5 12.5 12 18l5.5-5.5" />
-                                                                </Canvas>
-                                                            </Panel>
+                                                            <Canvas Width="24" Height="24">
+                                                                <Path Classes="ic thIdleArrow" StrokeThickness="2" Stroke="{DynamicResource SortIdle}" IsVisible="{Binding IsSort4None}" Data="M6.5 10 12 5.5 17.5 10 M6.5 14 12 18.5 17.5 14" />
+                                                                <Path Classes="ic" StrokeThickness="2.2" Stroke="{DynamicResource AccentFg}" IsVisible="{Binding IsSort4Asc}" Data="M12 19V6 M6.5 11.5 12 6l5.5 5.5" />
+                                                                <Path Classes="ic" StrokeThickness="2.2" Stroke="{DynamicResource AccentFg}" IsVisible="{Binding IsSort4Desc}" Data="M12 5v13 M6.5 12.5 12 18l5.5-5.5" />
+                                                            </Canvas>
                                                         </Viewbox>
                                                     </StackPanel>
-                                                    <Border Classes="colHandle" Tag="4" PointerPressed="OnColHandlePressed"
-                                                            VerticalAlignment="Stretch" HorizontalAlignment="Right" Width="7"
-                                                            Background="Transparent" Cursor="SizeWestEast">
-                                                        <Border Classes="colHandleBar" Width="1" Height="14" CornerRadius="2"
-                                                                Background="{DynamicResource HandleBar}" VerticalAlignment="Center" />
+                                                    <Border Classes="colHandle" Tag="4" PointerPressed="OnColHandlePressed" VerticalAlignment="Stretch" HorizontalAlignment="Right" Width="7" Background="Transparent" Cursor="SizeWestEast">
+                                                        <Border Classes="colHandleBar" Width="1" Height="14" CornerRadius="2" Background="{DynamicResource HandleBar}" VerticalAlignment="Center" />
                                                     </Border>
-                                                </Grid>
+                                                </Panel>
                                             </Border>
 
                                             <!-- 本地地址 · 逻辑列 5 -->
-                                            <Border Grid.Column="{Binding ColIdx5}" Classes="thCell" Tag="5"
-                                                    IsVisible="{Binding IsColVisible5}"
-                                                    PointerPressed="OnHeaderSortPressed">
-                                                <Grid>
+                                            <Border Grid.Column="{Binding ColIdx5}" Classes="thCell" Tag="5" IsVisible="{Binding IsColVisible5}" PointerPressed="OnHeaderSortPressed">
+                                                <Panel>
                                                     <StackPanel Orientation="Horizontal" Spacing="6" Margin="8,0,0,0" VerticalAlignment="Center">
                                                         <TextBlock Classes="th" Text="本地地址" />
                                                         <Viewbox Width="12" Height="12" VerticalAlignment="Center">
-                                                            <Panel Width="24" Height="24">
-                                                                <Canvas Width="24" Height="24" IsVisible="{Binding IsSort5None}">
-                                                                    <Path Classes="ic thIdleArrow" StrokeThickness="2" Stroke="{DynamicResource SortIdle}" Data="M6.5 10 12 5.5 17.5 10" />
-                                                                    <Path Classes="ic thIdleArrow" StrokeThickness="2" Stroke="{DynamicResource SortIdle}" Data="M6.5 14 12 18.5 17.5 14" />
-                                                                </Canvas>
-                                                                <Canvas Width="24" Height="24" IsVisible="{Binding IsSort5Asc}">
-                                                                    <Path Classes="ic" StrokeThickness="2.2" Stroke="{DynamicResource AccentFg}" Data="M12 19V6" />
-                                                                    <Path Classes="ic" StrokeThickness="2.2" Stroke="{DynamicResource AccentFg}" Data="M6.5 11.5 12 6l5.5 5.5" />
-                                                                </Canvas>
-                                                                <Canvas Width="24" Height="24" IsVisible="{Binding IsSort5Desc}">
-                                                                    <Path Classes="ic" StrokeThickness="2.2" Stroke="{DynamicResource AccentFg}" Data="M12 5v13" />
-                                                                    <Path Classes="ic" StrokeThickness="2.2" Stroke="{DynamicResource AccentFg}" Data="M6.5 12.5 12 18l5.5-5.5" />
-                                                                </Canvas>
-                                                            </Panel>
+                                                            <Canvas Width="24" Height="24">
+                                                                <Path Classes="ic thIdleArrow" StrokeThickness="2" Stroke="{DynamicResource SortIdle}" IsVisible="{Binding IsSort5None}" Data="M6.5 10 12 5.5 17.5 10 M6.5 14 12 18.5 17.5 14" />
+                                                                <Path Classes="ic" StrokeThickness="2.2" Stroke="{DynamicResource AccentFg}" IsVisible="{Binding IsSort5Asc}" Data="M12 19V6 M6.5 11.5 12 6l5.5 5.5" />
+                                                                <Path Classes="ic" StrokeThickness="2.2" Stroke="{DynamicResource AccentFg}" IsVisible="{Binding IsSort5Desc}" Data="M12 5v13 M6.5 12.5 12 18l5.5-5.5" />
+                                                            </Canvas>
                                                         </Viewbox>
                                                     </StackPanel>
-                                                    <Border Classes="colHandle" Tag="5" PointerPressed="OnColHandlePressed"
-                                                            VerticalAlignment="Stretch" HorizontalAlignment="Right" Width="7"
-                                                            Background="Transparent" Cursor="SizeWestEast">
-                                                        <Border Classes="colHandleBar" Width="1" Height="14" CornerRadius="2"
-                                                                Background="{DynamicResource HandleBar}" VerticalAlignment="Center" />
+                                                    <Border Classes="colHandle" Tag="5" PointerPressed="OnColHandlePressed" VerticalAlignment="Stretch" HorizontalAlignment="Right" Width="7" Background="Transparent" Cursor="SizeWestEast">
+                                                        <Border Classes="colHandleBar" Width="1" Height="14" CornerRadius="2" Background="{DynamicResource HandleBar}" VerticalAlignment="Center" />
                                                     </Border>
-                                                </Grid>
+                                                </Panel>
                                             </Border>
 
                                             <!-- 操作 · 逻辑列 6（不可排序，但允许调整动作区宽度） -->
@@ -662,6 +587,7 @@
                                         <ItemsControl.ItemsPanel>
                                             <ItemsPanelTemplate>
                                                 <views:ConnectionViewportPanel MinWidth="{Binding TableMinWidth}"
+                                                                               ColumnLayout="{Binding ColumnLayout}"
                                                                                ColumnLayoutVersion="{Binding ColumnLayoutVersion}"
                                                                                ColumnMeasureVersion="{Binding ColumnMeasureVersion}" />
                                             </ItemsPanelTemplate>
@@ -672,107 +598,65 @@
                                                         Classes.checked="{Binding IsChecked}"
                                                         Classes.focused="{Binding IsFocused}"
                                                         PointerPressed="OnRowPressed">
-                                                    <Grid>
+                                                    <Panel>
                                                         <Border Width="2.5" HorizontalAlignment="Left"
                                                                 Background="{DynamicResource AccentSoft}"
                                                                 IsVisible="{Binding IsFocused}" />
-                                                        <Grid Margin="0,0,16,0">
-                                                            <Grid.ColumnDefinitions>
-                                                                <ColumnDefinition Width="44" />
-                                                                <ColumnDefinition Width="{Binding $parent[UserControl].((vm:PortsViewModel)DataContext).ColWidth0}" />
-                                                                <ColumnDefinition Width="{Binding $parent[UserControl].((vm:PortsViewModel)DataContext).ColWidth1}" />
-                                                                <ColumnDefinition Width="{Binding $parent[UserControl].((vm:PortsViewModel)DataContext).ColWidth2}" />
-                                                                <ColumnDefinition Width="{Binding $parent[UserControl].((vm:PortsViewModel)DataContext).ColWidth3}" />
-                                                                <ColumnDefinition Width="{Binding $parent[UserControl].((vm:PortsViewModel)DataContext).ColWidth4}" />
-                                                                <ColumnDefinition Width="{Binding $parent[UserControl].((vm:PortsViewModel)DataContext).ColWidth5}" />
-                                                                <ColumnDefinition Width="{Binding $parent[UserControl].((vm:PortsViewModel)DataContext).ColWidth6}" />
-                                                                <ColumnDefinition Width="{Binding $parent[UserControl].((vm:PortsViewModel)DataContext).ColWidth7}" />
-                                                            </Grid.ColumnDefinitions>
+                                                        <!-- 9 列网格由 ConnectionViewportPanel 直接原地同步列宽/列序/可见性，消除 24 条跨树 $parent 绑定 -->
+                                                        <Grid Margin="0,0,16,0" ColumnDefinitions="44,96,132,132,144,220,78,180,132">
                                                             <!-- 勾选列整格都是点击热区 -->
                                                             <Border Grid.Column="0" Padding="16,0,0,0"
                                                                     Background="Transparent" Cursor="Hand">
-                                                                <CheckBox Theme="{StaticResource AppCheckBox}"
+                                                                <CheckBox Theme="{StaticResource RowCheckBoxTheme}"
                                                                           IsChecked="{Binding IsChecked, Mode=OneWay}"
                                                                           IsHitTestVisible="False" Focusable="False"
                                                                           VerticalAlignment="Center" HorizontalAlignment="Left" />
                                                             </Border>
 
-                                                            <TextBlock Grid.Column="{Binding $parent[UserControl].((vm:PortsViewModel)DataContext).ColIdx0}" Classes="port tableCell"
-                                                                       IsVisible="{Binding $parent[UserControl].((vm:PortsViewModel)DataContext).IsColVisible0}"
-                                                                       Classes.web="{Binding IsCatWeb}"
-                                                                       Classes.db="{Binding IsCatDb}"
-                                                                       Classes.dev="{Binding IsCatDev}"
-                                                                       Classes.net="{Binding IsCatNet}"
-                                                                       Classes.sys="{Binding IsCatSys}"
-                                                                       Classes.app="{Binding IsCatApp}"
+                                                            <TextBlock Grid.Column="1" Classes="port tableCell"
+                                                                       pres:SemanticTone.PortCategory="{Binding ServiceCategory}"
                                                                        Text="{Binding LocalPort}" />
 
-                                                            <Border Grid.Column="{Binding $parent[UserControl].((vm:PortsViewModel)DataContext).ColIdx1}" Classes="pill"
-                                                                    Margin="8,0"
-                                                                    Classes.listen="{Binding IsPillListen}"
-                                                                    Classes.est="{Binding IsPillEstablished}"
-                                                                    Classes.wait="{Binding IsPillTimeWait}"
-                                                                    Classes.kernel="{Binding IsPillKernel}"
-                                                                    Classes.idle="{Binding IsPillIdle}"
-                                                                    IsVisible="{Binding $parent[UserControl].((vm:PortsViewModel)DataContext).IsColVisible1}">
+                                                            <Border Grid.Column="2" Classes="pill" Margin="8,0"
+                                                                    pres:SemanticTone.PillTone="{Binding PillTone}">
                                                                 <TextBlock Text="{Binding StatusBadge}" FontFamily="{DynamicResource AppFontUi}" />
                                                             </Border>
 
-                                                            <Border Grid.Column="{Binding $parent[UserControl].((vm:PortsViewModel)DataContext).ColIdx2}" Classes="tag"
-                                                                    Margin="8,0"
-                                                                    Classes.web="{Binding IsCatWeb}"
-                                                                    Classes.db="{Binding IsCatDb}"
-                                                                    Classes.dev="{Binding IsCatDev}"
-                                                                    Classes.net="{Binding IsCatNet}"
-                                                                    Classes.sys="{Binding IsCatSys}"
-                                                                    Classes.app="{Binding IsCatApp}"
-                                                                    IsVisible="{Binding $parent[UserControl].((vm:PortsViewModel)DataContext).IsColVisible2}">
+                                                            <Border Grid.Column="3" Classes="tag" Margin="8,0"
+                                                                    pres:SemanticTone.TagCategory="{Binding ServiceCategory}">
                                                                 <TextBlock Text="{Binding ServiceCategory}" />
                                                             </Border>
 
-                                                            <TextBlock Grid.Column="{Binding $parent[UserControl].((vm:PortsViewModel)DataContext).ColIdx7}" Classes="ellipsis tableCell"
-                                                                       IsVisible="{Binding $parent[UserControl].((vm:PortsViewModel)DataContext).IsColVisible7}"
+                                                            <TextBlock Grid.Column="4" Classes="ellipsis tableCell"
                                                                        Text="{Binding ApplicationNameDisplay}" ToolTip.Tip="{Binding ApplicationNameTip}"
                                                                        FontSize="{DynamicResource TypeBody}" Foreground="{DynamicResource TextPrimary}" />
 
-                                                            <TextBlock Grid.Column="{Binding $parent[UserControl].((vm:PortsViewModel)DataContext).ColIdx3}" Classes="ellipsis tableCell"
-                                                                       IsVisible="{Binding $parent[UserControl].((vm:PortsViewModel)DataContext).IsColVisible3}"
+                                                            <TextBlock Grid.Column="5" Classes="ellipsis tableCell"
                                                                        Text="{Binding ProcessDisplay}" ToolTip.Tip="{Binding ProcessDisplay}" FontSize="{DynamicResource TypeBody}"
                                                                        Foreground="{DynamicResource TextPrimary}" />
 
-                                                            <TextBlock Grid.Column="{Binding $parent[UserControl].((vm:PortsViewModel)DataContext).ColIdx4}" Classes="mono tableCell"
-                                                                       IsVisible="{Binding $parent[UserControl].((vm:PortsViewModel)DataContext).IsColVisible4}"
+                                                            <TextBlock Grid.Column="6" Classes="mono tableCell"
                                                                        Text="{Binding PidDisplay}" FontSize="{DynamicResource TypeMono}"
                                                                        Foreground="{DynamicResource TextTertiary}" />
 
-                                                            <TextBlock Grid.Column="{Binding $parent[UserControl].((vm:PortsViewModel)DataContext).ColIdx5}" Classes="mono tableCell"
-                                                                       IsVisible="{Binding $parent[UserControl].((vm:PortsViewModel)DataContext).IsColVisible5}"
+                                                            <TextBlock Grid.Column="7" Classes="mono tableCell"
                                                                        Text="{Binding LocalEndpoint}" FontSize="{DynamicResource TypeMonoCaption}"
                                                                        Foreground="{DynamicResource TextMuted}" />
 
-                                                            <!-- 悬停或选中时才显露轻量行内操作，平时零视觉噪点 -->
-                                                            <Grid Grid.Column="{Binding $parent[UserControl].((vm:PortsViewModel)DataContext).ColIdx6}"
-                                                                  Classes="rowActions" Margin="8,0"
-                                                                  VerticalAlignment="Center" HorizontalAlignment="Left"
-                                                                  IsVisible="{Binding $parent[UserControl].((vm:PortsViewModel)DataContext).IsColVisible6}">
-                                                                <Button Classes="rowAct danger" MinWidth="72"
-                                                                        Content="{Binding ActionLabel}"
+                                                            <!-- 悬停或选中时才显露轻量行内操作，合并 3 按钮为单一 Button 减少 66% 视觉树节点 -->
+                                                            <Panel Grid.Column="8" Classes="rowActions" Margin="8,0"
+                                                                   VerticalAlignment="Center" HorizontalAlignment="Left">
+                                                                <Button Classes="rowAct" Theme="{StaticResource RowActionButtonTheme}"
+                                                                        Classes.danger="{Binding ShowKillAction}"
+                                                                        Classes.warn="{Binding ShowReleaseAction}"
+                                                                        Classes.soft="{Binding ShowDiagnoseAction}"
+                                                                        Content="{Binding RowActionLabel}"
                                                                         HorizontalAlignment="Left"
-                                                                        IsVisible="{Binding ShowKillAction}"
-                                                                        Click="OnKillRowClick" />
-                                                                <Button Classes="rowAct warn" MinWidth="72"
-                                                                        Content="释放"
-                                                                        HorizontalAlignment="Left"
-                                                                        IsVisible="{Binding ShowReleaseAction}"
-                                                                        Click="OnReleaseRowClick" />
-                                                                <Button Classes="rowAct soft" MinWidth="72"
-                                                                        Content="诊断"
-                                                                        HorizontalAlignment="Left"
-                                                                        IsVisible="{Binding ShowDiagnoseAction}"
-                                                                        Click="OnDiagnoseRowClick" />
-                                                            </Grid>
+                                                                        IsVisible="{Binding HasRowAction}"
+                                                                        Click="OnRowActionClick" />
+                                                            </Panel>
                                                         </Grid>
-                                                    </Grid>
+                                                    </Panel>
                                                 </Border>
                                             </DataTemplate>
                                         </ItemsControl.ItemTemplate>
@@ -806,7 +690,7 @@
                                         <TextBlock Text="{Binding EmptySearchDescription}"
                                                    FontSize="{DynamicResource TypeCaption}" Foreground="{DynamicResource TextMuted}"
                                                    TextAlignment="Center" TextWrapping="Wrap" />
-                                        <Button Classes="tool" Height="32" Padding="14,0" HorizontalAlignment="Center"
+                                        <Button Classes="tool" Theme="{StaticResource ToolButtonTheme}" Height="32" Padding="14,0" HorizontalAlignment="Center"
                                                 Content="清除筛选条件" FontSize="{DynamicResource TypeBody}" Click="OnClearAllFilters" />
                                     </StackPanel>
                                 </Border>
@@ -890,10 +774,10 @@
                                                            FontSize="{DynamicResource TypeCaption}"
                                                            Foreground="{DynamicResource TextMuted}" />
                                                 <StackPanel Orientation="Horizontal" Spacing="8">
-                                                    <Button Classes="primary" Height="32" Padding="14,0"
+                                                    <Button Classes="primary" Theme="{StaticResource PrimaryButtonTheme}" Height="32" Padding="14,0"
                                                             Content="重试" FontSize="{DynamicResource TypeBody}"
                                                             Click="OnRetryScan" />
-                                                    <Button Classes="tool" Height="32" Padding="14,0"
+                                                    <Button Classes="tool" Theme="{StaticResource ToolButtonTheme}" Height="32" Padding="14,0"
                                                             Content="以管理员身份重启" FontSize="{DynamicResource TypeBody}"
                                                             Command="{Binding RestartAsAdminCommand}" />
                                                 </StackPanel>
@@ -940,15 +824,15 @@
                                                Foreground="{DynamicResource TextTertiary}"
                                                TextTrimming="CharacterEllipsis" />
                                 </StackPanel>
-                                <Button Grid.Column="2" Classes="bare" Padding="6,4" FontSize="{DynamicResource TypeBody}"
+                                <Button Grid.Column="2" Classes="bare" Theme="{StaticResource BareButtonTheme}" Padding="6,4" FontSize="{DynamicResource TypeBody}"
                                         IsVisible="{Binding !IsUpdateToast}"
                                         Foreground="{DynamicResource AccentFg}" Content="复制报告"
                                         Command="{Binding CopyOperationReportCommand}" VerticalAlignment="Center" />
-                                <Button Grid.Column="2" Classes="bare" Padding="6,4" FontSize="{DynamicResource TypeBody}"
+                                <Button Grid.Column="2" Classes="bare" Theme="{StaticResource BareButtonTheme}" Padding="6,4" FontSize="{DynamicResource TypeBody}"
                                         IsVisible="{Binding IsUpdateToast}" x:Name="ToastUpdateButton"
                                         Foreground="{DynamicResource AccentFg}" Content="{Binding ToastActionText}"
                                         Command="{Binding OpenToastActionCommand}" VerticalAlignment="Center" />
-                                <Button Grid.Column="3" Classes="bare" Width="20" Height="20" Padding="0"
+                                <Button Grid.Column="3" Classes="bare" Theme="{StaticResource BareButtonTheme}" Width="20" Height="20" Padding="0"
                                         Command="{Binding DismissToastCommand}" VerticalAlignment="Center">
                                     <Viewbox Width="14" Height="14">
                                         <Canvas Width="24" Height="24">

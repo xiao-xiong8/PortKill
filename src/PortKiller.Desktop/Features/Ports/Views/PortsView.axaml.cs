@@ -1,3 +1,4 @@
+using System;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
@@ -40,18 +41,18 @@ public partial class PortsView : UserControl
 
     private void OnPortListScrollChanged(object? sender, ScrollChangedEventArgs e)
     {
-        if (sender is ScrollViewer body && this.FindControl<ScrollViewer>("PortHeaderScroller") is { } header)
-        {
-            if (this.FindControl<Panel>("PortHeaderContent") is { } content && body.Extent.Width > 0)
-                content.Width = body.Extent.Width;
-            if (header.Offset.X != body.Offset.X) header.Offset = new Vector(body.Offset.X, 0);
-        }
+        if (sender is not ScrollViewer body) return;
+        double extentWidth = body.Extent.Width;
+        if (extentWidth > 0 && Math.Abs(PortHeaderContent.Width - extentWidth) > 0.1)
+            PortHeaderContent.Width = extentWidth;
+        if (PortHeaderScroller.Offset.X != body.Offset.X)
+            PortHeaderScroller.Offset = new Vector(body.Offset.X, 0);
     }
+
     private void OnPortHeaderScrollChanged(object? sender, ScrollChangedEventArgs e)
     {
-        if (sender is ScrollViewer header && this.FindControl<ScrollViewer>("PortListScroller") is { } body
-            && body.Offset.X != header.Offset.X)
-            body.Offset = new Vector(header.Offset.X, body.Offset.Y);
+        if (sender is ScrollViewer header && PortListScroller.Offset.X != header.Offset.X)
+            PortListScroller.Offset = new Vector(header.Offset.X, PortListScroller.Offset.Y);
     }
 
 }

@@ -22,7 +22,7 @@ public partial class MainWindow : Window
     private int _themeTransitionGeneration;
     private PortKiller.Hosting.DesktopWindowHost? _host;
     private PortKiller.Shell.ShellViewModel? _hookedShell;
-    private bool _exitConfirmed, _vmHooked, _shutdownRequested;
+    private bool _exitConfirmed, _vmHooked, _shutdownRequested, _geometryPreapplied;
     private MemoryDiagnosticSession? _memoryDiagnostics;
     private PortKiller.Shell.ShellViewModel? Shell => DataContext as PortKiller.Shell.ShellViewModel;
     private PortKiller.Features.Ports.PortsViewModel? Vm => Shell?.Ports;
@@ -310,9 +310,30 @@ public partial class MainWindow : Window
         ApplyRestoredWindowGeometry();
     }
 
+    /// <summary>在窗口 Show 前预置上次保存的宽高与最大化状态，避免首帧后再改变窗口尺寸引发重绘。</summary>
+    internal void PreapplyRestoredWindowGeometry()
+    {
+        if (Shell?.Settings is not { } settings) return;
+        _geometryPreapplied = true;
+        if (settings.RestoredWindowWidth is double rw && settings.RestoredWindowHeight is double rh)
+        {
+            Width = rw;
+            Height = rh;
+        }
+        if (settings.RestoredWindowMaximized)
+            WindowState = WindowState.Maximized;
+        SyncInspectorColumnLayout();
+    }
+
     private void ApplyRestoredWindowGeometry()
     {
         if (Shell?.Settings is not { } settings) return;
+        if (_geometryPreapplied)
+        {
+            if (WindowState == WindowState.Normal) EnsureScreenFit();
+            SyncInspectorColumnLayout();
+            return;
+        }
         if (settings.RestoredWindowWidth is double rw && settings.RestoredWindowHeight is double rh)
         {
             Width = rw;
@@ -328,6 +349,17 @@ public partial class MainWindow : Window
     {
         if (string.IsNullOrEmpty(e.PropertyName) || e.PropertyName == nameof(PortKiller.Shell.ShellViewModel.ShowInspector))
             SyncInspectorColumnLayout();
+        if (e.PropertyName == nameof(PortKiller.Shell.ShellViewModel.VisitedSettings))
+            MaterializePageHost(SettingsPageHost);
+        else if (e.PropertyName == nameof(PortKiller.Shell.ShellViewModel.VisitedKernel))
+            MaterializePageHost(KernelPageHost);
+    }
+
+    private static void MaterializePageHost(ContentControl? host)
+    {
+        if (host == null) return;
+        host.ApplyTemplate();
+        host.Presenter?.UpdateChild();
     }
     private void OnSettingsChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     { if (e.PropertyName == nameof(PortKiller.Features.Settings.SettingsViewModel.ReduceMotion) && Shell?.Settings.ReduceMotion == true) CancelThemeTransition(); }

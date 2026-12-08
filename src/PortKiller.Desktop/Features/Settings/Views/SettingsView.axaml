@@ -6,6 +6,15 @@
              xmlns:views="using:PortKiller.Views"
              x:Class="PortKiller.Features.Settings.SettingsView"
              x:DataType="vm:SettingsViewModel">
+    <UserControl.Styles>
+        <StyleInclude Source="avares://PortKiller/Features/Settings/Styles/SettingsStyles.axaml" />
+        <Style Selector="Border.pill"><Setter Property="Height" Value="22" /><Setter Property="CornerRadius" Value="4" /><Setter Property="Padding" Value="8,0" /><Setter Property="BorderThickness" Value="0" /><Setter Property="HorizontalAlignment" Value="Left" /><Setter Property="VerticalAlignment" Value="Center" /></Style>
+        <Style Selector="Border.pill > TextBlock"><Setter Property="FontSize" Value="{DynamicResource TypeMicro}" /><Setter Property="VerticalAlignment" Value="Center" /></Style>
+        <Style Selector="Border.pill.listen"><Setter Property="Background" Value="{DynamicResource PillListenBg}" /><Setter Property="BorderBrush" Value="{DynamicResource PillListenBd}" /></Style>
+        <Style Selector="Border.pill.listen > TextBlock"><Setter Property="Foreground" Value="{DynamicResource PillListenFg}" /></Style>
+        <Style Selector="Border.pill.idle"><Setter Property="Background" Value="{DynamicResource PillIdleBg}" /><Setter Property="BorderBrush" Value="{DynamicResource PillIdleBd}" /></Style>
+        <Style Selector="Border.pill.idle > TextBlock"><Setter Property="Foreground" Value="{DynamicResource PillIdleFg}" /></Style>
+    </UserControl.Styles>
 <Grid RowDefinitions="Auto,Auto,*,Auto" Margin="24,18,24,18">
 
                         <!-- ═══ 页头 ═══ -->
@@ -18,7 +27,14 @@
                         <!-- ═══ 分组标签栏（34px 标签 + 底线，与设计稿一致） ═══ -->
                         <StackPanel Grid.Row="1" Spacing="0" Margin="0,0,0,16">
                             <StackPanel Orientation="Horizontal" Spacing="4" Height="34">
-                                <Button Classes="tab" Classes.active="{Binding IsSettingsTabStartup}"
+                                <StackPanel.Styles>
+                                    <Style Selector="Button.tab /template/ ContentPresenter#PART_ContentPresenter TextBlock"><Setter Property="FontSize" Value="{DynamicResource TypeBody}" /><Setter Property="FontWeight" Value="400" /><Setter Property="Foreground" Value="{DynamicResource TextMuted}" /></Style>
+                                    <Style Selector="Button.tab Path.tabIc"><Setter Property="Fill" Value="Transparent" /><Setter Property="StrokeThickness" Value="1.7" /><Setter Property="StrokeLineCap" Value="Round" /><Setter Property="StrokeJoin" Value="Round" /><Setter Property="Stroke" Value="{DynamicResource TextFaint}" /></Style>
+                                    <Style Selector="Button.tab:pointerover /template/ ContentPresenter#PART_ContentPresenter TextBlock"><Setter Property="Foreground" Value="{DynamicResource TextSecondary}" /></Style>
+                                    <Style Selector="Button.tab.active /template/ ContentPresenter#PART_ContentPresenter TextBlock"><Setter Property="FontWeight" Value="500" /><Setter Property="Foreground" Value="{DynamicResource TextPrimary}" /></Style>
+                                    <Style Selector="Button.tab.active Path.tabIc"><Setter Property="Stroke" Value="{DynamicResource AccentFg}" /></Style>
+                                </StackPanel.Styles>
+                                <Button Classes="tab" Theme="{StaticResource SettingsTabButtonTheme}" Classes.active="{Binding IsSettingsTabStartup}"
                                         Command="{Binding SetSettingsTabCommand}" CommandParameter="startup"
                                         ToolTip.Tip="开机启动与运行权限">
                                     <StackPanel Orientation="Horizontal" Spacing="7">
@@ -32,7 +48,7 @@
                                     </StackPanel>
                                 </Button>
 
-                                <Button Classes="tab" Classes.active="{Binding IsSettingsTabAppearance}"
+                                <Button Classes="tab" Theme="{StaticResource SettingsTabButtonTheme}" Classes.active="{Binding IsSettingsTabAppearance}"
                                         Command="{Binding SetSettingsTabCommand}" CommandParameter="appearance"
                                         ToolTip.Tip="主题配色、字号与标题缩放">
                                     <StackPanel Orientation="Horizontal" Spacing="7">
@@ -46,7 +62,7 @@
                                     </StackPanel>
                                 </Button>
 
-                                <Button Classes="tab" Classes.active="{Binding IsSettingsTabFonts}"
+                                <Button Classes="tab" Theme="{StaticResource SettingsTabButtonTheme}" Classes.active="{Binding IsSettingsTabFonts}"
                                         Command="{Binding SetSettingsTabCommand}" CommandParameter="fonts"
                                         ToolTip.Tip="界面字体与数据字体">
                                     <StackPanel Orientation="Horizontal" Spacing="7">
@@ -60,7 +76,7 @@
                                     </StackPanel>
                                 </Button>
 
-                                <Button Classes="tab" Classes.active="{Binding IsSettingsTabEngine}"
+                                <Button Classes="tab" Theme="{StaticResource SettingsTabButtonTheme}" Classes.active="{Binding IsSettingsTabEngine}"
                                         Command="{Binding SetSettingsTabCommand}" CommandParameter="engine"
                                         ToolTip.Tip="后台实时监听与探测刷新频率">
                                     <StackPanel Orientation="Horizontal" Spacing="7">
@@ -101,13 +117,13 @@
                                                            TextWrapping="Wrap" Foreground="{DynamicResource TextMuted}" />
                                             </StackPanel>
                                             <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-                                                <Button Classes="tool" Height="32" Padding="14,0"
+                                                <Button Classes="tool" Theme="{StaticResource ToolButtonTheme}" Height="32" Padding="14,0"
                                                         Content="{Binding Updates.CheckButtonText}" Command="{Binding Updates.CheckCommand}"
                                                         IsEnabled="{Binding Updates.CanPrimary}" />
-                                                <Button Classes="tool" Height="32" Padding="14,0"
+                                                <Button Classes="tool" Theme="{StaticResource ToolButtonTheme}" Height="32" Padding="14,0"
                                                         Content="重启并安装…" Command="{Binding RequestInstallUpdateCommand}"
                                                         IsVisible="{Binding Updates.IsReady}" />
-                                                <Button Classes="primary" Height="32" Padding="14,0"
+                                                <Button Classes="primary" Theme="{StaticResource PrimaryButtonTheme}" Height="32" Padding="14,0"
                                                         Content="打开更新窗口" Command="{Binding OpenUpdatesCommand}" />
                                             </StackPanel>
                                         </Grid>
@@ -154,7 +170,7 @@
                                             </StackPanel>
                                             <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10"
                                                         VerticalAlignment="Center">
-                                                <Button Classes="soft" Height="24" Padding="9,0"
+                                                <Button Classes="soft" Theme="{StaticResource SoftButtonTheme}" Height="24" Padding="9,0"
                                                         Content="了解两种模式差异"
                                                         Command="{Binding ExplainAdminModesCommand}"
                                                         ToolTip.Tip="并排对比管理员与普通用户的能力边界" />
@@ -216,15 +232,15 @@
                                                 <Border Grid.Column="1" Classes="segment tall" Width="246"
                                                         VerticalAlignment="Center">
                                                     <Grid ColumnDefinitions="*,*,*" ColumnSpacing="2">
-                                                        <Button Grid.Column="0" Classes="segChip"
+                                                        <Button Grid.Column="0" Classes="segChip" Theme="{StaticResource SegChipButtonTheme}"
                                                                 Classes.active="{Binding IsThemeSystem}"
                                                                 Command="{Binding SetThemeCommand}" CommandParameter="跟随系统"
                                                                 Content="跟随系统" />
-                                                        <Button Grid.Column="1" Classes="segChip"
+                                                        <Button Grid.Column="1" Classes="segChip" Theme="{StaticResource SegChipButtonTheme}"
                                                                 Classes.active="{Binding IsThemeDark}"
                                                                 Command="{Binding SetThemeCommand}" CommandParameter="深色模式"
                                                                 Content="深色" />
-                                                        <Button Grid.Column="2" Classes="segChip"
+                                                        <Button Grid.Column="2" Classes="segChip" Theme="{StaticResource SegChipButtonTheme}"
                                                                 Classes.active="{Binding IsThemeLight}"
                                                                 Command="{Binding SetThemeCommand}" CommandParameter="浅色模式"
                                                                 Content="浅色" />
@@ -279,7 +295,7 @@
 
                                                 <!-- 预设吸附：解决「纯连续滑块不知道该停哪」 -->
                                                 <StackPanel Orientation="Horizontal" Spacing="6">
-                                                    <Button Classes="chip" Classes.active="{Binding IsUiPresetCompact}"
+                                                    <Button Classes="chip" Theme="{StaticResource PresetChipButtonTheme}" Classes.active="{Binding IsUiPresetCompact}"
                                                             Command="{Binding SetUiFontSizePresetCommand}" CommandParameter="12">
                                                         <StackPanel Orientation="Horizontal" Spacing="6">
                                                             <TextBlock Text="紧凑" FontSize="{DynamicResource TypeCaption}" />
@@ -287,7 +303,7 @@
                                                                        FontSize="{DynamicResource TypeMicro}" Opacity="0.7" />
                                                         </StackPanel>
                                                     </Button>
-                                                    <Button Classes="chip" Classes.active="{Binding IsUiPresetStandard}"
+                                                    <Button Classes="chip" Theme="{StaticResource PresetChipButtonTheme}" Classes.active="{Binding IsUiPresetStandard}"
                                                             Command="{Binding SetUiFontSizePresetCommand}" CommandParameter="13">
                                                         <StackPanel Orientation="Horizontal" Spacing="6">
                                                             <TextBlock Text="标准" FontSize="{DynamicResource TypeCaption}" />
@@ -295,7 +311,7 @@
                                                                        FontSize="{DynamicResource TypeMicro}" Opacity="0.7" />
                                                         </StackPanel>
                                                     </Button>
-                                                    <Button Classes="chip" Classes.active="{Binding IsUiPresetComfort}"
+                                                    <Button Classes="chip" Theme="{StaticResource PresetChipButtonTheme}" Classes.active="{Binding IsUiPresetComfort}"
                                                             Command="{Binding SetUiFontSizePresetCommand}" CommandParameter="14">
                                                         <StackPanel Orientation="Horizontal" Spacing="6">
                                                             <TextBlock Text="舒适" FontSize="{DynamicResource TypeCaption}" />
@@ -303,7 +319,7 @@
                                                                        FontSize="{DynamicResource TypeMicro}" Opacity="0.7" />
                                                         </StackPanel>
                                                     </Button>
-                                                    <Button Classes="chip" Classes.active="{Binding IsUiPresetLarge}"
+                                                    <Button Classes="chip" Theme="{StaticResource PresetChipButtonTheme}" Classes.active="{Binding IsUiPresetLarge}"
                                                             Command="{Binding SetUiFontSizePresetCommand}" CommandParameter="15">
                                                         <StackPanel Orientation="Horizontal" Spacing="6">
                                                             <TextBlock Text="大号" FontSize="{DynamicResource TypeCaption}" />
@@ -399,7 +415,7 @@
                                                                FontSize="{DynamicResource TypeCaption}"
                                                                Foreground="{DynamicResource TextMuted}" />
                                                 </StackPanel>
-                                                <Button Grid.Column="1" Classes="soft" Height="28" Padding="11,0"
+                                                <Button Grid.Column="1" Classes="soft" Theme="{StaticResource SoftButtonTheme}" Height="28" Padding="11,0"
                                                         Content="恢复字号与字体"
                                                         Command="{Binding ResetTypographyCommand}" />
                                             </Grid>
@@ -564,6 +580,11 @@
                                                                  ItemsSource="{Binding FilteredUiFonts}"
                                                                  ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                                                                  SelectedItem="{Binding SelectedUiFontOption, Mode=TwoWay}">
+                                                            <ListBox.ItemsPanel>
+                                                                <ItemsPanelTemplate>
+                                                                    <VirtualizingStackPanel CacheLength="0" />
+                                                                </ItemsPanelTemplate>
+                                                            </ListBox.ItemsPanel>
                                                             <ListBox.ItemTemplate>
                                                                 <DataTemplate x:DataType="svc:FontOption">
                                                                     <TextBlock Text="{Binding DisplayName}"
@@ -609,6 +630,11 @@
                                                                  ItemsSource="{Binding FilteredMonoFonts}"
                                                                  ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                                                                  SelectedItem="{Binding SelectedMonoFontOption, Mode=TwoWay}">
+                                                            <ListBox.ItemsPanel>
+                                                                <ItemsPanelTemplate>
+                                                                    <VirtualizingStackPanel CacheLength="0" />
+                                                                </ItemsPanelTemplate>
+                                                            </ListBox.ItemsPanel>
                                                             <ListBox.ItemTemplate>
                                                                 <DataTemplate x:DataType="svc:FontOption">
                                                                     <TextBlock Text="{Binding DisplayName}"
@@ -637,7 +663,7 @@
                                                      <TextBlock Text="查看 Noto Sans SC 与 Inter 的官方来源及完整授权原文。" FontSize="{DynamicResource TypeCaption}"
                                                                 Foreground="{DynamicResource TextTertiary}" TextWrapping="Wrap" />
                                                  </StackPanel>
-                                                 <Button x:Name="FontLicensesButton" Grid.Column="1" Classes="tool" Content="查看字体来源与授权" Click="OnShowFontLicenses"
+                                                 <Button x:Name="FontLicensesButton" Grid.Column="1" Classes="tool" Theme="{StaticResource ToolButtonTheme}" Content="查看字体来源与授权" Click="OnShowFontLicenses"
                                                          Height="34" Padding="16,0" VerticalAlignment="Center" />
                                             </Grid>
                                         </Border>
@@ -686,15 +712,15 @@
                                             <Border Grid.Column="1" Classes="segment tall" Width="206"
                                                     VerticalAlignment="Center">
                                                 <Grid ColumnDefinitions="*,*,*" ColumnSpacing="2">
-                                                    <Button Grid.Column="0" Classes="segChip"
+                                                    <Button Grid.Column="0" Classes="segChip" Theme="{StaticResource SegChipButtonTheme}"
                                                             Classes.active="{Binding IsInterval1}"
                                                             Command="{Binding SetIntervalCommand}" CommandParameter="1 秒"
                                                             Content="1 秒" />
-                                                    <Button Grid.Column="1" Classes="segChip"
+                                                    <Button Grid.Column="1" Classes="segChip" Theme="{StaticResource SegChipButtonTheme}"
                                                             Classes.active="{Binding IsInterval2}"
                                                             Command="{Binding SetIntervalCommand}" CommandParameter="2 秒"
                                                             Content="2 秒" />
-                                                    <Button Grid.Column="2" Classes="segChip"
+                                                    <Button Grid.Column="2" Classes="segChip" Theme="{StaticResource SegChipButtonTheme}"
                                                             Classes.active="{Binding IsInterval3}"
                                                             Command="{Binding SetIntervalCommand}" CommandParameter="3 秒"
                                                             Content="3 秒" />
@@ -737,7 +763,7 @@
                                         <TextBlock Text="已自动保存" FontSize="{DynamicResource TypeCaption}"
                                                    Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center" />
                                     </StackPanel>
-                                     <Button Classes="tool" Height="30" Padding="12,0" Content="恢复默认设置"
+                                     <Button Classes="tool" Theme="{StaticResource ToolButtonTheme}" Height="30" Padding="12,0" Content="恢复默认设置"
                                              Command="{Binding RestoreDefaultsCommand}"
                                              ToolTip.Tip="主题跟随系统 · 字号 13 · 探测间隔 2 秒" />
                                 </StackPanel>

@@ -26,7 +26,10 @@ public partial class App : Application
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
             _runtime = ApplicationComposition.CreateDesktopRuntime();
-            desktop.MainWindow = new MainWindow { DataContext = _runtime.Shell };
+            _runtime.PreloadPreferencesForStartup();
+            var mainWindow = new MainWindow { DataContext = _runtime.Shell };
+            mainWindow.PreapplyRestoredWindowGeometry();
+            desktop.MainWindow = mainWindow;
             desktop.ShutdownRequested += (_, _) => PrepareShutdown(desktop);
             desktop.Exit += (_, _) =>
             {

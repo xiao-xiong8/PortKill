@@ -169,9 +169,9 @@ public class NetworkScannerService : PortKiller.Modules.Ports.Abstractions.IPort
             {
                 Protocol = "TCP",
                 IpVersion = "IPv4",
-                LocalAddress = new IPAddress(row.dwLocalAddr).ToString(),
+                LocalAddress = FormatIpv4Address(row.dwLocalAddr),
                 LocalPort = NativeMethods.ConvertPort(row.dwLocalPort),
-                RemoteAddress = new IPAddress(row.dwRemoteAddr).ToString(),
+                RemoteAddress = FormatIpv4Address(row.dwRemoteAddr),
                 RemotePort = NativeMethods.ConvertPort(row.dwRemotePort),
                 State = FormatTcpState(state),
                 RawState = state,
@@ -216,7 +216,7 @@ public class NetworkScannerService : PortKiller.Modules.Ports.Abstractions.IPort
             {
                 Protocol = "UDP",
                 IpVersion = "IPv4",
-                LocalAddress = new IPAddress(row.dwLocalAddr).ToString(),
+                LocalAddress = FormatIpv4Address(row.dwLocalAddr),
                 LocalPort = NativeMethods.ConvertPort(row.dwLocalPort),
                 RemoteAddress = "*",
                 RemotePort = 0,
@@ -244,9 +244,59 @@ public class NetworkScannerService : PortKiller.Modules.Ports.Abstractions.IPort
             };
         });
 
-    /// <summary>保留网卡作用域，避免不同接口的 IPv6 链路本地地址被视为同一端点。</summary>
+    /// <summary>零 IPAddress 堆分配格式化 IPv4；高频回环/通配地址直接返回静态常量。</summary>
+    internal static string FormatIpv4Address(uint rawAddr)
+    {
+        if (rawAddr == 0u) return "0.0.0.0";
+        if (rawAddr == 0x0100007Fu) return "127.0.0.1";
+        Span<char> buffer = stackalloc char[15];
+        int pos = 0;
+        WriteOctet(buffer, ref pos, (byte)(rawAddr & 0xFF));
+        buffer[pos++] = '.';
+        WriteOctet(buffer, ref pos, (byte)((rawAddr >> 8) & 0xFF));
+        buffer[pos++] = '.';
+        WriteOctet(buffer, ref pos, (byte)((rawAddr >> 16) & 0xFF));
+        buffer[pos++] = '.';
+        WriteOctet(buffer, ref pos, (byte)(rawAddr >> 24));
+        return new string(buffer[..pos]);
+    }
+
+    private static void WriteOctet(Span<char> dst, ref int pos, byte value)
+    {
+        if (value >= 100)
+        {
+            dst[pos++] = (char)('0' + value / 100);
+            value %= 100;
+            dst[pos++] = (char)('0' + value / 10);
+            dst[pos++] = (char)('0' + value % 10);
+        }
+        else if (value >= 10)
+        {
+            dst[pos++] = (char)('0' + value / 10);
+            dst[pos++] = (char)('0' + value % 10);
+        }
+        else
+        {
+            dst[pos++] = (char)('0' + value);
+        }
+    }
+
+    /// <summary>保留网卡作用域，避免不同接口的 IPv6 链路本地地址被视为同一端点；常见通配/回环零分配。</summary>
     internal static string FormatIpv6Address(byte[] address, uint scopeId)
-        => new IPAddress(address, scopeId).ToString();
+    {
+        if (scopeId == 0 && address is { Length: 16 })
+        {
+            bool allZeroPrefix = true;
+            for (int i = 0; i < 15; i++)
+                if (address[i] != 0) { allZeroPrefix = false; break; }
+            if (allZeroPrefix)
+            {
+                if (address[15] == 0) return "::";
+                if (address[15] == 1) return "::1";
+            }
+        }
+        return new IPAddress(address, scopeId).ToString();
+    }
 
     /// <summary>四类网络表共用的原生读取签名。</summary>
     private delegate uint TableReader(IntPtr buffer, ref int size);

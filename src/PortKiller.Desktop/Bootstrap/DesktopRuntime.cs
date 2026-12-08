@@ -17,6 +17,7 @@ internal sealed class DesktopRuntime : IDisposable, PortKiller.Desktop.Applicati
 {
     private readonly object _lifecycle = new();
     private readonly CancellationTokenSource _lifetime = new();
+    private PortKiller.Services.AppSettings? _preloadedPreferences;
     private Task? _startTask;
     private Task? _stopTask;
     private int _stopping;
@@ -134,20 +135,47 @@ internal sealed class DesktopRuntime : IDisposable, PortKiller.Desktop.Applicati
         catch (Exception error) { completion.TrySetException(error); }
     }
 
+    /// <summary>
+    /// 正式桌面启动在主窗首帧显示前同步预热轻量配置（~1.5KB），
+    /// 让首帧直接按用户保存的主题、字号、侧栏、列宽与窗口尺寸渲染，避免首帧后再全窗重建闪烁。
+    /// 仅由 App 正式入口调用，测试运行时不触发磁盘读取。
+    /// </summary>
+    internal void PreloadPreferencesForStartup()
+    {
+        if (_preloadedPreferences != null || IsStopping) return;
+        try
+        {
+            var preferences = Settings.Load();
+            _preloadedPreferences = preferences;
+            SettingsViewModel.Restore(preferences);
+            ViewModel.RestoreColumnPreferences(preferences);
+            SettingsViewModel.CompleteRestore();
+        }
+        catch (Exception error)
+        {
+            App.WriteLog("StartupPreload", error);
+            SettingsViewModel.EndRestore();
+        }
+    }
+
     private async Task InitializeAsync()
     {
         try
         {
-            var preferences = await Task.Run(Settings.Load, Lifetime);
+            var preloaded = Interlocked.Exchange(ref _preloadedPreferences, null);
+            var preferences = preloaded ?? await Task.Run(Settings.Load, Lifetime);
             if (IsStopping) return;
-            SettingsViewModel.Restore(preferences);
+            if (preloaded is null)
+            {
+                SettingsViewModel.Restore(preferences);
+                ViewModel.RestoreColumnPreferences(preferences);
+            }
             Hud.Restore(preferences);
             UpdateUi.SetAutomaticCheck(preferences.AutoCheckForUpdates);
             SettingsViewModel.IsAdmin = System.IsAdministrator();
             SettingsViewModel.IsAutoStart = await Task.Run(() => Settings.IsAutoStartEnabled, Lifetime);
             if (IsStopping) return;
-            ViewModel.RestoreColumnPreferences(preferences);
-            SettingsViewModel.CompleteRestore();
+            if (preloaded is null) SettingsViewModel.CompleteRestore();
             ViewModel.EnableBackgroundConnectionQueries();
             await Workspace.RefreshAsync(true);
             if (IsStopping) return;

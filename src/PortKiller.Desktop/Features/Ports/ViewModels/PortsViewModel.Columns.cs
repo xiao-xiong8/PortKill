@@ -51,8 +51,33 @@ public partial class PortsViewModel
     private int _columnLayoutVersion;
     // 列宽变化只需要重新测量行，不应伪装成列拓扑变化。
     private int _columnMeasureVersion;
+    private readonly TableColumnLayout _columnLayout = new();
+    private bool _columnLayoutInitialized;
     private int _sortCol;
     private bool _sortAsc = true;
+
+    public TableColumnLayout ColumnLayout
+    {
+        get
+        {
+            if (!_columnLayoutInitialized) SyncColumnLayoutSnapshot();
+            return _columnLayout;
+        }
+    }
+
+    private void SyncColumnLayoutSnapshot()
+    {
+        _columnLayoutInitialized = true;
+        for (int pos = 0; pos < TableColumnLayout.ColumnCount; pos++)
+            _columnLayout.DisplayWidths[pos] = pos < _displayOrder.Length ? MinimumColumnWidth(_displayOrder[pos]) : 0;
+        for (int logical = 0; logical < TableColumnLayout.ColumnCount; logical++)
+        {
+            _columnLayout.LogicalToGridColumn[logical] = 1 + PositionOf(logical);
+            _columnLayout.Visible[logical] = _colVisible[logical];
+        }
+        _columnLayout.LayoutVersion = _columnLayoutVersion;
+        _columnLayout.MeasureVersion = _columnMeasureVersion;
+    }
 
     /// <summary>
     /// 表头与数据行共享的列宽（按「显示位置」索引）。
@@ -90,11 +115,12 @@ public partial class PortsViewModel
         if (topologyChanged)
         {
             _columnLayoutVersion++;
-            OnPropertyChanged(nameof(ColumnLayoutVersion));
+            _columnMeasureVersion++;
         }
+        SyncColumnLayoutSnapshot();
         if (topologyChanged)
         {
-            _columnMeasureVersion++;
+            OnPropertyChanged(nameof(ColumnLayoutVersion));
             OnPropertyChanged(nameof(ColumnMeasureVersion));
         }
         for (int i = 0; i < ColumnSettingsMigrator.Count; i++)
@@ -179,9 +205,16 @@ public partial class PortsViewModel
         _colWidths[logical] = next;
         StageColumnState();
         int position = Array.IndexOf(_displayOrder, logical);
+        _columnMeasureVersion++;
+        if (!_columnLayoutInitialized)
+            SyncColumnLayoutSnapshot();
+        else
+        {
+            if (position >= 0) _columnLayout.DisplayWidths[position] = MinimumColumnWidth(logical);
+            _columnLayout.MeasureVersion = _columnMeasureVersion;
+        }
         if (position >= 0)
             OnPropertyChanged($"ColWidth{position}");
-        _columnMeasureVersion++;
         OnPropertyChanged(nameof(ColumnMeasureVersion));
         OnPropertyChanged(nameof(TableMinWidth));
     }

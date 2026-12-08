@@ -1,6 +1,7 @@
 using System;
 using System.Diagnostics;
 using System.IO;
+using System.Runtime.InteropServices;
 using System.Text;
 using PortKiller.Models;
 using PortKiller.Native;
@@ -18,6 +19,9 @@ internal interface IProcessMetadataReader
 
 internal sealed class WindowsProcessMetadataReader : IProcessMetadataReader
 {
+    private const int ErrorInsufficientBuffer = 122;
+    [ThreadStatic] private static StringBuilder? t_pathBuffer;
+
     public ProcessObservation? Observe(ProcessReference process, ProcessObservation? previous)
     {
         var handle = NativeMethods.OpenProcess(NativeMethods.PROCESS_QUERY_LIMITED_INFORMATION, false, process.Pid);
@@ -29,10 +33,17 @@ internal sealed class WindowsProcessMetadataReader : IProcessMetadataReader
             var identity = new ProcessIdentity(process.Pid, start);
             if (!identity.IsVerified) return null;
             if (previous?.Identity == identity && previous.ProcessName == process.ProcessName) return previous;
-            var path = new StringBuilder(32768);
+            var path = t_pathBuffer ??= new StringBuilder(512);
+            path.Clear();
             int length = path.Capacity;
-            if (!NativeMethods.QueryFullProcessImageName(handle, 0, path, ref length)) return null;
-            string fullPath = path.ToString();
+            if (!NativeMethods.QueryFullProcessImageName(handle, 0, path, ref length))
+            {
+                if (Marshal.GetLastWin32Error() != ErrorInsufficientBuffer) return null;
+                path.EnsureCapacity(32768);
+                length = path.Capacity;
+                if (!NativeMethods.QueryFullProcessImageName(handle, 0, path, ref length)) return null;
+            }
+            string fullPath = path.ToString(0, length);
             if (!Path.GetFileName(fullPath).Equals(process.ProcessName, StringComparison.OrdinalIgnoreCase)) return null;
             return new(identity, process.ProcessName, fullPath);
         }

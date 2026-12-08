@@ -1,24 +1,37 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.Specialized;
-using System.Linq;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Presenters;
 using Avalonia.Input;
+using Avalonia.Layout;
+using Avalonia.VisualTree;
+using PortKiller.Features.Ports;
 
 namespace PortKiller.Views;
 
 /// <summary>
 /// 固定行高的连接列表虚拟化。槽位留在可视树中循环换绑，滚动不反复卸载样式/绑定树。
-/// 只保留视口及半屏缓冲，不保存历史连接；窗口缩小时裁减多余槽位。
+/// 列宽、列序与可见性通过共享 TableColumnLayout 快照直接原地同步到已实现行的 9 列 Grid，
+/// 彻底消除拖动列宽时销毁重建全部行容器引起的严重卡顿，并省去每行 24 条跨树 $parent 绑定。
 /// </summary>
 public sealed class ConnectionViewportPanel : VirtualizingPanel
 {
+    public static readonly StyledProperty<TableColumnLayout?> ColumnLayoutProperty =
+        AvaloniaProperty.Register<ConnectionViewportPanel, TableColumnLayout?>(nameof(ColumnLayout));
+
     public static readonly StyledProperty<int> ColumnLayoutVersionProperty =
         AvaloniaProperty.Register<ConnectionViewportPanel, int>(nameof(ColumnLayoutVersion));
 
     public static readonly StyledProperty<int> ColumnMeasureVersionProperty =
         AvaloniaProperty.Register<ConnectionViewportPanel, int>(nameof(ColumnMeasureVersion));
+
+    public TableColumnLayout? ColumnLayout
+    {
+        get => GetValue(ColumnLayoutProperty);
+        set => SetValue(ColumnLayoutProperty, value);
+    }
 
     public int ColumnLayoutVersion
     {
@@ -34,29 +47,27 @@ public sealed class ConnectionViewportPanel : VirtualizingPanel
 
     internal const double RowHeight = 40;
     private const double BufferScreens = 0.5;
+    // 与 PortsView.axaml 中 RowGrid.Children[1..8] 顺序一一对应的逻辑列索引
+    private static readonly int[] CellLogicalColumns = { 0, 1, 2, 7, 3, 4, 5, 6 };
+
+    private sealed class RowState
+    {
+        public Grid? Grid;
+        public int AppliedLayoutVersion = -1;
+        public int AppliedMeasureVersion = -1;
+    }
+
     private readonly Dictionary<Control, int> _indices = new();
     private readonly Dictionary<int, Control> _containers = new();
+    private readonly Dictionary<Control, RowState> _rowStates = new();
     private readonly List<Control> _free = new();
     private Rect _viewport;
-    private bool _layoutResetPending;
 
     static ConnectionViewportPanel()
     {
-        ColumnLayoutVersionProperty.Changed.AddClassHandler<ConnectionViewportPanel>(
-            (panel, _) =>
-            {
-                panel._layoutResetPending = true;
-                panel.InvalidateMeasure();
-            });
-        ColumnMeasureVersionProperty.Changed.AddClassHandler<ConnectionViewportPanel>(
-            (panel, _) =>
-            {
-                // Avalonia 12 can retain stale Grid column state after a width
-                // binding changes. Recycle the realized rows before Arrange so a
-                // resized header and its virtualized rows always share definitions.
-                panel._layoutResetPending = true;
-                panel.InvalidateMeasure();
-            });
+        ColumnLayoutProperty.Changed.AddClassHandler<ConnectionViewportPanel>((panel, _) => panel.InvalidateMeasure());
+        ColumnLayoutVersionProperty.Changed.AddClassHandler<ConnectionViewportPanel>((panel, _) => panel.InvalidateMeasure());
+        ColumnMeasureVersionProperty.Changed.AddClassHandler<ConnectionViewportPanel>((panel, _) => panel.InvalidateMeasure());
     }
 
     public ConnectionViewportPanel()
@@ -68,8 +79,6 @@ public sealed class ConnectionViewportPanel : VirtualizingPanel
 
     protected override Size MeasureOverride(Size availableSize)
     {
-        if (_layoutResetPending)
-            ResetRealizedContainers();
 
         double width = double.IsFinite(availableSize.Width) ? availableSize.Width
             : Math.Max(MinWidth, double.IsFinite(_viewport.Width) ? _viewport.Width : 0);
@@ -117,10 +126,13 @@ public sealed class ConnectionViewportPanel : VirtualizingPanel
             }
             else if (!ReferenceEquals(container.DataContext, Items[index]))
                 generator.PrepareItemContainer(container, Items[index], index);
+
             container.IsHitTestVisible = true;
             container.IsVisible = true;
+            SyncRowLayout(container);
             container.Measure(new Size(width, RowHeight));
         }
+
         // 仅在视口缩小或数据缩短时卸载，持续滚动的槽位数量稳定。
         int capacity = Math.Max(wanted, Math.Min(itemCount, (int)Math.Ceiling(viewHeight * 2 / RowHeight) + 2));
         for (int i = freeIndex; i < _free.Count; i++)
@@ -129,7 +141,12 @@ public sealed class ConnectionViewportPanel : VirtualizingPanel
             _free[i].IsVisible = false;
         }
         for (int i = _free.Count - 1; i >= freeIndex && Children.Count > capacity; i--)
-            RemoveInternalChild(_free[i]);
+        {
+            var removed = _free[i];
+            _rowStates.Remove(removed);
+            RemoveInternalChild(removed);
+        }
+
         // 首次布局预建两屏以内的槽位，避免开始滚动时才在输入线程上创建模板。
         while (Children.Count < capacity)
         {
@@ -143,18 +160,86 @@ public sealed class ConnectionViewportPanel : VirtualizingPanel
         return new Size(width, extent);
     }
 
-    private void ResetRealizedContainers()
+    private void SyncRowLayout(Control container)
     {
-        var generator = ItemContainerGenerator;
-        foreach (var child in Children.ToArray())
+        var layout = ColumnLayout;
+        if (layout is null) return;
+
+        if (!_rowStates.TryGetValue(container, out var state))
         {
-            generator?.ClearItemContainer(child);
-            RemoveInternalChild(child);
+            state = new RowState();
+            _rowStates[container] = state;
         }
-        _indices.Clear();
-        _containers.Clear();
-        _free.Clear();
-        _layoutResetPending = false;
+
+        if (state.Grid is null)
+        {
+            if (container is ContentPresenter presenter && presenter.Child is null)
+                presenter.UpdateChild();
+            state.Grid = FindRowGrid(container);
+            if (state.Grid is null) return;
+        }
+
+        var rowGrid = state.Grid;
+        bool needTopology = state.AppliedLayoutVersion != layout.LayoutVersion;
+        bool needMeasure = needTopology || state.AppliedMeasureVersion != layout.MeasureVersion;
+        if (!needMeasure) return;
+
+        var cols = rowGrid.ColumnDefinitions;
+        if (cols.Count == 9)
+        {
+            var widths = layout.DisplayWidths;
+            for (int pos = 0; pos < TableColumnLayout.ColumnCount; pos++)
+            {
+                double w = widths[pos];
+                var current = cols[pos + 1].Width;
+                if (!current.IsAbsolute || Math.Abs(current.Value - w) > 0.01)
+                    cols[pos + 1].Width = new GridLength(w);
+            }
+        }
+
+        if (needTopology && rowGrid.Children.Count >= 9)
+        {
+            var mapping = layout.LogicalToGridColumn;
+            var visible = layout.Visible;
+            for (int i = 0; i < CellLogicalColumns.Length; i++)
+            {
+                int logical = CellLogicalColumns[i];
+                var cell = rowGrid.Children[i + 1];
+                int targetCol = mapping[logical];
+                if (Grid.GetColumn(cell) != targetCol)
+                    Grid.SetColumn(cell, targetCol);
+                bool isVis = visible[logical];
+                if (cell.IsVisible != isVis)
+                    cell.IsVisible = isVis;
+            }
+        }
+
+        state.AppliedLayoutVersion = layout.LayoutVersion;
+        state.AppliedMeasureVersion = layout.MeasureVersion;
+
+        // 沿视觉父链（绕开 DataTemplate 逻辑父跳级）直达行容器逐级失效测量，
+        // 确保紧随其后的 container.Measure(...) 必然重建 Grid._structure。
+        for (Visual? v = rowGrid; v is not null; v = v.GetVisualParent())
+        {
+            if (v is Layoutable layoutable) layoutable.InvalidateMeasure();
+            if (ReferenceEquals(v, container)) break;
+        }
+        container.InvalidateMeasure();
+    }
+
+    private static Grid? FindRowGrid(Control root)
+    {
+        if (root is ContentPresenter { Child: Control child })
+            return FindRowGrid(child);
+        if (root is Border { Child: Control inner })
+            return FindRowGrid(inner);
+        if (root is Grid grid && grid.ColumnDefinitions.Count == 9)
+            return grid;
+        if (root is Panel panel)
+            foreach (var c in panel.Children)
+                if (c is Grid nested && nested.ColumnDefinitions.Count == 9)
+                    return nested;
+        return null;
     }
 
     protected override Size ArrangeOverride(Size finalSize)
@@ -188,6 +273,7 @@ public sealed class ConnectionViewportPanel : VirtualizingPanel
         base.OnItemsControlChanged(oldValue);
         _indices.Clear();
         _containers.Clear();
+        _rowStates.Clear();
         _free.Clear();
     }
 

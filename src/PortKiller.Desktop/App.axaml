@@ -11,6 +11,9 @@
 
     <Application.Resources>
         <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceInclude Source="/Presentation/Styles/ButtonThemes.axaml" />
+            </ResourceDictionary.MergedDictionaries>
 
             <!-- ════════════════════════════════════════════════════════════
                  排版令牌 · Typography Tokens
@@ -812,9 +815,6 @@
         <Style Selector="Window.nomotion Button">
             <Setter Property="Transitions" Value="{x:Null}" />
         </Style>
-        <Style Selector="Window.nomotion Border.row">
-            <Setter Property="Transitions" Value="{x:Null}" />
-        </Style>
         <Style Selector="Window.nomotion ToggleButton">
             <Setter Property="Transitions" Value="{x:Null}" />
         </Style>
@@ -822,25 +822,16 @@
             <Setter Property="Transitions" Value="{x:Null}" />
         </Style>
 
-        <!-- ============================================================
-             卡片容器 · 全局统一分层
-             深色：1px 描边 + 明度差即可；浅色：白卡贴 #FAFAFA 底必须叠投影
-             （投影值由 CardShadow 令牌按主题切换，深色为空投影）
-             ============================================================ -->
+        <!-- 卡片容器与数值徽章（ClipToBounds=True 时外投影会被 100% 裁剪，仅在未裁剪卡片上应用 BoxShadow 避免全屏高斯模糊白算） -->
         <Style Selector="Border.card">
             <Setter Property="Background" Value="{DynamicResource BgCard}" />
             <Setter Property="BorderBrush" Value="{DynamicResource BorderSoft}" />
             <Setter Property="BorderThickness" Value="1" />
             <Setter Property="CornerRadius" Value="4" />
+        </Style>
+        <Style Selector="Border.card[ClipToBounds=False]">
             <Setter Property="BoxShadow" Value="{DynamicResource CardShadow}" />
         </Style>
-
-        <!-- ============================================================
-             数值 / 状态徽章 · BADGE
-             ============================================================
-             20px 高的胶囊读数位，默认中性；.ok 走成功语义、.alert 走危险语义。
-             与 Border.key（快捷键药丸）区分：badge 承载「读数」，key 承载「按键」。
-             ============================================================ -->
         <Style Selector="Border.badge">
             <Setter Property="Height" Value="20" />
             <Setter Property="CornerRadius" Value="5" />
@@ -867,152 +858,7 @@
             <Setter Property="Foreground" Value="{DynamicResource DangerFg}" />
         </Style>
 
-        <!-- ============================================================
-             分段控件选项 · SEGMENT CHIP
-             ============================================================
-             原生 MVVM：Button + Command / CommandParameter，替代原先
-             「Border.segChip + PointerPressed」的手工翻转。视觉沿用设计稿：
-             轨道 2px 内边距 + 4px 圆角，激活块用 SegActive。
-             注意：Fluent 模板在 :pointerover 会覆盖 ContentPresenter 背景，
-             因此所有态都必须打到 PART_ContentPresenter 上。
-             ============================================================ -->
-        <Style Selector="Button.segChip">
-            <Setter Property="Cursor" Value="Hand" />
-            <Setter Property="Padding" Value="0" />
-            <Setter Property="FontWeight" Value="400" />
-            <Setter Property="FontSize" Value="{DynamicResource TypeCaption}" />
-            <Setter Property="Foreground" Value="{DynamicResource TextMuted}" />
-            <Setter Property="HorizontalAlignment" Value="Stretch" />
-            <Setter Property="HorizontalContentAlignment" Value="Center" />
-            <Setter Property="VerticalContentAlignment" Value="Center" />
-        </Style>
-        <Style Selector="Button.segChip.sm">
-            <Setter Property="FontSize" Value="{DynamicResource TypeMicro}" />
-        </Style>
-        <Style Selector="Button.segChip /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="CornerRadius" Value="4" />
-            <Setter Property="BorderThickness" Value="0" />
-            <Setter Property="Background" Value="Transparent" />
-            <Setter Property="BorderBrush" Value="Transparent" />
-        </Style>
-        <Style Selector="Button.segChip:pointerover">
-            <Setter Property="Foreground" Value="{DynamicResource TextSecondary}" />
-        </Style>
-        <Style Selector="Button.segChip:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Background" Value="{DynamicResource BgBadge}" />
-        </Style>
-        <Style Selector="Button.segChip.active">
-            <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
-            <Setter Property="FontWeight" Value="500" />
-        </Style>
-        <Style Selector="Button.segChip.active /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Background" Value="{DynamicResource SegActive}" />
-        </Style>
-        <Style Selector="Button.segChip.active:pointerover">
-            <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
-        </Style>
-        <Style Selector="Button.segChip.active:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Background" Value="{DynamicResource SegActive}" />
-        </Style>
-
-        <!-- ============================================================
-             预设胶囊 · PRESET CHIP
-             ============================================================
-             与分段控件区分：独立 1px 描边 + 品牌色激活，用于「档位吸附」这类
-             可多态点选的独立选项（如字号预设 紧凑 / 标准 / 舒适 / 大号）。
-             ============================================================ -->
-        <Style Selector="Button.chip">
-            <Setter Property="Cursor" Value="Hand" />
-            <Setter Property="Height" Value="22" />
-            <Setter Property="MinHeight" Value="22" />
-            <Setter Property="Padding" Value="9,0" />
-            <Setter Property="FontWeight" Value="400" />
-            <Setter Property="FontSize" Value="{DynamicResource TypeCaption}" />
-            <Setter Property="Foreground" Value="{DynamicResource TextTertiary}" />
-            <Setter Property="HorizontalAlignment" Value="Left" />
-        </Style>
-        <Style Selector="Button.chip /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="CornerRadius" Value="5" />
-            <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="Background" Value="{DynamicResource BgHover}" />
-            <Setter Property="BorderBrush" Value="{DynamicResource BorderStrong}" />
-        </Style>
-        <Style Selector="Button.chip:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Background" Value="{DynamicResource BgBadge}" />
-            <Setter Property="BorderBrush" Value="{DynamicResource BorderHover}" />
-        </Style>
-        <Style Selector="Button.chip.active">
-            <Setter Property="Foreground" Value="{DynamicResource AccentFg}" />
-            <Setter Property="FontWeight" Value="500" />
-        </Style>
-        <Style Selector="Button.chip.active /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Background" Value="{DynamicResource AccentSurface}" />
-            <Setter Property="BorderBrush" Value="{DynamicResource AccentBorder}" />
-        </Style>
-
-        <!-- ============================================================
-             设置页分组标签 · SETTINGS TAB
-             ============================================================
-             34px 高的图标 + 文字标签，激活态 = 一档底色 + 1px 描边 + 品牌色图标。
-             同样走 Button + Command，键盘可达（Tab 聚焦 / 空格触发）。
-             ============================================================ -->
-        <Style Selector="Button.tab">
-            <Setter Property="Cursor" Value="Hand" />
-            <Setter Property="Height" Value="34" />
-            <Setter Property="MinHeight" Value="34" />
-            <Setter Property="Padding" Value="12,0,14,0" />
-            <Setter Property="FontWeight" Value="400" />
-            <Setter Property="Foreground" Value="{DynamicResource TextMuted}" />
-            <Setter Property="HorizontalAlignment" Value="Left" />
-            <Setter Property="HorizontalContentAlignment" Value="Center" />
-            <Setter Property="VerticalContentAlignment" Value="Center" />
-        </Style>
-        <Style Selector="Button.tab /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="CornerRadius" Value="7" />
-            <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="Background" Value="Transparent" />
-            <Setter Property="BorderBrush" Value="Transparent" />
-        </Style>
-        <Style Selector="Button.tab /template/ ContentPresenter#PART_ContentPresenter TextBlock">
-            <Setter Property="FontSize" Value="{DynamicResource TypeBody}" />
-            <Setter Property="FontWeight" Value="400" />
-            <Setter Property="Foreground" Value="{DynamicResource TextMuted}" />
-        </Style>
-        <Style Selector="Button.tab Path.tabIc">
-            <Setter Property="Fill" Value="Transparent" />
-            <Setter Property="StrokeThickness" Value="1.7" />
-            <Setter Property="StrokeLineCap" Value="Round" />
-            <Setter Property="StrokeJoin" Value="Round" />
-            <Setter Property="Stroke" Value="{DynamicResource TextFaint}" />
-        </Style>
-        <Style Selector="Button.tab:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Background" Value="{DynamicResource TabHoverBg}" />
-        </Style>
-        <Style Selector="Button.tab:pointerover /template/ ContentPresenter#PART_ContentPresenter TextBlock">
-            <Setter Property="Foreground" Value="{DynamicResource TextSecondary}" />
-        </Style>
-        <Style Selector="Button.tab.active /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Background" Value="{DynamicResource TabActiveBg}" />
-            <Setter Property="BorderBrush" Value="{DynamicResource TabActiveBorder}" />
-        </Style>
-        <Style Selector="Button.tab.active /template/ ContentPresenter#PART_ContentPresenter TextBlock">
-            <Setter Property="FontWeight" Value="500" />
-            <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
-        </Style>
-        <Style Selector="Button.tab.active Path.tabIc">
-            <Setter Property="Stroke" Value="{DynamicResource AccentFg}" />
-        </Style>
-
-        <!-- ============================================================
-             统一焦点环 · FOCUS RING（交互状态规范）
-             ════════════════════════════════════════════════════════════
-             0 偏移 + 3px 扩散 + 品牌色 22% 透明度。
-             键盘 Tab 到任何可聚焦元素都套用同一焦点环，与鼠标 Hover 的
-             视觉语言区分开，避免「点完不知道焦点在哪」。
-             ============================================================ -->
-        <Style Selector="Button:focus-visible /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="BoxShadow" Value="{DynamicResource FocusRingShadow}" />
-        </Style>
+        <!-- 统一焦点环（Button 已内置于 AppButtonBase ControlTheme） -->
         <Style Selector="TextBox:focus-visible /template/ Border#PART_BorderElement">
             <Setter Property="BoxShadow" Value="{DynamicResource FocusRingShadow}" />
         </Style>
@@ -1025,384 +871,11 @@
         <Style Selector="ListBoxItem:focus-visible /template/ ContentPresenter#PART_ContentPresenter">
             <Setter Property="BoxShadow" Value="{DynamicResource FocusRingShadow}" />
         </Style>
-        <Style Selector="ToggleSwitch:focus-visible /template/ Border#SwitchKnobBounds">
-            <Setter Property="BoxShadow" Value="{DynamicResource FocusRingShadow}" />
-        </Style>
 
-        <!-- ============================================================
-             按钮 · Shadcn / Electron 微圆角扁平规范
-             注意：Fluent 模板在 :pointerover 会覆盖 ContentPresenter 背景，
-                   因此所有态都必须打到 PART_ContentPresenter 上
-             ============================================================ -->
+        <!-- 默认 Button 手型光标（主界面按钮已收敛为 ButtonThemes.axaml 的 O(1) ControlTheme；
+             UpdateWindow / FontLicensesWindow 自带独立局部样式） -->
         <Style Selector="Button">
             <Setter Property="Cursor" Value="Hand" />
-            <Setter Property="FontWeight" Value="Medium" />
-            <Setter Property="FontSize" Value="{DynamicResource TypeBody}" />
-            <Setter Property="MinHeight" Value="0" />
-            <Setter Property="MinWidth" Value="0" />
-            <Setter Property="Padding" Value="0" />
-            <Setter Property="HorizontalContentAlignment" Value="Center" />
-            <Setter Property="VerticalContentAlignment" Value="Center" />
-            <Setter Property="Transitions">
-                <Transitions>
-                    <BrushTransition Property="Background" Duration="0:0:0.12" />
-                    <BrushTransition Property="BorderBrush" Duration="0:0:0.12" />
-                </Transitions>
-            </Setter>
-        </Style>
-        <Style Selector="Button /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="CornerRadius" Value="4" />
-            <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="Background" Value="{DynamicResource BgInput}" />
-            <Setter Property="BorderBrush" Value="{DynamicResource BorderStrong}" />
-        </Style>
-        <Style Selector="Button:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Background" Value="{DynamicResource BgHover}" />
-            <Setter Property="BorderBrush" Value="{DynamicResource BorderHover}" />
-        </Style>
-        <Style Selector="Button:pressed /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Background" Value="{DynamicResource BgPressed}" />
-        </Style>
-        <Style Selector="Button:disabled /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Background" Value="{DynamicResource BgDisabled}" />
-        </Style>
-        <Style Selector="Button:disabled">
-            <Setter Property="Foreground" Value="{DynamicResource TextDim}" />
-            <Setter Property="BorderBrush" Value="{DynamicResource BorderSoft}" />
-        </Style>
-        <!-- 各按钮族的按下 / 禁用底色：统一走颜色令牌，深浅两套反馈强度一致 -->
-        <Style Selector="Button.danger:pressed /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Background" Value="{DynamicResource DangerBgPressed}" />
-        </Style>
-        <Style Selector="Button.warn:pressed /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Background" Value="{DynamicResource WarnBgPressed}" />
-        </Style>
-        <Style Selector="Button.nav:pressed /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Background" Value="{DynamicResource NavPressedBg}" />
-        </Style>
-
-        <!-- 主按钮：品牌实心（浅深色自动适配高对比交互） -->
-        <Style Selector="Button.primary /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Background" Value="{DynamicResource AccentFill}" />
-            <Setter Property="BorderThickness" Value="0" />
-            <Setter Property="BorderBrush" Value="Transparent" />
-        </Style>
-        <Style Selector="Button.primary:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Background" Value="{DynamicResource AccentFillHover}" />
-        </Style>
-        <Style Selector="Button.primary:pressed /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Background" Value="{DynamicResource AccentFillPressed}" />
-        </Style>
-        <Style Selector="Button.primary">
-            <Setter Property="Foreground" Value="{DynamicResource AccentText}" />
-        </Style>
-
-        <!-- 工具栏中性按钮 -->
-        <Style Selector="Button.tool">
-            <Setter Property="Foreground" Value="{DynamicResource TextSecondary}" />
-        </Style>
-        <Style Selector="Button.tool /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Background" Value="{DynamicResource BgInput}" />
-            <Setter Property="BorderBrush" Value="{DynamicResource BorderStrong}" />
-        </Style>
-
-        <!-- 高级筛选开关按钮 -->
-        <Style Selector="Button.filterToggle">
-            <Setter Property="Foreground" Value="{DynamicResource TextTertiary}" />
-        </Style>
-        <Style Selector="Button.filterToggle /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="CornerRadius" Value="4" />
-            <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="Background" Value="{DynamicResource BgInput}" />
-            <Setter Property="BorderBrush" Value="{DynamicResource BorderStrong}" />
-        </Style>
-        <Style Selector="Button.filterToggle:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Background" Value="{DynamicResource BgHover}" />
-            <Setter Property="BorderBrush" Value="{DynamicResource BorderHover}" />
-        </Style>
-        <Style Selector="Button.filterToggle.active">
-            <Setter Property="Foreground" Value="{DynamicResource AccentFg}" />
-        </Style>
-        <Style Selector="Button.filterToggle.active /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Background" Value="{DynamicResource AccentSurface}" />
-            <Setter Property="BorderBrush" Value="{DynamicResource AccentBorder}" />
-        </Style>
-
-        <!-- 紧凑统计筛选胶囊条 -->
-        <Style Selector="Button.statPill">
-            <Setter Property="Height" Value="32" />
-            <Setter Property="MinHeight" Value="32" />
-            <Setter Property="Padding" Value="12,0" />
-            <Setter Property="Foreground" Value="{DynamicResource TextTertiary}" />
-            <Setter Property="FontWeight" Value="Normal" />
-        </Style>
-        <Style Selector="Button.statPill /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="CornerRadius" Value="4" />
-            <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="Background" Value="{DynamicResource BgCard}" />
-            <Setter Property="BorderBrush" Value="{DynamicResource BorderSoft}" />
-        </Style>
-        <Style Selector="Button.statPill:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Background" Value="{DynamicResource BgHover}" />
-            <Setter Property="BorderBrush" Value="{DynamicResource BorderHover}" />
-        </Style>
-        <Style Selector="Button.statPill.active">
-            <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
-            <Setter Property="FontWeight" Value="Medium" />
-        </Style>
-        <Style Selector="Button.statPill.active /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Background" Value="{DynamicResource AccentSurface}" />
-            <Setter Property="BorderBrush" Value="{DynamicResource AccentBorder}" />
-        </Style>
-
-        <!-- 危险幽灵按钮：低饱和，悬浮与按下靠底色+描边同步加深 -->
-        <Style Selector="Button.danger">
-            <Setter Property="Foreground" Value="{DynamicResource DangerFg}" />
-        </Style>
-        <Style Selector="Button.danger /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="CornerRadius" Value="5" />
-            <Setter Property="Background" Value="{DynamicResource DangerBg}" />
-            <Setter Property="BorderBrush" Value="{DynamicResource DangerBd}" />
-        </Style>
-        <Style Selector="Button.danger:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Background" Value="{DynamicResource DangerBgHover}" />
-            <Setter Property="BorderBrush" Value="{DynamicResource DangerBdHover}" />
-        </Style>
-        <Style Selector="Button.danger:pointerover">
-            <Setter Property="Foreground" Value="{DynamicResource DangerFg}" />
-        </Style>
-
-        <!-- 橙色释放按钮 -->
-        <Style Selector="Button.warn">
-            <Setter Property="Foreground" Value="{DynamicResource WarnFg}" />
-        </Style>
-        <Style Selector="Button.warn /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="CornerRadius" Value="5" />
-            <Setter Property="Background" Value="{DynamicResource WarnBg}" />
-            <Setter Property="BorderBrush" Value="{DynamicResource WarnBd}" />
-        </Style>
-        <Style Selector="Button.warn:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Background" Value="{DynamicResource WarnBgHover}" />
-            <Setter Property="BorderBrush" Value="{DynamicResource WarnBdHover}" />
-        </Style>
-
-        <!-- 中性软按钮 -->
-        <Style Selector="Button.soft">
-            <Setter Property="Foreground" Value="{DynamicResource TextTertiary}" />
-        </Style>
-        <Style Selector="Button.soft /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="CornerRadius" Value="5" />
-            <Setter Property="Background" Value="{DynamicResource BgHover}" />
-            <Setter Property="BorderBrush" Value="{DynamicResource BorderStrong}" />
-        </Style>
-
-        <!-- 表格行内操作按钮（默认素雅浅描边可辨识，悬停该行/按钮时高显色） -->
-        <Style Selector="Button.rowAct">
-            <Setter Property="Height" Value="25" />
-            <Setter Property="MinHeight" Value="25" />
-            <Setter Property="Padding" Value="10,0" />
-            <Setter Property="FontSize" Value="{DynamicResource TypeCaption}" />
-            <Setter Property="FontWeight" Value="Normal" />
-            <Setter Property="Transitions" Value="{x:Null}" />
-        </Style>
-        <Style Selector="Button.rowAct /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="CornerRadius" Value="4" />
-            <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="Background" Value="Transparent" />
-            <Setter Property="BorderBrush" Value="{DynamicResource BorderSoft}" />
-        </Style>
-        <Style Selector="Button.rowAct.danger">
-            <Setter Property="Foreground" Value="{DynamicResource DangerFg}" />
-        </Style>
-        <Style Selector="Button.rowAct.danger /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Background" Value="{DynamicResource DangerBg}" />
-            <Setter Property="BorderBrush" Value="{DynamicResource DangerBd}" />
-        </Style>
-        <Style Selector="Button.rowAct.danger:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Background" Value="{DynamicResource DangerBgHover}" />
-            <Setter Property="BorderBrush" Value="{DynamicResource DangerBdHover}" />
-        </Style>
-        <Style Selector="Button.rowAct.warn">
-            <Setter Property="Foreground" Value="{DynamicResource WarnFg}" />
-        </Style>
-        <Style Selector="Button.rowAct.warn /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Background" Value="{DynamicResource WarnBg}" />
-            <Setter Property="BorderBrush" Value="{DynamicResource WarnBd}" />
-        </Style>
-        <Style Selector="Button.rowAct.warn:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Background" Value="{DynamicResource WarnBgHover}" />
-            <Setter Property="BorderBrush" Value="{DynamicResource WarnFg}" />
-        </Style>
-        <Style Selector="Button.rowAct.soft">
-            <Setter Property="Foreground" Value="{DynamicResource TextTertiary}" />
-        </Style>
-        <Style Selector="Button.rowAct.soft /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Background" Value="Transparent" />
-            <Setter Property="BorderBrush" Value="{DynamicResource BorderStrong}" />
-        </Style>
-        <Style Selector="Button.rowAct.soft:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Background" Value="{DynamicResource BgHover}" />
-            <Setter Property="BorderBrush" Value="{DynamicResource BorderHover}" />
-        </Style>
-
-        <!-- 批量条危险按钮 -->
-        <Style Selector="Button.batch-danger">
-            <Setter Property="Foreground" Value="{DynamicResource DangerFg}" />
-        </Style>
-        <Style Selector="Button.batch-danger /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="CornerRadius" Value="6" />
-            <Setter Property="Background" Value="{DynamicResource DangerBg}" />
-            <Setter Property="BorderBrush" Value="{DynamicResource DangerBd}" />
-        </Style>
-        <Style Selector="Button.batch-danger:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Background" Value="{DynamicResource DangerBgHover}" />
-            <Setter Property="BorderBrush" Value="{DynamicResource DangerBdHover}" />
-        </Style>
-
-        <!-- 侧边栏导航（Win11 Fluent 2：3px 左端指示条 + 柔和选中底色） -->
-        <Style Selector="Button.nav">
-            <Setter Property="HorizontalAlignment" Value="Stretch" />
-            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
-            <Setter Property="FontWeight" Value="Normal" />
-            <Setter Property="Foreground" Value="{DynamicResource TextTertiary}" />
-            <Setter Property="Padding" Value="6,0,10,0" />
-            <Setter Property="Margin" Value="0,0,0,3" />
-        </Style>
-        <Style Selector="Button.nav /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="CornerRadius" Value="4" />
-            <Setter Property="BorderThickness" Value="0" />
-            <Setter Property="Background" Value="Transparent" />
-            <Setter Property="BorderBrush" Value="Transparent" />
-        </Style>
-        <Style Selector="Button.nav:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Background" Value="{DynamicResource NavHoverBg}" />
-        </Style>
-        <Style Selector="Button.nav.active">
-            <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
-            <Setter Property="FontWeight" Value="SemiBold" />
-        </Style>
-        <Style Selector="Button.nav.active /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Background" Value="{DynamicResource NavActiveBg}" />
-            <Setter Property="BorderBrush" Value="{DynamicResource NavActiveBd}" />
-            <Setter Property="BorderThickness" Value="1" />
-        </Style>
-        <Style Selector="Button.nav TextBlock.navTitle">
-            <Setter Property="Foreground" Value="{DynamicResource TextSecondary}" />
-        </Style>
-        <Style Selector="Button.nav Path.navIcon">
-            <Setter Property="Stroke" Value="{DynamicResource TextMuted}" />
-        </Style>
-        <Style Selector="Button.nav Border.navIndicator">
-            <Setter Property="IsVisible" Value="False" />
-        </Style>
-        <Style Selector="Button.nav.active TextBlock.navTitle">
-            <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
-            <Setter Property="FontWeight" Value="SemiBold" />
-        </Style>
-        <Style Selector="Button.nav.active Path.navIcon">
-            <Setter Property="Stroke" Value="{DynamicResource AccentFg}" />
-        </Style>
-        <Style Selector="Button.nav.active Border.navIndicator">
-            <Setter Property="IsVisible" Value="True" />
-        </Style>
-        <!-- 折叠态：图标单独居中，指示条改为左缘贴边，避免活动项比非活动项右移一截 -->
-        <Style Selector="Button.nav.collapsed">
-            <Setter Property="Padding" Value="0" />
-            <Setter Property="Margin" Value="2,0,2,3" />
-        </Style>
-        <!-- 折叠态：根容器收缩到内容并整体居中，图标才严格居中；指示条隐藏，选中只靠高亮胶囊表达 -->
-        <Style Selector="Button.nav.collapsed Grid.navRoot">
-            <Setter Property="HorizontalAlignment" Value="Center" />
-        </Style>
-        <Style Selector="Button.nav StackPanel.navGroup">
-            <Setter Property="HorizontalAlignment" Value="Left" />
-        </Style>
-        <Style Selector="Button.nav.collapsed StackPanel.navGroup">
-            <Setter Property="HorizontalAlignment" Value="Center" />
-        </Style>
-        <Style Selector="Button.nav.collapsed Border.navIndicator">
-            <Setter Property="IsVisible" Value="False" />
-        </Style>
-
-        <!-- 底部全局状态栏按钮 -->
-        <Style Selector="Button.statusBtn">
-            <Setter Property="Height" Value="22" />
-            <Setter Property="MinHeight" Value="22" />
-            <Setter Property="Padding" Value="7,0" />
-            <Setter Property="FontSize" Value="{DynamicResource TypeMicro}" />
-            <Setter Property="FontWeight" Value="Normal" />
-            <Setter Property="Foreground" Value="{DynamicResource TextTertiary}" />
-        </Style>
-        <Style Selector="Button.statusBtn /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="CornerRadius" Value="4" />
-            <Setter Property="BorderThickness" Value="0" />
-            <Setter Property="Background" Value="Transparent" />
-        </Style>
-        <Style Selector="Button.statusBtn:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Background" Value="{DynamicResource BgHover}" />
-        </Style>
-        <Style Selector="Button.statusBtn:pointerover">
-            <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
-        </Style>
-
-        <!-- 窗口控制按钮（最小化/最大化/关闭）：经过呈明显中性灰，关闭为红底白字 -->
-        <Style Selector="Button.wctl">
-            <Setter Property="Foreground" Value="{DynamicResource WctlIcon}" />
-        </Style>
-        <Style Selector="Button.wctl Path.ic">
-            <Setter Property="Stroke" Value="{DynamicResource WctlIcon}" />
-        </Style>
-        <Style Selector="Button.wctl /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="CornerRadius" Value="0" />
-            <Setter Property="BorderThickness" Value="0" />
-            <Setter Property="Background" Value="Transparent" />
-        </Style>
-        <Style Selector="Button.wctl:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Background" Value="{DynamicResource WctlHover}" />
-        </Style>
-        <Style Selector="Button.wctl:pointerover Path.ic">
-            <Setter Property="Stroke" Value="{DynamicResource WctlIconHover}" />
-        </Style>
-        <Style Selector="Button.wctl:pressed /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Background" Value="{DynamicResource WctlPressed}" />
-            <Setter Property="Opacity" Value="1" />
-        </Style>
-        <Style Selector="Button.wctl-close">
-            <Setter Property="Foreground" Value="{DynamicResource WctlIcon}" />
-        </Style>
-        <Style Selector="Button.wctl-close Path.ic">
-            <Setter Property="Stroke" Value="{DynamicResource WctlIcon}" />
-        </Style>
-        <Style Selector="Button.wctl-close /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="CornerRadius" Value="0" />
-            <Setter Property="BorderThickness" Value="0" />
-            <Setter Property="Background" Value="Transparent" />
-        </Style>
-        <Style Selector="Button.wctl-close:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Background" Value="#E81123" />
-        </Style>
-        <Style Selector="Button.wctl-close:pointerover Path.ic">
-            <Setter Property="Stroke" Value="#FFFFFF" />
-        </Style>
-        <Style Selector="Button.wctl-close:pressed /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Background" Value="#C42B1C" />
-            <Setter Property="Opacity" Value="1" />
-        </Style>
-        <Style Selector="Button.wctl-close:pressed Path.ic">
-            <Setter Property="Stroke" Value="#FFFFFF" />
-        </Style>
-
-        <!-- 行内无边框图标按钮 -->
-        <Style Selector="Button.bare">
-            <Setter Property="Foreground" Value="{DynamicResource TextTertiary}" />
-        </Style>
-        <Style Selector="Button.bare /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="CornerRadius" Value="5" />
-            <Setter Property="BorderThickness" Value="0" />
-            <Setter Property="Background" Value="Transparent" />
-        </Style>
-        <Style Selector="Button.bare:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Background" Value="{DynamicResource BgHover}" />
         </Style>
 
         <!-- ============================================================
@@ -1461,15 +934,6 @@
         </Style>
         <Style Selector="Separator">
             <Setter Property="Background" Value="{DynamicResource BorderStrong}" />
-        </Style>
-
-        <!-- ============================================================
-             开关 · 开关三态
-             ============================================================ -->
-        <Style Selector="ToggleSwitch">
-            <Setter Property="Cursor" Value="Hand" />
-            <Setter Property="Foreground" Value="{DynamicResource TextSecondary}" />
-            <Setter Property="FontSize" Value="{DynamicResource TypeBody}" />
         </Style>
 
         <!-- 工具提示 -->
@@ -1538,6 +1002,5 @@
             <Setter Property="Cursor" Value="Hand" />
             <Setter Property="FocusAdorner" Value="{x:Null}" />
         </Style>
-        <StyleInclude Source="/Presentation/Styles/ConfirmationDialogs.axaml" />
     </Application.Styles>
 </Application>

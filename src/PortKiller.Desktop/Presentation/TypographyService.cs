@@ -8,6 +8,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Media;
 using Avalonia.Threading;
+using SkiaSharp;
 
 namespace PortKiller.Services;
 
@@ -273,12 +274,18 @@ public static class TypographyService
 
     public static IReadOnlyList<FontOption> Fonts => _fontCache ?? (IReadOnlyList<FontOption>)Array.Empty<FontOption>();
 
-    /// <summary>探针：该字体族能否真正创建出字形，不能则不进候选列表。</summary>
+    /// <summary>
+    /// 轻量字体探针：直接向 Skia/DirectWrite 查询该族的字体样式集并验证可创建有效字形后立即释放，
+    /// 避免调用 FontManager.Current.TryGetGlyphTypeface 将本机 200+ 套字库永久灌入全局字形缓存导致数百 MiB 驻留内存。
+    /// </summary>
     private static bool IsUsable(string familyName)
     {
         try
         {
-            return FontManager.Current.TryGetGlyphTypeface(new Typeface(new FontFamily(familyName)), out _);
+            using var styles = SKFontManager.Default.GetFontStyles(familyName);
+            if (styles is null || styles.Count == 0) return false;
+            using var typeface = styles.CreateTypeface(0);
+            return typeface is not null && typeface.GlyphCount > 0;
         }
         catch
         {

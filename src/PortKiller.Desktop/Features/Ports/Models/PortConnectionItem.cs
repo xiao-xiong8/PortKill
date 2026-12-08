@@ -111,12 +111,12 @@ public partial class PortConnectionItem : PortConnection
     {
         nameof(RowKey), nameof(IsTimeWait), nameof(IsListening), nameof(IsEstablished), nameof(IsKernelHeld),
         nameof(ApplicationName), nameof(ApplicationNameDisplay), nameof(ApplicationNameTip),
-        nameof(PidDisplay), nameof(ContextCopyEndpointLabel), nameof(ContextKillLabel), nameof(ContextKillTreeLabel),
+        nameof(PidDisplay), nameof(ProtocolAndIp), nameof(ContextCopyEndpointLabel), nameof(ContextKillLabel), nameof(ContextKillTreeLabel),
         nameof(ServiceCategory), nameof(IsCatWeb), nameof(IsCatDb), nameof(IsCatDev), nameof(IsCatNet),
         nameof(IsCatSys), nameof(IsCatApp), nameof(IsPillListen), nameof(IsPillEstablished), nameof(IsPillTimeWait),
         nameof(IsPillKernel), nameof(IsPillIdle), nameof(StatusBadge), nameof(ProcessDisplay),
         nameof(ShowKillAction), nameof(ShowReleaseAction), nameof(ShowDiagnoseAction),
-        nameof(ActionLabel), nameof(RequiresDockerResolution),
+        nameof(ActionLabel), nameof(RowActionLabel), nameof(HasRowAction), nameof(PillTone), nameof(RequiresDockerResolution),
         nameof(ServiceColor), nameof(ServiceBadgeBg), nameof(StatusBadgeColor), nameof(StatusBadgeBg)
     };
 
@@ -164,6 +164,7 @@ public partial class PortConnectionItem : PortConnection
     public string ProcessDisplay =>
         IsTimeWait ? "连接已关闭 · TIME_WAIT" : IsDockerPublication ? DockerOwnership?.Display ?? "Docker 发布记录" : ProcessName;
     public string PidDisplay => IsDockerPublication ? "—" : Pid.ToString();
+    public string ProtocolAndIp => $"{Protocol} · {IpVersion}";
     public string ContextCopyEndpointLabel => IsDockerPublication ? "复制端点与容器 ID" : "仅复制端口与 PID";
     public string ContextKillLabel => RequiresDockerResolution ? "核验并停止整个容器" : "终止该进程";
     public string ContextKillTreeLabel => RequiresDockerResolution ? "核验容器范围（所有服务）" : "终止进程树（含全部子进程）";
@@ -182,6 +183,9 @@ public partial class PortConnectionItem : PortConnection
     public bool ShowReleaseAction => IsTimeWait;
     /// <summary>内核占用 → 中性「诊断」</summary>
     public bool ShowDiagnoseAction => IsKernelHeld && !RequiresDockerResolution;
+    public string RowActionLabel => ShowKillAction ? ActionLabel : ShowReleaseAction ? "释放" : "诊断";
+    public bool HasRowAction => ShowKillAction || ShowReleaseAction || ShowDiagnoseAction;
+    public string PillTone => IsPillKernel ? "kernel" : IsPillListen ? "listen" : IsPillEstablished ? "est" : IsPillTimeWait ? "wait" : "idle";
 
     // ── 兼容旧调用（命令行自检程序引用的色值属性） ───────────────────────
     public string ServiceColor => ServiceCategory switch

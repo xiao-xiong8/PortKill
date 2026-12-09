@@ -1,5 +1,3 @@
-using System;
-
 namespace PortKiller.Services;
 
 /// <summary>分开保存用户意愿与系统状态，注册失败不应把默认开启写成永久关闭。</summary>

@@ -1,65 +1,86 @@
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading;
-using System.Threading.Tasks;
+using System.Diagnostics;
 using PortKiller.Models;
+using PortKiller.Modules.Ports.Abstractions;
 
 namespace PortKiller.Services;
 
-/// <summary>处理行释放、一键释放和批量释放，保留失败明细并统一复检。</summary>
-public sealed class PortReleaseService
+/// <summary>处理 TIME_WAIT 连接释放，先核验再重置并复检。</summary>
+public sealed class PortReleaseService(ITcpConnectionResetter processes, ScanCoordinator scans)
 {
-    /// <summary>原生连接重置操作。</summary>
-    private readonly PortKiller.Modules.Ports.Abstractions.ITcpConnectionResetter _processes;
-    /// <summary>与刷新共用的扫描队列。</summary>
-    private readonly ScanCoordinator _scans;
+    private readonly record struct TcpKey(string Local, int LocalPort, string Remote, int RemotePort);
+    private static TcpKey Key(PortConnection item) => new(item.LocalAddress, item.LocalPort, item.RemoteAddress, item.RemotePort);
+    private static bool IsIpv4Tcp(PortConnection item) => item.Protocol == "TCP" && item.IpVersion == "IPv4";
+    private static bool IsScanFailure(Exception e) => e is OperationCanceledException or System.ComponentModel.Win32Exception or InvalidOperationException or AggregateException;
 
-    /// <summary>保存操作与采集依赖。</summary>
-    public PortReleaseService(PortKiller.Modules.Ports.Abstractions.ITcpConnectionResetter processes, ScanCoordinator scans)
-    {
-        _processes = processes;
-        _scans = scans;
-    }
-
-    /// <summary>只允许清理 TIME_WAIT；IPv6、UDP 和活跃连接不进入重置调用。</summary>
-    public static bool CanRelease(PortConnection item)
-        => item.IsTimeWait && item.Protocol == "TCP" && item.IpVersion == "IPv4";
-
-    /// <summary>完整连接身份，不用单独端口号判断某条连接是否存在。</summary>
+    public static bool CanRelease(PortConnection item) => item.IsTimeWait && IsIpv4Tcp(item);
     public static string ConnectionKey(PortConnection item)
         => $"{item.Protocol}|{item.IpVersion}|{item.LocalAddress}|{item.LocalPort}|{item.RemoteAddress}|{item.RemotePort}";
 
-    /// <summary>先重新采集，再执行，最后复检；取消后不继续下发操作。</summary>
-    public async Task<ReleaseReport> ReleaseAsync(IReadOnlyList<PortConnection> requested,
-        CancellationToken cancellationToken)
+    public async Task<ReleaseReport> ReleaseAsync(IReadOnlyList<PortConnection> requested, CancellationToken cancellationToken)
     {
         var report = new ReleaseReport();
-        var before = await _scans.ScanAsync(0, cancellationToken).ConfigureAwait(false);
-        var current = before.Items.Where(CanRelease).Select(ConnectionKey).ToHashSet();
-        var accepted = await Task.Run(() => ResetTargets(requested, current, report, cancellationToken),
-            cancellationToken).ConfigureAwait(false);
+        var selection = requested.Where(item => { if (CanRelease(item)) return true; report.Unsupported++; return false; }).DistinctBy(Key).ToArray();
+        var accepted = await Task.Run(() => ResetTargetsAsync(selection, report, cancellationToken)).ConfigureAwait(false);
         if (accepted.Count == 0) return report;
-        var after = await _scans.ScanAsync(0, cancellationToken).ConfigureAwait(false);
-        var remaining = after.Items.Select(ConnectionKey).ToHashSet();
+
+        IReadOnlyList<PortConnection> after;
+        using var budget = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        budget.CancelAfter(TimeSpan.FromSeconds(3));
+        try { after = await scans.ScanTcp4Async(budget.Token).ConfigureAwait(false); }
+        catch (Exception error) when (IsScanFailure(error))
+        {
+            report.VerificationUnknown = accepted.Count;
+            report.Failures.Add($"系统已接受 {accepted.Count} 条删除请求，复检未完成：{error.GetBaseException().Message}");
+            return report;
+        }
+        var remaining = after.Where(IsIpv4Tcp).ToLookup(Key);
         foreach (var item in accepted)
         {
-            if (!remaining.Contains(ConnectionKey(item))) report.Released++;
-            else report.Failures.Add($"{item.LocalEndpoint} → {item.RemoteEndpoint}：系统接受请求，但复检连接仍存在。");
+            var observed = remaining[Key(item)];
+            if (!observed.Any()) report.Released++;
+            else if (observed.Any(CanRelease)) report.Failures.Add($"{item.LocalEndpoint} → {item.RemoteEndpoint}：系统接受请求，复检仍有 TIME_WAIT 记录。");
+            else { report.VerificationUnknown++; report.Failures.Add($"{item.LocalEndpoint} → {item.RemoteEndpoint}：复检时同一端点组合出现其他状态，无法确认原连接的释放结果。"); }
         }
         return report;
     }
 
-    /// <summary>操作仅执行一次；过期条目和不支持的条目分别统计。</summary>
-    private List<PortConnection> ResetTargets(IReadOnlyList<PortConnection> requested,
-        HashSet<string> current, ReleaseReport report, CancellationToken cancellationToken)
+    private async Task<List<PortConnection>> ResetTargetsAsync(IReadOnlyList<PortConnection> requested, ReleaseReport report, CancellationToken cancellationToken)
     {
         var accepted = new List<PortConnection>();
-        foreach (var item in requested.DistinctBy(ConnectionKey))
+        ILookup<TcpKey, PortConnection>? current = null;
+        long sampledAt = 0;
+        var maxAge = TimeSpan.FromMilliseconds(50);
+
+        for (int index = 0; index < requested.Count; index++)
         {
-            cancellationToken.ThrowIfCancellationRequested();
-            if (!CanRelease(item)) { report.Unsupported++; continue; }
-            if (!current.Contains(ConnectionKey(item))) { report.AlreadyGone++; continue; }
-            var result = _processes.ResetTcpConnection(item);
+            if (cancellationToken.IsCancellationRequested)
+            { report.NotExecuted = requested.Count - index; report.Failures.Add("操作已取消，剩余连接未处理。"); break; }
+
+            if (current == null || Stopwatch.GetElapsedTime(sampledAt) >= maxAge)
+            {
+                try
+                {
+                    var scan = await scans.ScanTcp4Async(cancellationToken).ConfigureAwait(false);
+                    sampledAt = Stopwatch.GetTimestamp();
+                    current = scan.Where(IsIpv4Tcp).ToLookup(Key);
+                }
+                catch (Exception error) when (IsScanFailure(error))
+                { report.NotExecuted += requested.Count - index; report.Failures.Add($"剩余连接未处理，无法重新核验 TCP 状态：{error.GetBaseException().Message}"); break; }
+                if (cancellationToken.IsCancellationRequested)
+                { report.NotExecuted += requested.Count - index; report.Failures.Add("操作已取消，剩余连接未处理。"); break; }
+            }
+
+            var item = requested[index];
+            using var e = current[Key(item)].GetEnumerator();
+            var obs = e.MoveNext() ? e.Current : null;
+            bool ambiguous = e.MoveNext();
+            if (obs == null || ambiguous || !CanRelease(obs))
+            {
+                if (obs == null) report.AlreadyGone++;
+                else { report.NotExecuted++; report.Failures.Add($"{item.LocalEndpoint} → {item.RemoteEndpoint}：当前状态已变化或记录不唯一，已跳过。"); }
+                continue;
+            }
+            var result = processes.ResetTcpConnection(obs);
             if (result.Success) accepted.Add(item);
             else report.Failures.Add($"{item.LocalEndpoint} → {item.RemoteEndpoint}：{result.Message}");
         }

@@ -1,8 +1,3 @@
-using System;
-using System.Net.Http;
-using System.Threading;
-using System.Threading.Tasks;
-
 namespace PortKiller.Updates;
 
 /// <summary>Only one pending check is retained. Busy periods and server cooldowns never discard it.</summary>

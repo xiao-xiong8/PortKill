@@ -1,6 +1,3 @@
-using System;
-using System.Collections.Generic;
-
 namespace PortKiller.Native;
 
 /// <summary>
@@ -16,7 +13,8 @@ public static class SystemProtection
     private static readonly HashSet<string> CriticalProcessNames = new(StringComparer.OrdinalIgnoreCase)
     {
         "System", "System Idle Process", "Registry", "smss.exe", "csrss.exe",
-        "wininit.exe", "services.exe", "lsass.exe", "winlogon.exe", "MemCompression"
+        "wininit.exe", "services.exe", "lsass.exe", "winlogon.exe", "MemCompression",
+        "svchost.exe" // 同一宿主可能承载多个服务，由单独的服务归属诊断处理。
     };
 
     /// <summary>

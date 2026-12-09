@@ -3,6 +3,9 @@
         xmlns:controls="using:PortKiller.Presentation.Controls">
     <Styles.Resources>
         <ResourceDictionary>
+            <SolidColorBrush x:Key="DialogActionFill" Color="#0369A1" />
+            <SolidColorBrush x:Key="DialogActionHover" Color="#075985" />
+            <SolidColorBrush x:Key="DialogActionPressed" Color="#0C4A6E" />
             <ResourceDictionary.ThemeDictionaries>
                 <ResourceDictionary x:Key="Light">
                     <SolidColorBrush x:Key="DialogSurface" Color="#FFFFFF" />
@@ -14,9 +17,6 @@
                     <SolidColorBrush x:Key="DialogCloseRest" Color="#00BE123C" />
                     <SolidColorBrush x:Key="DialogPressed" Color="#E8E8E8" />
                     <SolidColorBrush x:Key="DialogFocus" Color="#0369A1" />
-                    <SolidColorBrush x:Key="DialogActionFill" Color="#0369A1" />
-                    <SolidColorBrush x:Key="DialogActionHover" Color="#075985" />
-                    <SolidColorBrush x:Key="DialogActionPressed" Color="#0C4A6E" />
                     <SolidColorBrush x:Key="DialogDangerFill" Color="#B03846" />
                     <SolidColorBrush x:Key="DialogDangerHover" Color="#992D3A" />
                     <SolidColorBrush x:Key="DialogDangerPressed" Color="#7F222E" />
@@ -32,9 +32,6 @@
                     <SolidColorBrush x:Key="DialogCloseRest" Color="#00FB7185" />
                     <SolidColorBrush x:Key="DialogPressed" Color="#2F2F2F" />
                     <SolidColorBrush x:Key="DialogFocus" Color="#38BDF8" />
-                    <SolidColorBrush x:Key="DialogActionFill" Color="#0369A1" />
-                    <SolidColorBrush x:Key="DialogActionHover" Color="#075985" />
-                    <SolidColorBrush x:Key="DialogActionPressed" Color="#0C4A6E" />
                     <SolidColorBrush x:Key="DialogDangerFill" Color="#BA404E" />
                     <SolidColorBrush x:Key="DialogDangerHover" Color="#CE5462" />
                     <SolidColorBrush x:Key="DialogDangerPressed" Color="#9E303D" />
@@ -43,25 +40,13 @@
             </ResourceDictionary.ThemeDictionaries>
 
             <ControlTheme x:Key="DialogCardTheme" TargetType="ContentControl">
-                <Setter Property="CornerRadius" Value="8" />
-                <Setter Property="BorderThickness" Value="1.5" />
-                <Setter Property="BorderBrush" Value="{DynamicResource DialogOutline}" />
-                <Setter Property="Background" Value="{DynamicResource DialogSurface}" />
-                <!-- 只有一个圆角表面；在现有 ContentPresenter 上裁剪内容，
-                     保留完整圆弧和外部阴影，不额外叠加裁剪 Border 或描边层。 -->
+                <Setter Property="CornerRadius" Value="8" /><Setter Property="BorderThickness" Value="1.5" />
+                <Setter Property="BorderBrush" Value="{DynamicResource DialogOutline}" /><Setter Property="Background" Value="{DynamicResource DialogSurface}" />
                 <Setter Property="UseLayoutRounding" Value="True" />
                 <Setter Property="Template">
                     <ControlTemplate>
-                        <controls:DialogSurfaceBorder x:Name="DialogSurface"
-                                Background="{TemplateBinding Background}"
-                                BorderBrush="{TemplateBinding BorderBrush}"
-                                BorderThickness="{TemplateBinding BorderThickness}"
-                                CornerRadius="{TemplateBinding CornerRadius}"
-                                BoxShadow="{DynamicResource DialogShadow}"
-                                UseLayoutRounding="True">
-                            <ContentPresenter Name="PART_ContentPresenter"
-                                              Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}"
-                                              HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" />
+                        <controls:DialogSurfaceBorder x:Name="DialogSurface" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="{TemplateBinding CornerRadius}" BoxShadow="{DynamicResource DialogShadow}" UseLayoutRounding="True">
+                            <ContentPresenter Name="PART_ContentPresenter" Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" />
                         </controls:DialogSurfaceBorder>
                     </ControlTemplate>
                 </Setter>
@@ -69,170 +54,47 @@
         </ResourceDictionary>
     </Styles.Resources>
 
-    <Style Selector="Border.dialogHeader">
-        <Setter Property="Background" Value="{DynamicResource DialogSectionSurface}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource DialogDivider}" />
-        <Setter Property="BorderThickness" Value="0,0,0,1" />
-        <Setter Property="Padding" Value="24,20" />
-    </Style>
-    <Style Selector="Border.dialogFooter">
-        <Setter Property="Background" Value="{DynamicResource DialogSectionSurface}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource DialogDivider}" />
-        <Setter Property="BorderThickness" Value="0,1,0,0" />
-        <Setter Property="Padding" Value="24,18" />
-    </Style>
-    <Style Selector="Border.dialogNote">
-        <Setter Property="Background" Value="{DynamicResource DialogSectionSurface}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource DialogDivider}" />
-        <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="CornerRadius" Value="8" />
-        <Setter Property="Padding" Value="14,12" />
-    </Style>
-    <Style Selector="TextBlock.dialogTitle">
-        <Setter Property="FontSize" Value="{DynamicResource TypeDialogTitle}" />
-        <Setter Property="FontWeight" Value="SemiBold" />
-        <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
-        <Setter Property="TextWrapping" Value="Wrap" />
-    </Style>
-    <Style Selector="TextBlock.dialogBody">
-        <Setter Property="FontSize" Value="{DynamicResource TypeDialogBody}" />
-        <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
-        <Setter Property="TextWrapping" Value="Wrap" />
-        <Setter Property="LineSpacing" Value="5" />
-    </Style>
-    <Style Selector="TextBlock.dialogCaption">
-        <Setter Property="FontSize" Value="{DynamicResource TypeDialogCaption}" />
-        <Setter Property="Foreground" Value="{DynamicResource DialogSecondary}" />
-        <Setter Property="TextWrapping" Value="Wrap" />
-        <Setter Property="LineSpacing" Value="4" />
-    </Style>
-    <Style Selector="Border.dialogChip">
-        <Setter Property="Background" Value="{DynamicResource DialogSectionSurface}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource DialogDivider}" />
-        <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="CornerRadius" Value="6" />
-        <Setter Property="Padding" Value="10,7" />
-        <Setter Property="Margin" Value="0,0,8,8" />
-        <Setter Property="MaxWidth" Value="540" />
-    </Style>
-    <Style Selector="Border.dialogChip.hot">
-        <Setter Property="Background" Value="{DynamicResource DangerBg}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource DangerBd}" />
-    </Style>
+    <Style Selector="Border.dialogHeader"><Setter Property="Background" Value="{DynamicResource DialogSectionSurface}" /><Setter Property="BorderBrush" Value="{DynamicResource DialogDivider}" /><Setter Property="BorderThickness" Value="0,0,0,1" /><Setter Property="Padding" Value="24,20" /></Style>
+    <Style Selector="Border.dialogFooter"><Setter Property="Background" Value="{DynamicResource DialogSectionSurface}" /><Setter Property="BorderBrush" Value="{DynamicResource DialogDivider}" /><Setter Property="BorderThickness" Value="0,1,0,0" /><Setter Property="Padding" Value="24,18" /></Style>
+    <Style Selector="Border.dialogNote"><Setter Property="Background" Value="{DynamicResource DialogSectionSurface}" /><Setter Property="BorderBrush" Value="{DynamicResource DialogDivider}" /><Setter Property="BorderThickness" Value="1" /><Setter Property="CornerRadius" Value="8" /><Setter Property="Padding" Value="14,12" /></Style>
+    <Style Selector="TextBlock.dialogTitle"><Setter Property="FontSize" Value="{DynamicResource TypeDialogTitle}" /><Setter Property="FontWeight" Value="SemiBold" /><Setter Property="Foreground" Value="{DynamicResource TextPrimary}" /><Setter Property="TextWrapping" Value="Wrap" /></Style>
+    <Style Selector="TextBlock.dialogBody"><Setter Property="FontSize" Value="{DynamicResource TypeDialogBody}" /><Setter Property="Foreground" Value="{DynamicResource TextPrimary}" /><Setter Property="TextWrapping" Value="Wrap" /><Setter Property="LineSpacing" Value="5" /></Style>
+    <Style Selector="TextBlock.dialogCaption"><Setter Property="FontSize" Value="{DynamicResource TypeDialogCaption}" /><Setter Property="Foreground" Value="{DynamicResource DialogSecondary}" /><Setter Property="TextWrapping" Value="Wrap" /><Setter Property="LineSpacing" Value="4" /></Style>
+    <Style Selector="Border.dialogChip"><Setter Property="Background" Value="{DynamicResource DialogSectionSurface}" /><Setter Property="BorderBrush" Value="{DynamicResource DialogDivider}" /><Setter Property="BorderThickness" Value="1" /><Setter Property="CornerRadius" Value="6" /><Setter Property="Padding" Value="10,7" /><Setter Property="Margin" Value="0,0,8,8" /><Setter Property="MaxWidth" Value="540" /></Style>
+    <Style Selector="Border.dialogChip.hot"><Setter Property="Background" Value="{DynamicResource DangerBg}" /><Setter Property="BorderBrush" Value="{DynamicResource DangerBd}" /></Style>
 
-    <!-- 独立模板隔离 Fluent / 全局 PART_ContentPresenter 的悬停颜色覆盖。 -->
     <Style Selector="Button.dialogAction">
-        <Setter Property="Width" Value="{DynamicResource DialogActionWidth}" />
-        <Setter Property="MinWidth" Value="128" />
-        <Setter Property="MinHeight" Value="38" />
-        <Setter Property="Padding" Value="14,8" />
-        <Setter Property="FontSize" Value="{DynamicResource TypeDialogBody}" />
-        <Setter Property="FontWeight" Value="Medium" />
-        <Setter Property="CornerRadius" Value="4" />
-        <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
-        <Setter Property="Background" Value="{DynamicResource DialogSurface}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource DialogOutline}" />
-        <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="FocusAdorner" Value="{x:Null}" />
-        <Setter Property="Transitions" Value="{x:Null}" />
+        <Setter Property="Width" Value="{DynamicResource DialogActionWidth}" /><Setter Property="MinWidth" Value="128" /><Setter Property="MinHeight" Value="38" /><Setter Property="Padding" Value="14,8" />
+        <Setter Property="FontSize" Value="{DynamicResource TypeDialogBody}" /><Setter Property="FontWeight" Value="Medium" /><Setter Property="CornerRadius" Value="4" />
+        <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" /><Setter Property="Background" Value="{DynamicResource DialogSurface}" /><Setter Property="BorderBrush" Value="{DynamicResource DialogOutline}" /><Setter Property="BorderThickness" Value="1" />
+        <Setter Property="FocusAdorner" Value="{x:Null}" /><Setter Property="Transitions" Value="{x:Null}" />
         <Setter Property="Template">
             <ControlTemplate>
                 <Grid>
-                    <Border x:Name="DialogButtonSurface" Background="{TemplateBinding Background}"
-                            BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}"
-                            CornerRadius="{TemplateBinding CornerRadius}" Padding="{TemplateBinding Padding}">
-                        <ContentPresenter x:Name="DialogButtonContent" Content="{TemplateBinding Content}"
-                                          ContentTemplate="{TemplateBinding ContentTemplate}" Foreground="{TemplateBinding Foreground}"
-                                          HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    <Border x:Name="DialogButtonSurface" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="{TemplateBinding CornerRadius}" Padding="{TemplateBinding Padding}">
+                        <ContentPresenter x:Name="DialogButtonContent" Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}" Foreground="{TemplateBinding Foreground}" HorizontalAlignment="Center" VerticalAlignment="Center" />
                     </Border>
-                    <Border x:Name="DialogButtonFocus" BorderBrush="{DynamicResource DialogFocus}" BorderThickness="2"
-                            CornerRadius="7" Margin="-3" IsVisible="False" IsHitTestVisible="False" />
+                    <Border x:Name="DialogButtonFocus" BorderBrush="{DynamicResource DialogFocus}" BorderThickness="2" CornerRadius="7" Margin="-3" IsVisible="False" IsHitTestVisible="False" />
                 </Grid>
             </ControlTemplate>
         </Setter>
     </Style>
-    <Style Selector="Button.dialogAction /template/ Border#DialogButtonSurface">
-        <Setter Property="Transitions">
-            <Transitions>
-                <BrushTransition Property="Background" Duration="0:0:0.12" />
-                <BrushTransition Property="BorderBrush" Duration="0:0:0.12" />
-            </Transitions>
-        </Setter>
-    </Style>
-    <Style Selector="Button.dialogAction:pointerover /template/ Border#DialogButtonSurface">
-        <Setter Property="Background" Value="{DynamicResource DialogHover}" />
-    </Style>
-    <Style Selector="Button.dialogAction:pressed /template/ Border#DialogButtonSurface">
-        <Setter Property="Background" Value="{DynamicResource DialogPressed}" />
-    </Style>
-    <Style Selector="Button.dialogAction.emphasis">
-        <Setter Property="Background" Value="{DynamicResource DialogActionFill}" />
-        <Setter Property="BorderThickness" Value="0" />
-        <Setter Property="Foreground" Value="White" />
-    </Style>
-    <Style Selector="Button.dialogAction.emphasis:pointerover /template/ Border#DialogButtonSurface">
-        <Setter Property="Background" Value="{DynamicResource DialogActionHover}" />
-    </Style>
-    <Style Selector="Button.dialogAction.emphasis:pressed /template/ Border#DialogButtonSurface">
-        <Setter Property="Background" Value="{DynamicResource DialogActionPressed}" />
-    </Style>
-    <Style Selector="Button.dialogAction.destructive">
-        <Setter Property="Background" Value="{DynamicResource DialogDangerFill}" />
-        <Setter Property="BorderThickness" Value="0" />
-        <Setter Property="Foreground" Value="White" />
-    </Style>
-    <Style Selector="Button.dialogAction.destructive:pointerover /template/ Border#DialogButtonSurface">
-        <Setter Property="Background" Value="{DynamicResource DialogDangerHover}" />
-    </Style>
-    <Style Selector="Button.dialogAction.destructive:pressed /template/ Border#DialogButtonSurface">
-        <Setter Property="Background" Value="{DynamicResource DialogDangerPressed}" />
-    </Style>
-    <!-- 禁用态：中性化（不再保留语义色），与主界面 Button:disabled 同一套反馈 -->
-    <Style Selector="Button.dialogAction:disabled">
-        <Setter Property="Background" Value="{DynamicResource BgDisabled}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource BorderSoft}" />
-        <Setter Property="Foreground" Value="{DynamicResource TextDim}" />
-        <Setter Property="Opacity" Value="1" />
-    </Style>
-    <Style Selector="Button.dialogAction:disabled /template/ Border#DialogButtonSurface">
-        <Setter Property="Background" Value="{DynamicResource BgDisabled}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource BorderSoft}" />
-    </Style>
-    <Style Selector="Button.dialogAction:focus-visible /template/ Border#DialogButtonFocus">
-        <Setter Property="IsVisible" Value="True" />
-    </Style>
-    <Style Selector="Button.dialogAction.dialogClose">
-        <Setter Property="MinWidth" Value="36" />
-        <Setter Property="MinHeight" Value="36" />
-        <Setter Property="Width" Value="36" />
-        <Setter Property="Height" Value="36" />
-        <Setter Property="Padding" Value="0" />
-        <!-- Transparent 的 RGB 为白色；透明端点沿用悬停色，避免 BrushTransition 中途泛白。 -->
-        <Setter Property="Background" Value="{DynamicResource DialogCloseRest}" />
-        <Setter Property="BorderThickness" Value="0" />
-    </Style>
-    <!-- 弹窗内部关闭按钮：浅红悬停（与标题栏全红 hover 分两级），复用 Danger 语义令牌 -->
-    <Style Selector="Button.dialogAction.dialogClose Path">
-        <Setter Property="Stroke" Value="{DynamicResource DialogSecondary}" />
-    </Style>
-    <Style Selector="Button.dialogAction.dialogClose:pointerover /template/ Border#DialogButtonSurface">
-        <Setter Property="Background" Value="{DynamicResource DangerBg}" />
-    </Style>
-    <Style Selector="Button.dialogAction.dialogClose:pointerover Path">
-        <Setter Property="Stroke" Value="{DynamicResource DangerFg}" />
-    </Style>
-    <Style Selector="Window.nomotion Button.dialogAction /template/ Border#DialogButtonSurface">
-        <Setter Property="Transitions" Value="{x:Null}" />
-    </Style>
-    <!-- 行内链接式动作（如「打开内核诊断」）：无边框、无最小宽度，悬停走对话框悬停色 -->
-    <Style Selector="Button.dialogAction.dialogLink">
-        <Setter Property="MinWidth" Value="0" />
-        <Setter Property="MinHeight" Value="0" />
-        <Setter Property="Width" Value="NaN" />
-        <Setter Property="Padding" Value="6,2" />
-        <Setter Property="BorderThickness" Value="0" />
-        <Setter Property="Background" Value="Transparent" />
-        <Setter Property="FontSize" Value="{DynamicResource TypeDialogCaption}" />
-        <Setter Property="Foreground" Value="{DynamicResource AccentFg}" />
-    </Style>
+    <Style Selector="Button.dialogAction /template/ Border#DialogButtonSurface"><Setter Property="Transitions"><Transitions><BrushTransition Property="Background" Duration="0:0:0.12" /><BrushTransition Property="BorderBrush" Duration="0:0:0.12" /></Transitions></Setter></Style>
+    <Style Selector="Button.dialogAction:pointerover /template/ Border#DialogButtonSurface"><Setter Property="Background" Value="{DynamicResource DialogHover}" /></Style>
+    <Style Selector="Button.dialogAction:pressed /template/ Border#DialogButtonSurface"><Setter Property="Background" Value="{DynamicResource DialogPressed}" /></Style>
+    <Style Selector="Button.dialogAction.emphasis"><Setter Property="Background" Value="{DynamicResource DialogActionFill}" /><Setter Property="BorderThickness" Value="0" /><Setter Property="Foreground" Value="White" /></Style>
+    <Style Selector="Button.dialogAction.emphasis:pointerover /template/ Border#DialogButtonSurface"><Setter Property="Background" Value="{DynamicResource DialogActionHover}" /></Style>
+    <Style Selector="Button.dialogAction.emphasis:pressed /template/ Border#DialogButtonSurface"><Setter Property="Background" Value="{DynamicResource DialogActionPressed}" /></Style>
+    <Style Selector="Button.dialogAction.destructive"><Setter Property="Background" Value="{DynamicResource DialogDangerFill}" /><Setter Property="BorderThickness" Value="0" /><Setter Property="Foreground" Value="White" /></Style>
+    <Style Selector="Button.dialogAction.destructive:pointerover /template/ Border#DialogButtonSurface"><Setter Property="Background" Value="{DynamicResource DialogDangerHover}" /></Style>
+    <Style Selector="Button.dialogAction.destructive:pressed /template/ Border#DialogButtonSurface"><Setter Property="Background" Value="{DynamicResource DialogDangerPressed}" /></Style>
+    <Style Selector="Button.dialogAction:disabled"><Setter Property="Background" Value="{DynamicResource BgDisabled}" /><Setter Property="BorderBrush" Value="{DynamicResource BorderSoft}" /><Setter Property="Foreground" Value="{DynamicResource TextDim}" /><Setter Property="Opacity" Value="1" /></Style>
+    <Style Selector="Button.dialogAction:disabled /template/ Border#DialogButtonSurface"><Setter Property="Background" Value="{DynamicResource BgDisabled}" /><Setter Property="BorderBrush" Value="{DynamicResource BorderSoft}" /></Style>
+    <Style Selector="Button.dialogAction:focus-visible /template/ Border#DialogButtonFocus"><Setter Property="IsVisible" Value="True" /></Style>
+    <Style Selector="Button.dialogAction.dialogClose"><Setter Property="MinWidth" Value="36" /><Setter Property="MinHeight" Value="36" /><Setter Property="Width" Value="36" /><Setter Property="Height" Value="36" /><Setter Property="Padding" Value="0" /><Setter Property="Background" Value="{DynamicResource DialogCloseRest}" /><Setter Property="BorderThickness" Value="0" /></Style>
+    <Style Selector="Button.dialogAction.dialogClose Path"><Setter Property="Stroke" Value="{DynamicResource DialogSecondary}" /></Style>
+    <Style Selector="Button.dialogAction.dialogClose:pointerover /template/ Border#DialogButtonSurface"><Setter Property="Background" Value="{DynamicResource DangerBg}" /></Style>
+    <Style Selector="Button.dialogAction.dialogClose:pointerover Path"><Setter Property="Stroke" Value="{DynamicResource DangerFg}" /></Style>
+    <Style Selector="Window.nomotion Button.dialogAction /template/ Border#DialogButtonSurface"><Setter Property="Transitions" Value="{x:Null}" /></Style>
+    <Style Selector="Button.dialogAction.dialogLink"><Setter Property="MinWidth" Value="0" /><Setter Property="MinHeight" Value="0" /><Setter Property="Width" Value="NaN" /><Setter Property="Padding" Value="6,2" /><Setter Property="BorderThickness" Value="0" /><Setter Property="Background" Value="Transparent" /><Setter Property="FontSize" Value="{DynamicResource TypeDialogCaption}" /><Setter Property="Foreground" Value="{DynamicResource AccentFg}" /></Style>
 </Styles>

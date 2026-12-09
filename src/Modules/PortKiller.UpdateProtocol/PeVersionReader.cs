@@ -1,13 +1,12 @@
 using System.Buffers.Binary;
-using System.Text;
 
 namespace PortKiller.Updates;
 
-/// <summary>Reads the Windows VERSIONINFO resource without using platform APIs.</summary>
+/// <summary>纯托管读取 Windows PE VERSIONINFO 资源，不依赖平台 API。</summary>
 internal static class PeVersionReader
 {
-    private const uint ResourceVersionType = 16;
-    private const uint FixedFileInfoSignature = 0xFEEF04BD;
+    private const uint ResourceVersionType = 16, FixedFileInfoSignature = 0xFEEF04BD;
+    private readonly record struct Section(uint VirtualAddress, uint MappedSize, uint RawOffset, uint RawSize);
 
     public static string? ReadFileVersion(Stream input)
     {
@@ -18,88 +17,65 @@ internal static class PeVersionReader
         if (peOffset > length - 24 || ReadUInt16(input, 0) != 0x5a4d || ReadUInt32(input, peOffset) != 0x00004550)
             throw new InvalidDataException("不是有效的 Windows PE 文件。");
 
-        ushort sectionCount = ReadUInt16(input, peOffset + 6);
-        ushort optionalSize = ReadUInt16(input, peOffset + 20);
+        ushort sectionCount = ReadUInt16(input, peOffset + 6), optionalSize = ReadUInt16(input, peOffset + 20);
         long optionalOffset = peOffset + 24;
         if (sectionCount is 0 or > 96 || optionalSize < 96 || optionalOffset + optionalSize > length)
             throw new InvalidDataException("PE 头不完整。");
-        ushort magic = ReadUInt16(input, optionalOffset);
-        int directoryOffset = magic switch { 0x10b => 96, 0x20b => 112, _ => throw new InvalidDataException("PE 类型不支持。") };
-        if (optionalSize < directoryOffset + 8 * 3) throw new InvalidDataException("PE 目录不完整。");
-        uint resourceRva = ReadUInt32(input, optionalOffset + directoryOffset + 8 * 2);
-        uint resourceSize = ReadUInt32(input, optionalOffset + directoryOffset + 8 * 2 + 4);
-        if (resourceRva == 0 || resourceSize < 16) throw new InvalidDataException("PE 缺少版本资源。");
+        int dirOffset = ReadUInt16(input, optionalOffset) switch { 0x10b => 96, 0x20b => 112, _ => throw new InvalidDataException("PE 类型不支持。") };
+        if (optionalSize < dirOffset + 24) throw new InvalidDataException("PE 目录不完整。");
+        uint resRva = ReadUInt32(input, optionalOffset + dirOffset + 16), resSize = ReadUInt32(input, optionalOffset + dirOffset + 20);
+        if (resRva == 0 || resSize < 16) throw new InvalidDataException("PE 缺少版本资源。");
 
-        long sectionOffset = optionalOffset + optionalSize;
-        if (sectionOffset + sectionCount * 40L > length) throw new InvalidDataException("PE 节表不完整。");
+        long secOffset = optionalOffset + optionalSize;
+        if (secOffset + sectionCount * 40L > length) throw new InvalidDataException("PE 节表不完整。");
         var sections = new Section[sectionCount];
-        for (int index = 0; index < sections.Length; index++)
+        for (int i = 0; i < sections.Length; i++)
         {
-            long current = sectionOffset + index * 40L;
-            uint virtualSize = ReadUInt32(input, current + 8);
-            uint virtualAddress = ReadUInt32(input, current + 12);
-            uint rawSize = ReadUInt32(input, current + 16);
-            uint rawOffset = ReadUInt32(input, current + 20);
-            if (rawOffset > length || rawSize > length - rawOffset) throw new InvalidDataException("PE 节超出文件范围。");
-            sections[index] = new(virtualAddress, Math.Max(virtualSize, rawSize), rawOffset, rawSize);
+            long cur = secOffset + i * 40L;
+            uint vSize = ReadUInt32(input, cur + 8), vAddr = ReadUInt32(input, cur + 12);
+            uint rSize = ReadUInt32(input, cur + 16), rOff = ReadUInt32(input, cur + 20);
+            if (rOff > length || rSize > length - rOff) throw new InvalidDataException("PE 节超出文件范围。");
+            sections[i] = new(vAddr, Math.Max(vSize, rSize), rOff, rSize);
         }
 
-        long resourceOffset = MapRva(resourceRva, sections, length);
-        var tree = new ResourceTree(input, resourceOffset, resourceSize);
+        long resOffset = MapRva(resRva, sections, length);
+        var tree = new ResourceTree(input, resOffset, resSize);
         long dataEntry = tree.FindVersionData(0, 0);
-        uint dataRva = tree.ReadUInt32(dataEntry);
-        uint dataLength = tree.ReadUInt32(dataEntry + 4);
+        uint dataRva = tree.ReadUInt32(dataEntry), dataLength = tree.ReadUInt32(dataEntry + 4);
         if (dataLength == 0 || dataLength > 16 * 1024 * 1024) throw new InvalidDataException("版本资源大小不合法。");
         long dataOffset = MapRva(dataRva, sections, length);
         if (dataLength > length - dataOffset) throw new InvalidDataException("版本资源超出文件范围。");
-        return ParseVersionResource(input, dataOffset, dataLength);
-    }
-
-    private static string? ParseVersionResource(Stream input, long offset, uint length)
-    {
-        byte[] bytes = new byte[(int)length];
-        input.Position = offset;
-        int read = 0;
-        while (read < bytes.Length)
-        {
-            int count = input.Read(bytes, read, bytes.Length - read);
-            if (count == 0) throw new InvalidDataException("版本资源读取不完整。");
-            read += count;
-        }
+        byte[] bytes = new byte[(int)dataLength];
+        ReadExactly(input, dataOffset, bytes, "版本资源读取不完整。");
         return FindFixedFileVersion(bytes, 0, bytes.Length);
     }
 
     private static string? FindFixedFileVersion(byte[] bytes, int start, int limit)
     {
         if (start < 0 || start + 6 > limit) return null;
-        ushort blockLength = BinaryPrimitives.ReadUInt16LittleEndian(bytes.AsSpan(start, 2));
-        ushort valueLength = BinaryPrimitives.ReadUInt16LittleEndian(bytes.AsSpan(start + 2, 2));
-        if (blockLength < 6 || start + blockLength > limit) return null;
-        int cursor = start + 6;
-        while (cursor + 2 <= start + blockLength)
+        ushort blockLen = BinaryPrimitives.ReadUInt16LittleEndian(bytes.AsSpan(start, 2));
+        ushort valueLen = BinaryPrimitives.ReadUInt16LittleEndian(bytes.AsSpan(start + 2, 2));
+        if (blockLen < 6 || start + blockLen > limit) return null;
+        int cursor = start + 6, blockEnd = start + blockLen;
+        while (cursor + 2 <= blockEnd)
         {
-            ushort character = BinaryPrimitives.ReadUInt16LittleEndian(bytes.AsSpan(cursor, 2));
+            ushort ch = BinaryPrimitives.ReadUInt16LittleEndian(bytes.AsSpan(cursor, 2));
             cursor += 2;
-            if (character == 0) break;
+            if (ch == 0) break;
         }
-        int valueOffset = Align4(cursor);
-        if (valueLength >= 52 && valueOffset + 52 <= start + blockLength
-            && BinaryPrimitives.ReadUInt32LittleEndian(bytes.AsSpan(valueOffset, 4)) == FixedFileInfoSignature)
+        int valOff = Align4(cursor);
+        if (valueLen >= 52 && valOff + 52 <= blockEnd && BinaryPrimitives.ReadUInt32LittleEndian(bytes.AsSpan(valOff, 4)) == FixedFileInfoSignature)
         {
-            uint majorMinor = BinaryPrimitives.ReadUInt32LittleEndian(bytes.AsSpan(valueOffset + 8, 4));
-            uint buildRevision = BinaryPrimitives.ReadUInt32LittleEndian(bytes.AsSpan(valueOffset + 12, 4));
-            return $"{majorMinor >> 16}.{majorMinor & 0xffff}.{buildRevision >> 16}.{buildRevision & 0xffff}";
+            uint majMin = BinaryPrimitives.ReadUInt32LittleEndian(bytes.AsSpan(valOff + 8, 4));
+            uint bldRev = BinaryPrimitives.ReadUInt32LittleEndian(bytes.AsSpan(valOff + 12, 4));
+            return $"{majMin >> 16}.{majMin & 0xffff}.{bldRev >> 16}.{bldRev & 0xffff}";
         }
-        int childOffset = Align4(valueOffset + valueLength);
-        int blockEnd = start + blockLength;
-        while (childOffset + 6 <= blockEnd)
+        for (int childOff = Align4(valOff + valueLen); childOff + 6 <= blockEnd;)
         {
-            ushort childLength = BinaryPrimitives.ReadUInt16LittleEndian(bytes.AsSpan(childOffset, 2));
-            if (childLength < 6 || childOffset + childLength > blockEnd) break;
-            string? result = FindFixedFileVersion(bytes, childOffset, blockEnd);
-            if (result != null) return result;
-            childOffset += childLength;
-            childOffset = Align4(childOffset);
+            ushort childLen = BinaryPrimitives.ReadUInt16LittleEndian(bytes.AsSpan(childOff, 2));
+            if (childLen < 6 || childOff + childLen > blockEnd) break;
+            if (FindFixedFileVersion(bytes, childOff, blockEnd) is { } found) return found;
+            childOff = Align4(childOff + childLen);
         }
         return null;
     }
@@ -108,65 +84,49 @@ internal static class PeVersionReader
 
     private static long MapRva(uint rva, Section[] sections, long fileLength)
     {
-        foreach (Section section in sections)
+        foreach (var s in sections)
         {
-            ulong end = (ulong)section.VirtualAddress + section.MappedSize;
-            if (rva < section.VirtualAddress || rva >= end) continue;
-            ulong offset = (ulong)section.RawOffset + rva - section.VirtualAddress;
-            if (offset >= section.RawOffset && offset < (ulong)section.RawOffset + section.RawSize && offset < (ulong)fileLength)
-                return (long)offset;
+            if (rva < s.VirtualAddress || rva >= (ulong)s.VirtualAddress + s.MappedSize) continue;
+            ulong off = (ulong)s.RawOffset + rva - s.VirtualAddress;
+            if (off >= s.RawOffset && off < (ulong)s.RawOffset + s.RawSize && off < (ulong)fileLength) return (long)off;
         }
         throw new InvalidDataException("PE RVA 不在文件节范围内。");
     }
 
-    private static ushort ReadUInt16(Stream input, long offset)
-    {
-        Span<byte> bytes = stackalloc byte[2]; ReadExactly(input, offset, bytes); return BinaryPrimitives.ReadUInt16LittleEndian(bytes);
-    }
+    private static ushort ReadUInt16(Stream input, long offset) { Span<byte> b = stackalloc byte[2]; ReadExactly(input, offset, b); return BinaryPrimitives.ReadUInt16LittleEndian(b); }
+    private static uint ReadUInt32(Stream input, long offset) { Span<byte> b = stackalloc byte[4]; ReadExactly(input, offset, b); return BinaryPrimitives.ReadUInt32LittleEndian(b); }
 
-    private static uint ReadUInt32(Stream input, long offset)
-    {
-        Span<byte> bytes = stackalloc byte[4]; ReadExactly(input, offset, bytes); return BinaryPrimitives.ReadUInt32LittleEndian(bytes);
-    }
-
-    private static void ReadExactly(Stream input, long offset, Span<byte> bytes)
+    private static void ReadExactly(Stream input, long offset, Span<byte> bytes, string eofError = "PE 头读取不完整。")
     {
         if (offset < 0 || offset > input.Length - bytes.Length) throw new InvalidDataException("PE 读取越界。");
         input.Position = offset;
-        int read = 0;
-        while (read < bytes.Length)
+        for (int read = 0; read < bytes.Length;)
         {
             int count = input.Read(bytes[read..]);
-            if (count == 0) throw new InvalidDataException("PE 头读取不完整。");
+            if (count == 0) throw new InvalidDataException(eofError);
             read += count;
         }
     }
 
-    private readonly record struct Section(uint VirtualAddress, uint MappedSize, uint RawOffset, uint RawSize);
-
     private sealed class ResourceTree(Stream input, long rootOffset, uint size)
     {
         private long End => checked(rootOffset + size);
-        public uint ReadUInt32(long offset)
-        {
-            Span<byte> bytes = stackalloc byte[4]; Read(offset, bytes); return BinaryPrimitives.ReadUInt32LittleEndian(bytes);
-        }
+        public uint ReadUInt32(long offset) { Span<byte> b = stackalloc byte[4]; Read(offset, b); return BinaryPrimitives.ReadUInt32LittleEndian(b); }
+        private ushort ReadUInt16(long offset) { Span<byte> b = stackalloc byte[2]; Read(offset, b); return BinaryPrimitives.ReadUInt16LittleEndian(b); }
+
         public long FindVersionData(long relative, int level)
         {
-            long directory = checked(rootOffset + relative);
-            if (directory < rootOffset || directory + 16 > End) throw new InvalidDataException("PE 资源目录越界。");
-            ushort named = ReadUInt16(directory + 12), ids = ReadUInt16(directory + 14);
-            int count = checked(named + ids);
-            long entries = directory + 16;
+            long dir = checked(rootOffset + relative);
+            if (dir < rootOffset || dir + 16 > End) throw new InvalidDataException("PE 资源目录越界。");
+            int count = checked(ReadUInt16(dir + 12) + ReadUInt16(dir + 14));
+            long entries = dir + 16;
             if (entries + count * 8L > End) throw new InvalidDataException("PE 资源项越界。");
-            for (int index = 0; index < count; index++)
+            for (int i = 0; i < count; i++)
             {
-                long entry = entries + index * 8L;
+                long entry = entries + i * 8L;
                 uint name = ReadUInt32(entry), target = ReadUInt32(entry + 4);
-                uint id = name & 0x7fffffff;
-                if (level == 0 && id != ResourceVersionType) continue;
-                if ((target & 0x80000000) != 0)
-                    return FindVersionData(target & 0x7fffffff, level + 1);
+                if (level == 0 && (name & 0x7fffffff) != ResourceVersionType) continue;
+                if ((target & 0x80000000) != 0) return FindVersionData(target & 0x7fffffff, level + 1);
                 if (level >= 2)
                 {
                     long data = checked(rootOffset + (target & 0x7fffffff));
@@ -176,20 +136,11 @@ internal static class PeVersionReader
             }
             throw new InvalidDataException("PE 缺少 VERSIONINFO 资源。");
         }
-        private ushort ReadUInt16(long offset)
-        {
-            Span<byte> bytes = stackalloc byte[2]; Read(offset, bytes); return BinaryPrimitives.ReadUInt16LittleEndian(bytes);
-        }
+
         private void Read(long offset, Span<byte> bytes)
         {
             if (offset < rootOffset || offset > End - bytes.Length) throw new InvalidDataException("PE 资源读取越界。");
-            input.Position = offset; int read = 0;
-            while (read < bytes.Length)
-            {
-                int count = input.Read(bytes[read..]);
-                if (count == 0) throw new InvalidDataException("PE 资源读取不完整.");
-                read += count;
-            }
+            ReadExactly(input, offset, bytes, "PE 资源读取不完整.");
         }
     }
 }

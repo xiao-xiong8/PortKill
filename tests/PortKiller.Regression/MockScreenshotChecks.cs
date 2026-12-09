@@ -82,7 +82,18 @@ internal static class MockScreenshotChecks
                     Program.Assert(actual.Red == expected.R && actual.Green == expected.G && actual.Blue == expected.B,
                         "Mock 统计胶囊截图残留了上一主题的动画颜色。");
                 }
+                ports.IsWatchPanelOpen = true;
+                ports.FavoritePortText = "3000";
+                ports.FavoriteNote = "Mock 开发服务";
+                await Capture(main, new Size(1100, 760), $"{theme}-PortWatch", output, screenshots);
+                Program.Assert(main.GetVisualDescendants().OfType<TextBox>().Any(input => input.IsVisible && input.Text == "Mock 开发服务"),
+                    "Mock 收藏编辑未完成绑定。");
+                ports.IsWatchPanelOpen = false;
                 var inspector = runtime.Inspector;
+                inspector.ShowProcessResources = true;
+                inspector.InspResourceText = "CPU 2.0% · 工作集 24.0 MiB · 私有内存 18.0 MiB";
+                inspector.InspAccountText = @"MOCK\Developer";
+                inspector.InspServiceText = "LocalWeb";
                 inspector.InspName = "Mock.Web.exe"; inspector.InspApplicationName = "Mock Web Service";
                 inspector.InspMeta = "PID 41001 · 端口 3000"; inspector.InspPillText = "LISTENING";
                 inspector.InspExePath = @"C:\Mock\Mock.Web.exe"; inspector.InspStartTime = "2026-11-14 08:00:00";
@@ -128,6 +139,7 @@ internal static class MockScreenshotChecks
                 kernel.KernelEmpty = false; kernel.KernelHeading = "检测到 2 个内核级端口占用";
                 kernel.KernelSubheading = "Mock：80 / 443 由 HTTP.sys 持有";
                 foreach (var row in rows.Take(2)) kernel.KernelItems.Add(row);
+                kernel.CanExportReport = true;
                 kernel.DiagnosticReport = "Mock HTTP.sys 报告\n端口 80：固定 URLACL 示例\n未执行系统命令或服务变更。";
                 Application.Current.TryGetResource("BgBase", theme, out var background);
                 var diagnostic = new MainWindow { Content = new Border { Background = (IBrush)background!,

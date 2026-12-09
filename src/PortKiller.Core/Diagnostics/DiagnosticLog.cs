@@ -1,5 +1,3 @@
-using System;
-
 namespace PortKiller.Diagnostics;
 
 /// <summary>宿主在启动时提供日志出口，底层项目不依赖桌面 Application。</summary>

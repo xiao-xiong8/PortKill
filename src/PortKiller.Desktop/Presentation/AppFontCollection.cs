@@ -1,4 +1,3 @@
-using System;
 using Avalonia.Media.Fonts;
 
 namespace PortKiller.Services;

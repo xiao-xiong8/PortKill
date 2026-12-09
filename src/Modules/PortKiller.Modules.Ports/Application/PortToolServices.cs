@@ -1,4 +1,3 @@
-using System;
 using PortKiller.Services;
 using PortKiller.Models;
 
@@ -26,13 +25,19 @@ public sealed class PortToolServices : IDisposable
             _metadataSession = metadata.CreateSession();
             scanner.SetMetadataSession(_metadataSession);
         }
-        Scans = new ScanCoordinator(scanner);
+        Scans = new ScanCoordinator(scanner, scanner.GetType() == typeof(NetworkScannerService) ? NetworkScannerService.FetchTcp4 : null);
+        var endpointProbe = new PortKiller.Docker.WindowsEndpointAvailabilityProbe();
+        EndpointVerification = new(Scans, endpointProbe);
+        PortDiagnostics = new(Scans, details, scanner);
         Release = new PortReleaseService(processes, Scans);
         DockerEngine = dockerEngine ?? new PortKiller.Docker.DockerEngineClient();
         DockerInventory = new PortKiller.Docker.DockerInventoryCoordinator(DockerEngine);
         DockerPolicies = dockerPolicies ?? new PortKiller.Docker.RestartPolicyJournal();
         ContainerStops = containerStops ?? new PortKiller.Docker.ContainerStopCoordinator(DockerEngine,
-            ct => Scans.ScanAsync(0, ct), new PortKiller.Docker.WindowsEndpointAvailabilityProbe(), DockerPolicies);
+            ct => Scans.ScanAsync(0, ct), endpointProbe, DockerPolicies)
+        {
+            ReadHostForwarding = WindowsPortDiagnostics.ReadForwardingAsync
+        };
     }
 
     public NetworkScannerService Scanner { get; }
@@ -41,6 +46,8 @@ public sealed class PortToolServices : IDisposable
     public HttpSysDiagnosticService Diagnostics { get; }
     public ScanCoordinator Scans { get; }
     public PortReleaseService Release { get; }
+    internal EndpointVerificationService EndpointVerification { get; }
+    internal WindowsPortDiagnostics PortDiagnostics { get; }
     public IProcessMetadataProvider? Metadata { get; }
     public PortKiller.Docker.IDockerEngineClient DockerEngine { get; }
     public PortKiller.Docker.DockerInventoryCoordinator DockerInventory { get; }

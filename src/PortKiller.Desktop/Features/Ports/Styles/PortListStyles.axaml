@@ -1,172 +1,40 @@
-<Styles xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-    <!-- 数据行基础与交互状态（颜色语义已迁移至 SemanticTone 主题绑定，消除 28 条类选择器订阅） -->
-    <Style Selector="Border.row">
-        <Setter Property="Height" Value="40" />
-        <Setter Property="BorderThickness" Value="0,0,0,1" />
-        <Setter Property="BorderBrush" Value="{DynamicResource RowLine}" />
-        <Setter Property="Background" Value="Transparent" />
-        <Setter Property="Cursor" Value="Hand" />
-    </Style>
-    <Style Selector="Border.row.focused, Border.row:pointerover">
-        <Setter Property="Background" Value="{DynamicResource BgHover}" />
-    </Style>
-    <Style Selector="Border.row.checked">
-        <Setter Property="Background" Value="{DynamicResource AccentSurface}" />
-    </Style>
-    <Style Selector="Border.row Panel.rowActions">
-        <Setter Property="Opacity" Value="0.82" />
-        <Setter Property="IsHitTestVisible" Value="True" />
-    </Style>
-    <Style Selector="Border.row:pointerover Panel.rowActions, Border.row.focused Panel.rowActions">
-        <Setter Property="Opacity" Value="1" />
-        <Setter Property="IsHitTestVisible" Value="True" />
-    </Style>
+<Styles xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:c="using:PortKiller.Presentation.Controls">
+    <Style Selector="Border.row"><Setter Property="Height" Value="40" /><Setter Property="BorderThickness" Value="0,0,0,1" /><Setter Property="BorderBrush" Value="{DynamicResource RowLine}" /><Setter Property="Background" Value="Transparent" /><Setter Property="Cursor" Value="Hand" /></Style>
+    <Style Selector="Border.row.focused, Border.row:pointerover"><Setter Property="Background" Value="{DynamicResource BgHover}" /></Style>
+    <Style Selector="Border.row.checked"><Setter Property="Background" Value="{DynamicResource AccentSurface}" /></Style>
+    <Style Selector="Border.row Panel.rowActions"><Setter Property="Opacity" Value="0.82" /><Setter Property="IsHitTestVisible" Value="True" /></Style>
+    <Style Selector="Border.row:pointerover Panel.rowActions, Border.row.focused Panel.rowActions"><Setter Property="Opacity" Value="1" /><Setter Property="IsHitTestVisible" Value="True" /></Style>
 
-    <!-- 服务分类标签与状态胶囊基础几何 -->
-    <Style Selector="Border.tag">
-        <Setter Property="Height" Value="22" />
-        <Setter Property="CornerRadius" Value="4" />
-        <Setter Property="Padding" Value="8,0" />
-        <Setter Property="HorizontalAlignment" Value="Left" />
-        <Setter Property="VerticalAlignment" Value="Center" />
-    </Style>
-    <Style Selector="Border.tag > TextBlock">
-        <Setter Property="FontSize" Value="{DynamicResource TypeCaption}" />
-        <Setter Property="FontWeight" Value="Normal" />
-        <Setter Property="VerticalAlignment" Value="Center" />
-    </Style>
-    <Style Selector="Border.pill">
-        <Setter Property="Height" Value="22" />
-        <Setter Property="CornerRadius" Value="4" />
-        <Setter Property="Padding" Value="8,0" />
-        <Setter Property="BorderThickness" Value="0" />
-        <Setter Property="HorizontalAlignment" Value="Left" />
-        <Setter Property="VerticalAlignment" Value="Center" />
-    </Style>
-    <Style Selector="Border.pill > TextBlock">
-        <Setter Property="FontSize" Value="{DynamicResource TypeMicro}" />
-        <Setter Property="FontWeight" Value="Normal" />
-        <Setter Property="VerticalAlignment" Value="Center" />
-    </Style>
+    <Style Selector="Border.tag"><Setter Property="Height" Value="22" /><Setter Property="CornerRadius" Value="4" /><Setter Property="Padding" Value="8,0" /><Setter Property="HorizontalAlignment" Value="Left" /><Setter Property="VerticalAlignment" Value="Center" /></Style>
+    <Style Selector="Border.tag > TextBlock"><Setter Property="FontSize" Value="{DynamicResource TypeCaption}" /><Setter Property="FontWeight" Value="Normal" /><Setter Property="VerticalAlignment" Value="Center" /></Style>
+    <Style Selector="Border.pill"><Setter Property="Height" Value="22" /><Setter Property="CornerRadius" Value="4" /><Setter Property="Padding" Value="8,0" /><Setter Property="BorderThickness" Value="0" /><Setter Property="HorizontalAlignment" Value="Left" /><Setter Property="VerticalAlignment" Value="Center" /></Style>
+    <Style Selector="Border.pill > TextBlock"><Setter Property="FontSize" Value="{DynamicResource TypeMicro}" /><Setter Property="FontWeight" Value="Normal" /><Setter Property="VerticalAlignment" Value="Center" /></Style>
 
-    <!-- 表格文本列 -->
-    <Style Selector="TextBlock.port">
-        <Setter Property="FontFamily" Value="{DynamicResource AppFontMono}" />
-        <Setter Property="FontSize" Value="{DynamicResource TypeMono}" />
-        <Setter Property="FontWeight" Value="Normal" />
-        <Setter Property="VerticalAlignment" Value="Center" />
-        <Setter Property="TextTrimming" Value="CharacterEllipsis" />
-    </Style>
-    <Style Selector="TextBlock.mono">
-        <Setter Property="FontFamily" Value="{DynamicResource AppFontMono}" />
-        <Setter Property="VerticalAlignment" Value="Center" />
-        <Setter Property="TextTrimming" Value="CharacterEllipsis" />
-    </Style>
-    <Style Selector="TextBlock.tableCell">
-        <Setter Property="Margin" Value="8,0" />
-        <Setter Property="VerticalAlignment" Value="Center" />
-        <Setter Property="TextTrimming" Value="CharacterEllipsis" />
-    </Style>
-    <Style Selector="TextBlock.ellipsis">
-        <Setter Property="TextTrimming" Value="CharacterEllipsis" />
-        <Setter Property="VerticalAlignment" Value="Center" />
-    </Style>
-    <Style Selector="TextBlock.th">
-        <Setter Property="FontSize" Value="{DynamicResource TypeCaption}" />
-        <Setter Property="FontWeight" Value="Normal" />
-        <Setter Property="Foreground" Value="{DynamicResource TextMuted}" />
-        <Setter Property="VerticalAlignment" Value="Center" />
-        <Setter Property="TextTrimming" Value="CharacterEllipsis" />
-    </Style>
-    <Style Selector="TextBlock.sectionTitle">
-        <Setter Property="FontSize" Value="{DynamicResource TypeCaption}" />
-        <Setter Property="FontWeight" Value="Medium" />
-        <Setter Property="Foreground" Value="{DynamicResource TextMuted}" />
-    </Style>
+    <Style Selector="TextBlock.port"><Setter Property="FontFamily" Value="{DynamicResource AppFontMono}" /><Setter Property="FontSize" Value="{DynamicResource TypeMono}" /><Setter Property="FontWeight" Value="Normal" /><Setter Property="VerticalAlignment" Value="Center" /><Setter Property="TextTrimming" Value="CharacterEllipsis" /></Style>
+    <Style Selector="TextBlock.mono"><Setter Property="FontFamily" Value="{DynamicResource AppFontMono}" /><Setter Property="VerticalAlignment" Value="Center" /><Setter Property="TextTrimming" Value="CharacterEllipsis" /></Style>
+    <Style Selector="TextBlock.tableCell"><Setter Property="Margin" Value="8,0" /><Setter Property="VerticalAlignment" Value="Center" /><Setter Property="TextTrimming" Value="CharacterEllipsis" /></Style>
+    <Style Selector="TextBlock.ellipsis"><Setter Property="TextTrimming" Value="CharacterEllipsis" /><Setter Property="VerticalAlignment" Value="Center" /></Style>
+    <Style Selector="TextBlock.th"><Setter Property="FontSize" Value="{DynamicResource TypeCaption}" /><Setter Property="FontWeight" Value="Normal" /><Setter Property="Foreground" Value="{DynamicResource TextMuted}" /><Setter Property="VerticalAlignment" Value="Center" /><Setter Property="TextTrimming" Value="CharacterEllipsis" /></Style>
+    <Style Selector="TextBlock.sectionTitle"><Setter Property="FontSize" Value="{DynamicResource TypeCaption}" /><Setter Property="FontWeight" Value="Medium" /><Setter Property="Foreground" Value="{DynamicResource TextMuted}" /></Style>
 
-    <!-- 搜索框与页面状态卡 -->
-    <Style Selector="Border.search">
-        <Setter Property="Height" Value="34" />
-        <Setter Property="CornerRadius" Value="4" />
-        <Setter Property="Padding" Value="11,0,9,0" />
-        <Setter Property="Background" Value="{DynamicResource BgInput}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource BorderStrong}" />
-        <Setter Property="BorderThickness" Value="1" />
-    </Style>
-    <Style Selector="Border.search:focus-within">
-        <Setter Property="BorderBrush" Value="{DynamicResource AccentFill}" />
-    </Style>
-    <Style Selector="Border.search TextBox.flat">
-        <Setter Property="MinHeight" Value="0" />
-        <Setter Property="Padding" Value="0" />
-        <Setter Property="FontSize" Value="{DynamicResource TypeBody}" />
-    </Style>
-    <Style Selector="Border.search TextBox.flat /template/ Border#PART_BorderElement">
-        <Setter Property="Background" Value="Transparent" />
-        <Setter Property="BorderThickness" Value="0" />
-    </Style>
-    <Style Selector="Border.errCard">
-        <Setter Property="Background" Value="{DynamicResource DangerBg}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource DangerBd}" />
-        <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="CornerRadius" Value="8" />
-        <Setter Property="Padding" Value="20" />
-    </Style>
-    <Style Selector="Border.sk">
-        <Setter Property="Height" Value="14" />
-        <Setter Property="CornerRadius" Value="4" />
-        <Setter Property="VerticalAlignment" Value="Center" />
-        <Setter Property="Background" Value="{DynamicResource BorderSoft}" />
-    </Style>
-    <Style Selector="Border.sk.faint">
-        <Setter Property="Background" Value="{DynamicResource RowLine}" />
-    </Style>
-    <Style Selector="Border.toast">
-        <Setter Property="BorderBrush" Value="{DynamicResource OkBd}" />
-    </Style>
-    <Style Selector="Border.toast.err">
-        <Setter Property="BorderBrush" Value="{DynamicResource DangerBd}" />
-    </Style>
+    <Style Selector="Border.search"><Setter Property="Height" Value="34" /><Setter Property="CornerRadius" Value="4" /><Setter Property="Padding" Value="11,0,9,0" /><Setter Property="Background" Value="{DynamicResource BgInput}" /><Setter Property="BorderBrush" Value="{DynamicResource BorderStrong}" /><Setter Property="BorderThickness" Value="1" /></Style>
+    <Style Selector="Border.search:focus-within"><Setter Property="BorderBrush" Value="{DynamicResource AccentFill}" /></Style>
+    <Style Selector="Border.search TextBox.flat"><Setter Property="MinHeight" Value="0" /><Setter Property="Padding" Value="0" /><Setter Property="FontSize" Value="{DynamicResource TypeBody}" /></Style>
+    <Style Selector="Border.search TextBox.flat /template/ Border#PART_BorderElement"><Setter Property="Background" Value="Transparent" /><Setter Property="BorderThickness" Value="0" /></Style>
+    <Style Selector="Border.errCard"><Setter Property="Background" Value="{DynamicResource DangerBg}" /><Setter Property="BorderBrush" Value="{DynamicResource DangerBd}" /><Setter Property="BorderThickness" Value="1" /><Setter Property="CornerRadius" Value="8" /><Setter Property="Padding" Value="20" /></Style>
+    <Style Selector="Border.sk"><Setter Property="Height" Value="14" /><Setter Property="CornerRadius" Value="4" /><Setter Property="VerticalAlignment" Value="Center" /><Setter Property="Background" Value="{DynamicResource BorderSoft}" /></Style>
+    <Style Selector="Border.sk.faint"><Setter Property="Background" Value="{DynamicResource RowLine}" /></Style>
+    <Style Selector="Border.toast"><Setter Property="BorderBrush" Value="{DynamicResource OkBd}" /></Style>
+    <Style Selector="Border.toast.err"><Setter Property="BorderBrush" Value="{DynamicResource DangerBd}" /></Style>
 
-    <!-- 表头单元格与列宽拖拽手柄 -->
-    <Style Selector="Border.thCell">
-        <Setter Property="Background" Value="Transparent" />
-    </Style>
-    <Style Selector="Border.thCell:pointerover">
-        <Setter Property="Background" Value="{DynamicResource BgHover}" />
-    </Style>
-    <Style Selector="Border.thCell:pointerover Path.thIdleArrow">
-        <Setter Property="Stroke" Value="{DynamicResource TextTertiary}" />
-    </Style>
-    <Style Selector="Border.colHandle:pointerover Border.colHandleBar">
-        <Setter Property="Width" Value="3" />
-        <Setter Property="Height" Value="20" />
-        <Setter Property="Background" Value="{DynamicResource TextMuted}" />
-    </Style>
-    <Style Selector="Border.colHandle.dragging Border.colHandleBar">
-        <Setter Property="Width" Value="2" />
-        <Setter Property="Height" Value="22" />
-        <Setter Property="Background" Value="{DynamicResource AccentFill}" />
-    </Style>
-    <Style Selector="Border.colHandle.locked Border.colHandleBar">
-        <Setter Property="Width" Value="2" />
-        <Setter Property="Height" Value="20" />
-        <Setter Property="Background" Value="{DynamicResource WarnSolid}" />
-    </Style>
-    <Style Selector="Border.widthTip">
-        <Setter Property="Height" Value="22" />
-        <Setter Property="CornerRadius" Value="4" />
-        <Setter Property="Padding" Value="8,0" />
-        <Setter Property="Background" Value="{DynamicResource AccentFill}" />
-        <Setter Property="VerticalAlignment" Value="Center" />
-    </Style>
-    <Style Selector="Border.dragChip">
-        <Setter Property="Height" Value="34" />
-        <Setter Property="CornerRadius" Value="4" />
-        <Setter Property="Padding" Value="12,0" />
-        <Setter Property="Background" Value="{DynamicResource BgBadge}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource BorderHover}" />
-        <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="BoxShadow" Value="0 8 20 0 #60000000" />
-    </Style>
+    <Style Selector="Border.thCell"><Setter Property="Background" Value="Transparent" /></Style>
+    <Style Selector="Border.thCell:pointerover"><Setter Property="Background" Value="{DynamicResource BgHover}" /></Style>
+    <Style Selector="Border.thCell:pointerover c|IconGlyph.thIdleArrow"><Setter Property="Stroke" Value="{DynamicResource TextTertiary}" /></Style>
+    <Style Selector="Border.colHandle"><Setter Property="VerticalAlignment" Value="Stretch" /><Setter Property="HorizontalAlignment" Value="Right" /><Setter Property="Width" Value="7" /><Setter Property="Background" Value="Transparent" /><Setter Property="Cursor" Value="SizeWestEast" /></Style>
+    <Style Selector="Border.colHandleBar"><Setter Property="Width" Value="1" /><Setter Property="Height" Value="14" /><Setter Property="CornerRadius" Value="2" /><Setter Property="Background" Value="{DynamicResource HandleBar}" /><Setter Property="VerticalAlignment" Value="Center" /></Style>
+    <Style Selector="Border.colHandle:pointerover Border.colHandleBar"><Setter Property="Width" Value="3" /><Setter Property="Height" Value="20" /><Setter Property="Background" Value="{DynamicResource TextMuted}" /></Style>
+    <Style Selector="Border.colHandle.dragging Border.colHandleBar"><Setter Property="Width" Value="2" /><Setter Property="Height" Value="22" /><Setter Property="Background" Value="{DynamicResource AccentFill}" /></Style>
+    <Style Selector="Border.colHandle.locked Border.colHandleBar"><Setter Property="Width" Value="2" /><Setter Property="Height" Value="20" /><Setter Property="Background" Value="{DynamicResource WarnSolid}" /></Style>
+    <Style Selector="Border.widthTip"><Setter Property="Height" Value="22" /><Setter Property="CornerRadius" Value="4" /><Setter Property="Padding" Value="8,0" /><Setter Property="Background" Value="{DynamicResource AccentFill}" /><Setter Property="VerticalAlignment" Value="Center" /></Style>
+    <Style Selector="Border.dragChip"><Setter Property="Height" Value="34" /><Setter Property="CornerRadius" Value="4" /><Setter Property="Padding" Value="12,0" /><Setter Property="Background" Value="{DynamicResource BgBadge}" /><Setter Property="BorderBrush" Value="{DynamicResource BorderHover}" /><Setter Property="BorderThickness" Value="1" /><Setter Property="BoxShadow" Value="0 8 20 0 #60000000" /></Style>
 </Styles>

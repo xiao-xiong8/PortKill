@@ -1,41 +1,27 @@
-using System;
-using System.IO;
-using System.Collections.Generic;
-using System.Linq;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 
 namespace PortKiller.Updates;
 
-/// <summary>Per-user installation credentials. Nothing containing a token may be logged.</summary>
+/// <summary>当前用户安装凭据存储（DPAPI 加密保护，不落明文日志）。</summary>
 public sealed class ClientIdentityStore
 {
+    private static readonly byte[] Entropy = Encoding.UTF8.GetBytes("PortKiller.ClientIdentity.v1");
     private readonly string _path;
-    private readonly Func<byte[], byte[]> _protect;
-    private readonly Func<byte[], byte[]> _unprotect;
+    private readonly Func<byte[], byte[]> _protect, _unprotect;
     private readonly string? _installDirectory;
     private ClientIdentityCollection _identities = new();
-    private static readonly byte[] Entropy = Encoding.UTF8.GetBytes("PortKiller.ClientIdentity.v1");
 
-    public ClientIdentityStore(string? path = null, string? installDirectory = null) : this(path ?? Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "PortKiller", "client-identity.json"),
-        Protect, Unprotect) { _installDirectory = installDirectory == null ? null : Path.GetFullPath(installDirectory); }
+    public ClientIdentityStore(string? path = null, string? installDirectory = null)
+        : this(path ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "PortKiller", "client-identity.json"), Protect, Unprotect)
+        => _installDirectory = installDirectory == null ? null : Path.GetFullPath(installDirectory);
 
     internal ClientIdentityStore(string path, Func<byte[], byte[]> protect, Func<byte[], byte[]> unprotect)
     { _path = path; _protect = protect; _unprotect = unprotect; }
 
-    private static byte[] Protect(byte[] value)
-    {
-        if (!OperatingSystem.IsWindows()) throw new PlatformNotSupportedException();
-        return ProtectedData.Protect(value, Entropy, DataProtectionScope.CurrentUser);
-    }
-
-    private static byte[] Unprotect(byte[] value)
-    {
-        if (!OperatingSystem.IsWindows()) throw new PlatformNotSupportedException();
-        return ProtectedData.Unprotect(value, Entropy, DataProtectionScope.CurrentUser);
-    }
+    private static byte[] Protect(byte[] value) => OperatingSystem.IsWindows() ? ProtectedData.Protect(value, Entropy, DataProtectionScope.CurrentUser) : throw new PlatformNotSupportedException();
+    private static byte[] Unprotect(byte[] value) => OperatingSystem.IsWindows() ? ProtectedData.Unprotect(value, Entropy, DataProtectionScope.CurrentUser) : throw new PlatformNotSupportedException();
 
     internal FileStream AcquireLease()
     {
@@ -46,8 +32,7 @@ public sealed class ClientIdentityStore
     internal ClientIdentity LoadOrCreate()
     {
         if (!File.Exists(_path)) { _identities = new(); return Create(); }
-        var info = new FileInfo(_path);
-        if (info.Length is < 1 or > 16384) throw new InvalidDataException("Invalid client identity.");
+        if (new FileInfo(_path).Length is < 1 or > 16384) throw new InvalidDataException("Invalid client identity.");
         var envelope = JsonSerializer.Deserialize(File.ReadAllBytes(_path), ClientReportJsonContext.Default.ClientIdentityEnvelope)
             ?? throw new InvalidDataException("Invalid client identity.");
         byte[] clear = _unprotect(Convert.FromBase64String(envelope.ProtectedIdentity));
@@ -85,13 +70,11 @@ public sealed class ClientIdentityStore
         byte[] encrypted;
         try { encrypted = _protect(clear); }
         finally { CryptographicOperations.ZeroMemory(clear); }
-        byte[] json = JsonSerializer.SerializeToUtf8Bytes(new ClientIdentityEnvelope
-        { ProtectedIdentity = Convert.ToBase64String(encrypted) }, ClientReportJsonContext.Default.ClientIdentityEnvelope);
+        byte[] json = JsonSerializer.SerializeToUtf8Bytes(new ClientIdentityEnvelope { ProtectedIdentity = Convert.ToBase64String(encrypted) }, ClientReportJsonContext.Default.ClientIdentityEnvelope);
         string temp = _path + ".tmp-" + Guid.NewGuid().ToString("N");
         try
         {
-            using (var stream = new FileStream(temp, FileMode.CreateNew, FileAccess.Write, FileShare.None))
-            { stream.Write(json); stream.Flush(true); }
+            using (var stream = new FileStream(temp, FileMode.CreateNew, FileAccess.Write, FileShare.None)) { stream.Write(json); stream.Flush(true); }
             File.Move(temp, _path, true);
         }
         finally { if (File.Exists(temp)) File.Delete(temp); }
@@ -100,7 +83,6 @@ public sealed class ClientIdentityStore
     private string GetInstallationScope()
     {
         if (_installDirectory == null) return "";
-        // This non-secret marker survives four-file updates and disappears with uninstall.
         string marker = Path.Combine(_installDirectory, ".portkiller-client-instance");
         if (!File.Exists(marker))
         {
@@ -111,16 +93,11 @@ public sealed class ClientIdentityStore
                 stream.Flush(true);
             }
             catch (IOException) when (File.Exists(marker)) { }
-            catch (UnauthorizedAccessException)
-            {
-                // Read-only deployments still report; a freshly recreated directory gets a new scope.
-                return "readonly-" + Directory.GetCreationTimeUtc(_installDirectory).Ticks;
-            }
+            catch (UnauthorizedAccessException) { return "readonly-" + Directory.GetCreationTimeUtc(_installDirectory).Ticks; }
         }
         if (new FileInfo(marker).Length != 32) throw new InvalidDataException("Invalid installation marker.");
         string scope = File.ReadAllText(marker);
-        if (!Guid.TryParseExact(scope, "N", out _)) throw new InvalidDataException("Invalid installation marker.");
-        return scope;
+        return Guid.TryParseExact(scope, "N", out _) ? scope : throw new InvalidDataException("Invalid installation marker.");
     }
 }
 
@@ -145,12 +122,5 @@ internal sealed class PendingClientReport
     public int Attempts { get; set; }
 }
 
-internal sealed class ClientIdentityCollection
-{
-    public List<ClientIdentity> Items { get; set; } = new();
-}
-
-internal sealed class ClientIdentityEnvelope
-{
-    public string ProtectedIdentity { get; set; } = "";
-}
+internal sealed class ClientIdentityCollection { public List<ClientIdentity> Items { get; set; } = new(); }
+internal sealed class ClientIdentityEnvelope { public string ProtectedIdentity { get; set; } = ""; }

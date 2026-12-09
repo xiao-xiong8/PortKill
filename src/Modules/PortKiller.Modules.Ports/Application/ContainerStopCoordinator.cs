@@ -1,11 +1,6 @@
-using System;
 using System.Collections.Concurrent;
-using System.Collections.Generic;
 using System.Diagnostics;
 using System.Globalization;
-using System.Linq;
-using System.Threading;
-using System.Threading.Tasks;
 using PortKiller.Models;
 using PortKiller.Services;
 
@@ -16,35 +11,28 @@ public interface IEndpointAvailabilityProbe
     Task<(bool? Available, string Evidence)> ProbeAsync(HostEndpoint endpoint, CancellationToken token);
 }
 
-public sealed class ContainerStopSession
+public sealed class ContainerStopSession(ContainerStopPlan plan)
 {
-    internal ContainerStopSession(ContainerStopPlan plan) => Plan = plan;
-    public ContainerStopPlan Plan { get; }
+    public ContainerStopPlan Plan { get; } = plan;
     internal Task? StopTask { get; set; }
     internal bool ForceSent { get; set; }
     public bool DisabledRestart { get; internal set; }
     internal readonly SemaphoreSlim Gate = new(1, 1);
 }
 
-public sealed class ContainerStopCoordinator
+public sealed class ContainerStopCoordinator(IDockerEngineClient engine, Func<CancellationToken, Task<ScanResult>> scan,
+    IEndpointAvailabilityProbe probe, IRestartPolicyJournal journal)
 {
-    private readonly IDockerEngineClient _engine;
-    private readonly Func<CancellationToken, Task<ScanResult>> _scan;
-    private readonly IEndpointAvailabilityProbe _probe;
-    private readonly IRestartPolicyJournal _journal;
     private readonly ConcurrentDictionary<ContainerIdentity, ContainerStopSession> _active = new();
     public TimeSpan GraceReminder { get; init; } = TimeSpan.FromSeconds(30);
     public TimeSpan VerificationWindow { get; init; } = TimeSpan.FromSeconds(15);
     public TimeSpan PollInterval { get; init; } = TimeSpan.FromMilliseconds(500);
-
-    public ContainerStopCoordinator(IDockerEngineClient engine, Func<CancellationToken, Task<ScanResult>> scan,
-        IEndpointAvailabilityProbe probe, IRestartPolicyJournal journal)
-    { _engine = engine; _scan = scan; _probe = probe; _journal = journal; }
+    internal Func<IReadOnlyList<int>, CancellationToken, Task<PortDiagnosticEvidence[]>>? ReadHostForwarding { get; init; }
 
     public async Task<IReadOnlyList<ContainerStopPlan>> PrepareAsync(IReadOnlyList<PortConnection> rows, CancellationToken token)
     {
-        var inventory = await _engine.ReadInventoryAsync(token).ConfigureAwait(false);
-        var hosts = await _scan(token).ConfigureAwait(false);
+        var inventory = await engine.ReadInventoryAsync(token).ConfigureAwait(false);
+        var hosts = await scan(token).ConfigureAwait(false);
         var plans = EndpointOwnershipResolver.CreatePlans(rows, inventory, hosts.Items);
         foreach (var row in rows)
             if (row.DockerOwnership?.Container is { } expected && !plans.Any(p => p.Container.SameInstance(expected)))
@@ -63,18 +51,16 @@ public sealed class ContainerStopCoordinator
             {
                 var change = new RestartPolicyChange(plan.Container.Identity.EngineId, plan.Container.Identity.Id,
                     plan.Container.Name, plan.Container.RestartPolicy.Name, plan.Container.RestartPolicy.MaximumRetryCount, DateTimeOffset.UtcNow);
-                await _journal.SaveAsync(change, token).ConfigureAwait(false);
-                await _engine.UpdateRestartPolicyAsync(plan.Container.Identity, new("no"), token).ConfigureAwait(false);
-                var updated = await _engine.InspectAsync(plan.Container.Identity, token).ConfigureAwait(false);
+                await journal.SaveAsync(change, token).ConfigureAwait(false);
+                await engine.UpdateRestartPolicyAsync(plan.Container.Identity, new("no"), token).ConfigureAwait(false);
+                var updated = await engine.InspectAsync(plan.Container.Identity, token).ConfigureAwait(false);
                 if (updated == null || !updated.Running || updated.Restarting || updated.RestartPolicy.Name != "no" || !plan.Container.SameInstance(updated))
                     throw new InvalidOperationException("禁用重启策略后状态未确认，尚未发送停止请求。策略恢复记录已保留。");
                 session.DisabledRestart = true;
             }
-            string signal = plan.Container.StopSignal.Trim();
-            if (!IsForceSignal(signal))
+            if (!IsForceSignal(plan.Container.StopSignal.Trim()))
             {
-                // 任务可以跨越提醒窗口；不以客户端计时器触发 kill，也不重复提交 stop。
-                session.StopTask = _engine.StopGracefullyAsync(plan.Container.Identity, token);
+                session.StopTask = engine.StopGracefullyAsync(plan.Container.Identity, token);
                 _ = session.StopTask.ContinueWith(t => _ = t.Exception, CancellationToken.None,
                     TaskContinuationOptions.OnlyOnFaulted | TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
             }
@@ -94,19 +80,18 @@ public sealed class ContainerStopCoordinator
             if (session.StopTask is { IsCompleted: false } stop)
                 await Task.WhenAny(stop, Task.Delay(GraceReminder, token)).ConfigureAwait(false);
             token.ThrowIfCancellationRequested();
-            var current = await _engine.InspectAsync(session.Plan.Container.Identity, token).ConfigureAwait(false);
+            var current = await engine.InspectAsync(session.Plan.Container.Identity, token).ConfigureAwait(false);
             if (current is { Running: true } or { Restarting: true })
             {
                 if (!session.Plan.Container.SameInstance(current)) return Finish(session, new(ContainerStopState.Reoccupied, "容器运行实例或映射已变化，禁止继续操作旧目标。"));
                 if (session.ForceSent) return new(ContainerStopState.Unknown, "已发送强制请求，但容器退出尚未确认。");
-                if (session.StopTask?.IsFaulted == true || session.StopTask?.IsCanceled == true)
-                    return new(ContainerStopState.AwaitingForceConfirmation, "停止请求中断，但已重新确认同一容器实例仍在运行；请求可能已经到达 Engine。可继续观察，或单独确认强制终止；尚未自动强杀。");
-                return new(ContainerStopState.AwaitingForceConfirmation, "优雅停止等待时间已到，容器仍在运行；尚未强制终止。可继续等待，或单独确认强制终止。");
+                return new(ContainerStopState.AwaitingForceConfirmation, session.StopTask is { IsFaulted: true } or { IsCanceled: true }
+                    ? "停止请求中断，但已重新确认同一容器实例仍在运行；请求可能已经到达 Engine。可继续观察，或单独确认强制终止；尚未自动强杀。"
+                    : "优雅停止等待时间已到，容器仍在运行；尚未强制终止。可继续等待，或单独确认强制终止。");
             }
             return Finish(session, await VerifyAsync(session.Plan, token).ConfigureAwait(false));
         }
-        catch (Exception e) when (e is not OperationCanceledException)
-        { return new(ContainerStopState.Unknown, "无法确认停止结果：" + e.Message); }
+        catch (Exception e) when (e is not OperationCanceledException) { return new(ContainerStopState.Unknown, "无法确认停止结果：" + e.Message); }
         finally { session.Gate.Release(); }
     }
 
@@ -116,18 +101,17 @@ public sealed class ContainerStopCoordinator
         await session.Gate.WaitAsync(token).ConfigureAwait(false);
         try
         {
-            var current = await _engine.InspectAsync(session.Plan.Container.Identity, token).ConfigureAwait(false);
+            var current = await engine.InspectAsync(session.Plan.Container.Identity, token).ConfigureAwait(false);
             if (current is { Running: true } or { Restarting: true })
             {
                 await ValidateAsync(session.Plan, token, session.DisabledRestart).ConfigureAwait(false);
-                await _engine.KillAsync(session.Plan.Container.Identity, token).ConfigureAwait(false);
+                await engine.KillAsync(session.Plan.Container.Identity, token).ConfigureAwait(false);
                 session.ForceSent = true;
                 OperationLog.Record("DOCKER_KILL", $"engine={current.Identity.EngineId} id={current.Identity.Id} confirmed=true");
             }
             return Finish(session, await VerifyAsync(session.Plan, token).ConfigureAwait(false));
         }
-        catch (Exception e) when (e is not OperationCanceledException)
-        { return new(ContainerStopState.Unknown, "强制请求或验证未完成：" + e.Message); }
+        catch (Exception e) when (e is not OperationCanceledException) { return new(ContainerStopState.Unknown, "强制请求或验证未完成：" + e.Message); }
         finally { session.Gate.Release(); }
     }
 
@@ -135,44 +119,45 @@ public sealed class ContainerStopCoordinator
     {
         var identity = new ContainerIdentity(change.EngineId, change.ContainerId);
         if (_active.ContainsKey(identity)) throw new InvalidOperationException("该容器仍有待核验停止操作，暂不能恢复策略。");
-        var current = await _engine.InspectAsync(identity, token).ConfigureAwait(false);
-        if (current == null || current.RestartPolicy.Name != "no")
-            throw new InvalidOperationException("容器已消失或策略已被其他操作修改，未覆盖当前策略。");
-        await _engine.UpdateRestartPolicyAsync(identity, new(change.OriginalName, change.OriginalMaximumRetryCount), token).ConfigureAwait(false);
-        var after = await _engine.InspectAsync(identity, token).ConfigureAwait(false);
-        if (after?.RestartPolicy != new RestartPolicy(change.OriginalName, change.OriginalMaximumRetryCount))
-            throw new InvalidOperationException("重启策略恢复结果尚未确认，记录已保留。");
-        await _journal.RemoveAsync(change, token).ConfigureAwait(false);
+        var current = await engine.InspectAsync(identity, token).ConfigureAwait(false);
+        if (current == null || current.RestartPolicy.Name != "no") throw new InvalidOperationException("容器已消失或策略已被其他操作修改，未覆盖当前策略。");
+        var restored = new RestartPolicy(change.OriginalName, change.OriginalMaximumRetryCount);
+        await engine.UpdateRestartPolicyAsync(identity, restored, token).ConfigureAwait(false);
+        var after = await engine.InspectAsync(identity, token).ConfigureAwait(false);
+        if (after?.RestartPolicy != restored) throw new InvalidOperationException("重启策略恢复结果尚未确认，记录已保留。");
+        await journal.RemoveAsync(change, token).ConfigureAwait(false);
     }
 
     private async Task ValidateAsync(ContainerStopPlan plan, CancellationToken token, bool disabledRestart = false)
     {
-        var current = await _engine.InspectAsync(plan.Container.Identity, token).ConfigureAwait(false);
+        var current = await engine.InspectAsync(plan.Container.Identity, token).ConfigureAwait(false);
         if (current == null || !current.Running || current.Restarting || !plan.Container.SameInstance(current))
             throw new InvalidOperationException("容器已停止、重启、重建或映射变化，请重新确认。");
         if (current.RestartPolicy != (disabledRestart ? new RestartPolicy("no") : plan.Container.RestartPolicy))
             throw new InvalidOperationException("重启策略已被其他操作改变，请重新确认，未覆盖当前策略。");
-        var inventory = await _engine.ReadInventoryAsync(token).ConfigureAwait(false);
-        var hosts = await _scan(token).ConfigureAwait(false);
+        var inventory = await engine.ReadInventoryAsync(token).ConfigureAwait(false);
+        var hosts = await scan(token).ConfigureAwait(false);
         var index = EndpointOwnershipResolver.CreateIndex(inventory, hosts.Items, token);
         foreach (var target in plan.Targets)
         {
-            var row = DockerInventoryCoordinator.PublicationRow(target);
-            var owner = index.Resolve(row);
+            var owner = index.Resolve(DockerInventoryCoordinator.PublicationRow(target));
             if (owner.Kind != OwnershipKind.Docker || owner.Container == null || !plan.Container.SameInstance(owner.Container)
                 || owner.Container.RestartPolicy != current.RestartPolicy)
                 throw new InvalidOperationException("操作前端点归属未通过核验：" + owner.Evidence);
         }
     }
+
     private async Task<ContainerStopResult> VerifyAsync(ContainerStopPlan plan, CancellationToken token)
     {
-        var clock = Stopwatch.StartNew(); int stable = 0;
-        string reason = "释放状态尚未确认。"; ContainerStopState state = ContainerStopState.Unknown;
+        var clock = Stopwatch.StartNew();
+        int stable = 0;
+        string reason = "释放状态尚未确认。";
+        var state = ContainerStopState.Unknown;
         do
         {
             token.ThrowIfCancellationRequested();
-            var container = await _engine.InspectAsync(plan.Container.Identity, token).ConfigureAwait(false);
-            var inventory = await _engine.ReadInventoryAsync(token).ConfigureAwait(false);
+            var container = await engine.InspectAsync(plan.Container.Identity, token).ConfigureAwait(false);
+            var inventory = await engine.ReadInventoryAsync(token).ConfigureAwait(false);
             if (!inventory.IsFresh(DateTimeOffset.UtcNow) || inventory.EngineId != plan.Container.Identity.EngineId)
                 return new(ContainerStopState.Unknown, inventory.Error ?? "Engine 身份变化或快照失效。");
             if (container is { Running: true } or { Restarting: true })
@@ -182,30 +167,44 @@ public sealed class ContainerStopCoordinator
                 await Task.Delay(PollInterval, token).ConfigureAwait(false);
                 continue;
             }
-            var holders = inventory.Containers.Where(c => c.Running || c.Restarting)
-                .Where(c => c.Bindings.Any(b => plan.Targets.Any(t => t.Overlaps(b.Host)))).ToArray();
-            if (holders.Length > 0) return new(ContainerStopState.Reoccupied,
-                "端点已被容器发布：" + string.Join("、", holders.Select(c => $"{c.Name} ({c.ShortId})")));
-            var hosts = await _scan(token).ConfigureAwait(false);
-            var remaining = hosts.Items.FirstOrDefault(row => !row.IsTimeWait && (row.IsListening || row.IsEstablished || row.Protocol == "UDP")
-                && plan.Targets.Any(t => t.Overlaps(HostEndpoint.From(row))));
+            var holders = inventory.Containers.Where(c => (c.Running || c.Restarting) && c.Bindings.Any(b => plan.Targets.Any(t => t.Overlaps(b.Host)))).ToArray();
+            if (holders.Length > 0) return new(ContainerStopState.Reoccupied, "端点已被容器发布：" + string.Join("、", holders.Select(c => $"{c.Name} ({c.ShortId})")));
+
+            var hosts = await scan(token).ConfigureAwait(false);
+            var remaining = hosts.Items.FirstOrDefault(row => plan.Targets.Any(t => EndpointVerificationService.Conflicts(t, row)));
             bool clear = remaining == null;
             state = clear ? ContainerStopState.Unknown : ContainerStopState.PortHeld;
             reason = remaining == null ? "宿主端口仍需验证。" : $"容器已停止，{remaining.LocalEndpoint} 仍由 {remaining.ProcessName} (PID {remaining.Pid}) 持有。";
             if (clear)
                 foreach (var target in plan.Targets)
                 {
-                    var probe = await _probe.ProbeAsync(target, token).ConfigureAwait(false);
-                    if (probe.Available != true) { clear = false; state = probe.Available == false ? ContainerStopState.PortHeld : ContainerStopState.Unknown; reason = probe.Evidence; break; }
+                    var p = await probe.ProbeAsync(target, token).ConfigureAwait(false);
+                    if (p.Available != true) { clear = false; state = p.Available == false ? ContainerStopState.PortHeld : ContainerStopState.Unknown; reason = p.Evidence; break; }
                 }
             if (clear && !plan.HadHostBinding)
-                return new(ContainerStopState.Unknown, "容器已停止、Engine 发布已消失且绑定探测通过，但原发布未体现为 Windows 监听行；缺少 HNS/WinNAT 转发消失证据，不能确认完全释放。请继续通过网络诊断核查转发规则。", Pending: false);
-            stable = clear ? stable + 1 : 0;
-            if (stable >= 3) return new(ContainerStopState.Released, "容器已停止，Engine 发布已消失，Windows 端点及独占绑定连续三次验证通过。");
+            {
+                const string unresolved = "容器已停止、Engine 发布已消失且绑定探测通过。原发布缺少可对照的宿主监听记录，HNS/WinNAT 转发状态仍需核验。";
+                if (ReadHostForwarding is not { } read) return new(ContainerStopState.Unknown, unresolved, Pending: false);
+                using var fwdBudget = CancellationTokenSource.CreateLinkedTokenSource(token);
+                fwdBudget.CancelAfter(TimeSpan.FromSeconds(6));
+                try
+                {
+                    var ports = plan.Targets.Select(t => t.Port).Distinct().ToArray();
+                    var evidence = await read(ports.Take(8).ToArray(), fwdBudget.Token).ConfigureAwait(false);
+                    string notes = string.Join("\n", evidence.Select(item => $"{item.Port} {item}"));
+                    if (ports.Length > 8) notes += "\n仅查询前 8 个宿主端口的转发证据。";
+                    return new(ContainerStopState.Unknown, unresolved + "\n" + notes, Pending: false);
+                }
+                catch (OperationCanceledException) when (!token.IsCancellationRequested)
+                { return new(ContainerStopState.Unknown, unresolved + " 宿主转发查询超时。", Pending: false); }
+            }
+            if ((stable = clear ? stable + 1 : 0) >= 3)
+                return new(ContainerStopState.Released, "容器已停止，Engine 发布已消失，Windows 端点及独占绑定连续三次验证通过。");
             await Task.Delay(PollInterval, token).ConfigureAwait(false);
         } while (clock.Elapsed < VerificationWindow);
         return new(state, reason);
     }
+
     private ContainerStopResult Finish(ContainerStopSession session, ContainerStopResult result)
     {
         if (!result.Pending || result.State is ContainerStopState.Released or ContainerStopState.PortHeld or ContainerStopState.Reoccupied)
@@ -213,8 +212,8 @@ public sealed class ContainerStopCoordinator
         OperationLog.Record("DOCKER_VERIFY", $"id={session.Plan.Container.Identity.Id} result={result.State} {result.Detail}");
         return result;
     }
+
     internal static bool IsForceSignal(string signal)
         => signal.Equals("SIGKILL", StringComparison.OrdinalIgnoreCase) || signal.Equals("KILL", StringComparison.OrdinalIgnoreCase)
-            // Docker 以十进制整数解析信号；09、+9 与 9 均为 SIGKILL。
-            || int.TryParse(signal, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out int number) && number == 9;
+            || (int.TryParse(signal, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out int n) && n == 9);
 }

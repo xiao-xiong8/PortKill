@@ -53,9 +53,9 @@ internal static class ApplicationComposition
     internal static PortKiller.Shell.ToolRegistration[] CreateToolCatalog(PortKiller.Features.Ports.PortsViewModel ports,
         PortKiller.Features.KernelDiagnostics.KernelDiagnosticsViewModel kernel, PortKiller.Features.Settings.SettingsViewModel settings) =>
     [
-        new("ports", "端口监控", "M3 4h18v7H3z M3 14h18v7H3z", () => ports, OwnsPage: false),
-        new("kernel-diagnostics", "内核诊断", "M12 21s7-3.2 7-9V5.6L12 3 5 5.6V12c0 5.8 7 9 7 9Z M9 12l2 2 4-4", () => kernel, OwnsPage: false),
-        new("settings", "系统设置", "M12 3v3 M12 18v3 M3 12h3 M18 12h3 M6 6l2 2 M16 16l2 2 M6 18l2-2 M16 8l2-2 M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0", () => settings, OwnsPage: false)
+        new("ports", "端口监控", "M4 4.5h16v6H4z M4 13.5h16v6H4z", () => ports, OwnsPage: false),
+        new("kernel-diagnostics", "内核诊断", "M12 3L4 6.2V11.8C4 16.5 7.4 19.8 12 21C16.6 19.8 20 16.5 20 11.8V6.2L12 3Z M9 12.2L11.1 14.3L15.3 10.1", () => kernel, OwnsPage: false),
+        new("settings", "系统设置", "M12.21 2.4h-.42a1.92 1.92 0 0 0-1.92 1.92v.17a1.92 1.92 0 0 1-.96 1.66l-.41.24a1.92 1.92 0 0 1-1.92 0l-.14-.08a1.92 1.92 0 0 0-2.62.7l-.21.36a1.92 1.92 0 0 0 .7 2.62l.14.1a1.92 1.92 0 0 1 .96 1.65v.49a1.92 1.92 0 0 1-.96 1.67l-.14.09a1.92 1.92 0 0 0-.7 2.62l.21.36a1.92 1.92 0 0 0 2.62.7l.14-.08a1.92 1.92 0 0 1 1.92 0l.41.24a1.92 1.92 0 0 1 .96 1.66V19.68a1.92 1.92 0 0 0 1.92 1.92h.42a1.92 1.92 0 0 0 1.92-1.92v-.17a1.92 1.92 0 0 1 .96-1.66l.41-.24a1.92 1.92 0 0 1 1.92 0l.14.08a1.92 1.92 0 0 0 2.62-.7l.21-.37a1.92 1.92 0 0 0-.7-2.62l-.14-.08a1.92 1.92 0 0 1-.96-1.67v-.48a1.92 1.92 0 0 1 .96-1.67l.14-.09a1.92 1.92 0 0 0 .7-2.62l-.21-.36a1.92 1.92 0 0 0-2.62-.7l-.14.08a1.92 1.92 0 0 1-1.92 0l-.41-.24a1.92 1.92 0 0 1-.96-1.66V4.32a1.92 1.92 0 0 0-1.92-1.92z M14.9 12a2.9 2.9 0 1 1-5.8 0a2.9 2.9 0 0 1 5.8 0z", () => settings, OwnsPage: false)
     ];
 
     internal static PortToolServices CreatePortServices(

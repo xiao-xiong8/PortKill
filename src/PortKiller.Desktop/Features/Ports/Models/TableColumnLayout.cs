@@ -1,5 +1,3 @@
-using System;
-
 namespace PortKiller.Features.Ports;
 
 /// <summary>

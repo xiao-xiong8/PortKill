@@ -236,11 +236,13 @@ internal static class DockerChecks
         Assert(result.State == ContainerStopState.Reoccupied && fixture.Engine.StopCalls == 1, "未识别替代容器或自动追杀。");
 
         fixture = new Fixture { NoHostBinding = true };
+        fixture.Forwarding = (ports, _) => Task.FromResult<PortDiagnosticEvidence[]>([new("WinNAT", ports.Single(), DateTimeOffset.Now,
+            PortDiagnosticState.Candidate, ["模拟宿主转发 18080"])]);
         var publication = DockerInventoryCoordinator.PublicationRow(Endpoint());
         plan = (await fixture.Coordinator.PrepareAsync(new[] { publication }, default))[0];
         session = await fixture.Coordinator.BeginAsync(plan, false, default);
         result = await fixture.Coordinator.ObserveAsync(session, default);
-        Assert(result.State == ContainerStopState.Unknown && result.Detail.Contains("WinNAT"), "无宿主原始绑定时凭绑定探测误报成功。");
+        Assert(result.State == ContainerStopState.Unknown && result.Detail.Contains("模拟宿主转发 18080"), "无宿主原始绑定时凭绑定探测误报成功。");
 
         fixture = new Fixture();
         plan = (await fixture.Coordinator.PrepareAsync(new[] { ProxyRow() }, default))[0];
@@ -565,6 +567,7 @@ internal static class DockerChecks
         public FakeEngine Engine { get; } = new();
         public MemoryJournal Journal { get; } = new();
         public bool NativeTakesOver, NoHostBinding;
+        public Func<IReadOnlyList<int>, CancellationToken, Task<PortDiagnosticEvidence[]>>? Forwarding;
         public ContainerStopCoordinator Coordinator { get; }
         public Fixture()
         {
@@ -574,7 +577,12 @@ internal static class DockerChecks
                     : !Engine.Current.Running && NativeTakesOver ? new[] { new PortConnection { Protocol = "TCP", IpVersion = "IPv4", LocalAddress = "127.0.0.1", LocalPort = 18080, ProcessName = "native.exe", Pid = 9999, State = "LISTENING" } }
                     : Array.Empty<PortConnection>()
             }), new FreeProbe(), Journal)
-            { GraceReminder = TimeSpan.FromMilliseconds(1), PollInterval = TimeSpan.FromMilliseconds(1), VerificationWindow = TimeSpan.FromSeconds(1) };
+            {
+                GraceReminder = TimeSpan.FromMilliseconds(1),
+                PollInterval = TimeSpan.FromMilliseconds(1),
+                VerificationWindow = TimeSpan.FromSeconds(1),
+                ReadHostForwarding = (ports, token) => Forwarding?.Invoke(ports, token) ?? Task.FromResult(Array.Empty<PortDiagnosticEvidence>())
+            };
         }
     }
     private sealed class FreeProbe : IEndpointAvailabilityProbe

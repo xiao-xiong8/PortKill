@@ -30,6 +30,18 @@ internal static class DesktopCoordinationChecks
             && confirmations.Take<FamilyOperationRequest>(current) == null && !confirmations.Cancel(null),
             "确认可被重复消费，或空身份可取消请求。");
 
+        var clock = new ConfirmationClock();
+        var timed = new ConfirmationCoordinator(clock);
+        timed.Publish(new FamilyOperationRequest([], [], 0, []), TimeSpan.FromMinutes(2));
+        var pending = timed.Id;
+        clock.Advance(TimeSpan.FromMinutes(2));
+        Program.Assert(timed.IsExpired(pending) && timed.Take<FamilyOperationRequest>(pending) == null && timed.Id == null,
+            "超时确认仍可执行，或超时后未清理请求。");
+        timed.Publish(new ExitConfirmationRequest());
+        clock.Advance(TimeSpan.FromMinutes(2));
+        Program.Assert(timed.Take<ExitConfirmationRequest>(timed.Id) != null,
+            "进程操作的超时设置影响了普通退出确认。");
+
         var source = new PortWorkspaceSnapshotSource();
         int publications = 0;
         source.Changed += () => publications++;
@@ -47,6 +59,46 @@ internal static class DesktopCoordinationChecks
         Program.Assert(filtered.Length == 0 && hud.HudRows.Count == 1, "列表筛选影响了共享 HUD 状态。");
         source.Publish([]);
         Program.Assert(hud.HudRows.Count == 0, "共享空快照没有清空 HUD。");
+    }
+
+    internal static void TerminationScopeAndStaleOrigins()
+    {
+        var row = new PortConnection { Pid = 10001, ProcessCreationTime = 20, ProcessName = "server.exe",
+            LocalAddress = "127.0.0.1", LocalPort = 18080, State = "LISTENING" };
+        var newer = PortOperationWorkflow.Freeze(new[] { row }).Single();
+        newer.ProcessCreationTime++;
+        Program.Assert(PortOperationWorkflow.FindChangedOrigins(new[] { row }, new[] { newer }).Count == 1,
+            "同名 PID 复用的监听仍被视作原目标。");
+        newer.ProcessCreationTime = row.ProcessCreationTime;
+        newer.LocalAddress = "0.0.0.0";
+        Program.Assert(PortOperationWorkflow.FindChangedOrigins(new[] { row }, new[] { newer }).Count == 1,
+            "通配监听替代原绑定后仍通过终止前复检。");
+        newer.LocalAddress = row.LocalAddress;
+        Program.Assert(PortOperationWorkflow.FindChangedOrigins(new[] { row }, new[] { newer }).Count == 0,
+            "身份与端点一致的监听未通过核验。");
+        newer.ProcessCreationTime = 0;
+        Program.Assert(PortOperationWorkflow.FindChangedOrigins(new[] { row }, new[] { newer }).Count == 1,
+            "创建时间缺失的进程被允许执行。");
+        newer.ProcessCreationTime = row.ProcessCreationTime;
+        newer.ProcessName = "svchost.exe";
+        Program.Assert(!PortOperationWorkflow.CanConfirmIntercept(newer, "single"), "共享服务宿主允许被终止。");
+
+        var snapshot = new Dictionary<int, ProcessSnapshotItem>
+        {
+            [10001] = new() { Pid = 10001, ParentPid = 10000, ProcessName = "server.exe" },
+            [10000] = new() { Pid = 10000, ProcessName = "server.exe" },
+            [10002] = new() { Pid = 10002, ParentPid = 10001, ProcessName = "app-worker.exe" },
+            [10003] = new() { Pid = 10003, ParentPid = 10001, ProcessName = "svchost.exe" }
+        };
+        var times = new Dictionary<int, long> { [10000] = 35, [10001] = 20, [10002] = 30, [10003] = 30 };
+        var roots = new[] { new ProcessTerminationTarget(row.ProcessIdentity, row.ProcessName) };
+        var targets = ProcessManagerService.CollectTerminationTargets(roots, snapshot, 40, pid => times[pid], true, default);
+        Program.Assert(targets.Select(x => x.Pid).SequenceEqual(new[] { 10001, 10002 }),
+            "较新父 PID 或共享服务宿主进入终止范围。");
+        times[10002] = 41;
+        targets = ProcessManagerService.CollectTerminationTargets(roots, snapshot, 40, pid => times[pid], false, default);
+        Program.Assert(targets.Select(x => x.Pid).SequenceEqual(new[] { 10001 }),
+            "快照后创建的进程进入终止范围。");
     }
 
     internal static async Task TaskScopeDrainsAndObservesFailures()
@@ -78,6 +130,14 @@ internal static class DesktopCoordinationChecks
         public AppSettings Load() => new();
         public bool Save(AppSettings settings) => true;
     }
+    private sealed class ConfirmationClock : TimeProvider
+    {
+        private long _timestamp;
+        public override long TimestampFrequency => TimeSpan.TicksPerSecond;
+        public override long GetTimestamp() => _timestamp;
+        internal void Advance(TimeSpan duration) => _timestamp += duration.Ticks;
+    }
+
     private sealed class ImmediateUi : IDesktopUi
     {
         public void Post(Action action, UiPriority priority = UiPriority.Normal) => action();

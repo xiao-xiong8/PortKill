@@ -5,6 +5,7 @@
     <RootNamespace>PortKiller</RootNamespace>
     <TargetFramework>net11.0</TargetFramework>
     <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <!-- 令牌特权调整 (AdjustTokenPresent) 等底层 API 需要指针直写结构体 -->
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>

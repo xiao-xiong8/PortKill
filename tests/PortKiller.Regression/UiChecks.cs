@@ -21,11 +21,11 @@ internal static class UiChecks
 
     /// <summary>沿用正式程序渲染配置，在 STA 线程运行消息循环。</summary>
     public static void Run(bool applicationNamesOnly = false, bool updatesOnly = false, bool screenFitOnly = false,
-        bool titleBarOnly = false, string? mockScreenshotOutput = null)
+        bool titleBarOnly = false, string? mockScreenshotOutput = null, int soakSeconds = 0, string? soakOutput = null, bool commonSoak = false)
     {
         global::PortKiller.Program.BuildAvaloniaApp().SetupWithoutStarting();
         Console.WriteLine($"METRIC UI runtime dynamicCode={System.Runtime.CompilerServices.RuntimeFeature.IsDynamicCodeSupported}");
-        using var stop = new CancellationTokenSource(Deadline);
+        using var stop = new CancellationTokenSource(soakSeconds > 0 ? TimeSpan.FromSeconds(soakSeconds + 90) : Deadline);
         Exception? failure = null;
         bool completed = false;
         Dispatcher.UIThread.UnhandledException += (_, e) =>
@@ -38,6 +38,8 @@ internal static class UiChecks
         {
             try
             {
+                if (soakSeconds > 0)
+                { await DesktopSoakChecks.RunAsync(soakSeconds, soakOutput!, commonSoak, stop.Token); completed = true; return; }
                 if (mockScreenshotOutput != null)
                 { await MockScreenshotChecks.RunAsync(mockScreenshotOutput); completed = true; return; }
                 if (titleBarOnly) { await TitleBarChecks.EdgesAndHitTargets(); completed = true; return; }
@@ -371,8 +373,12 @@ internal static class UiChecks
     private static async Task CheckOperationPreparationAsync(CancellationToken cancellationToken)
     {
         var scanner = new ControlledSnapshotScanner();
-        var vm = DesktopTestRuntime.Create(new HttpSysDiagnosticService(), scanner).ViewModel;
         var root = RefreshChecks.Row(12000);
+        root.ProcessCreationTime = 100;
+        var processes = new SyntheticIdentityReader(root.Pid);
+        var services = new PortKiller.Modules.Ports.PortToolServices(scanner, processes, new ProcessDetailService(),
+            new HttpSysDiagnosticService());
+        var vm = DesktopTestRuntime.Create(services).ViewModel;
         try
         {
             RefreshChecks.Publish(vm, new() { root });
@@ -439,6 +445,8 @@ internal static class UiChecks
             {
                 var owned = RefreshChecks.Row(0, process: child.ProcessName + ".exe");
                 owned.Pid = child.Id;
+                owned.ProcessCreationTime = child.StartTime.ToFileTimeUtc();
+                executingScanner.CurrentRows = new[] { owned };
                 RefreshChecks.Publish(executing, new() { owned });
                 owned = executing.FilteredItems.Single();
                 if (batch)
@@ -464,11 +472,20 @@ internal static class UiChecks
         [root.Pid + 1] = new() { Pid = root.Pid + 1, ParentPid = root.Pid, ProcessName = "owned-test-child.exe" }
     };
 
+    private sealed class SyntheticIdentityReader(int rootPid) : ProcessManagerService
+    {
+        internal override long ReadProcessCreationTime(int pid) => pid == rootPid ? 100 : 200;
+    }
+
     private sealed class ControlledSnapshotScanner : NetworkScannerService
     {
         private TaskCompletionSource<Dictionary<int, ProcessSnapshotItem>>? _completion;
         public TaskCompletionSource<bool> Started { get; private set; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
         public int RequestCount;
+        internal IReadOnlyList<PortConnection> CurrentRows { get; set; } = [];
+
+        public override ScanResult ScanAllPorts(ulong previousFingerprint = 0)
+            => new() { Items = CurrentRows, HasChanged = true };
 
         public void Arm()
         {

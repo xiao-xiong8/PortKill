@@ -1,77 +1,123 @@
-using PortKiller.Desktop.Application.Ports;
-using System;
-using System.Collections.Generic;
-using System.Collections.ObjectModel;
-using System.Linq;
-using System.Threading;
-using System.Threading.Tasks;
-using CommunityToolkit.Mvvm.ComponentModel;
+using System.Diagnostics;
 using CommunityToolkit.Mvvm.Input;
+using PortKiller.Desktop.Application.Capabilities;
+using PortKiller.Desktop.Application.Ports;
+using PortKiller.Features.Ports.Models;
+using PortKiller.Features.Ports.Services;
 using PortKiller.Models;
-using PortKiller.Native;
+using PortKiller.Modules.Ports;
 using PortKiller.Services;
 
 namespace PortKiller.Features.Ports;
 
-/// <summary>PortsViewModel 分部类：扫描与筛选（实时监听 / 增量归并 / 搜索排序）。</summary>
+/// <summary>PortsViewModel 分部类：实时扫描、后台筛选、增量归并与进程元数据补全。</summary>
 public partial class PortsViewModel
 {
-    // ── 实时监听引擎 ────────────────────────────────────────────────────
-    /// <summary>后台实时扫描进行中标志：扫描耗时超过定时间隔时防止 tick 叠加。</summary>
+    private const int SurgicalMergeLimit = 48;
 
-    /// <summary>实时监听连续失败计数：静默停摆必须可感知，连败达阈值上浮到状态栏。</summary>
+    private readonly PortConnectionQueryService _connectionQueries = new();
+    private readonly ConnectionRowCache _connectionRowCache = new();
+    private readonly PortToolServices _portServices;
+    private readonly Dictionary<PortConnectionItem.ConnectionIdentity, int> _mergeReuse = new();
+    private readonly List<PortConnectionItem> _mergeTarget = new();
+    private readonly List<PortConnectionItem> _mergeFresh = new();
+    private readonly HashSet<PortConnectionItem> _mergeTargetSet = new(ReferenceEqualityComparer.Instance);
+    private readonly HashSet<PortConnectionItem> _mergeFreshSet = new(ReferenceEqualityComparer.Instance);
+
+    private int[] _mergeNextDuplicate = [];
+    private (int Col, bool Asc) _mergeSortSignature = (-1, true);
+    private int _listHoldCount, _metadataPostPending;
+    private bool _mergePending, _initialFocusApplied, _backgroundQueriesEnabled, _queryInFlight, _queryDirty;
+    private bool _queryBypassesHold, _refreshInspectorPending, _hadMetadataApplied, _isApplicationMetadataPending;
+
+    private IProcessMetadataProvider? MetadataProvider => _portServices.Metadata;
+    private IReadOnlyDictionary<ProcessIdentity, ProcessMetadata> MetadataSnapshot => MetadataProvider?.Snapshot ?? PortsProcessMetadataAdapter.Empty;
+    private bool IsMergeHeld => _listHoldCount > 0;
+
+    internal double LastConnectionCommitMilliseconds { get; private set; }
+    internal double LastConnectionMergeMilliseconds { get; private set; }
+    internal double LastMetadataPublishMilliseconds { get; private set; }
+
+    public bool IsApplicationMetadataPending
+    {
+        get => _isApplicationMetadataPending;
+        private set
+        {
+            if (_isApplicationMetadataPending == value) return;
+            _isApplicationMetadataPending = value;
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(EmptySearchDescription));
+        }
+    }
+
+    public string EmptySearchDescription => IsApplicationMetadataPending
+        ? "应用名称补全中，结果将自动更新" : "试试减少关键词，或清除「服务分类 / 状态」筛选条件后重试";
+
+    public bool IsStatAllActive => SelectedState == "全部状态" && SelectedCategory == "全部分类";
+    public bool IsStatListenActive => SelectedState == "LISTENING";
+    public bool IsStatEstablishedActive => SelectedState == "ESTABLISHED";
+    public bool IsStatTimeWaitActive => SelectedState == "TIME_WAIT";
+    public bool IsStatKernelActive => SelectedCategory == "内核服务";
 
     [RelayCommand] public Task Refresh() => RefreshCoreAsync(true);
+    [RelayCommand] public Task RetryScanAsync() => RefreshCoreAsync(true);
+    [RelayCommand] public void ApplyFilter() => RequestConnectionFilter();
     public Task RefreshCoreAsync(bool force) => _dependencies.Workspace.RefreshAsync(force);
+    internal void ApplyScanResult(ScanResult result, bool force) => _dependencies.Workspace.AcceptScan(result, force);
+    internal void EnableBackgroundConnectionQueries() => _backgroundQueriesEnabled = true;
+    internal Task DrainQueriesAsync() => _connectionQueries.StopAsync();
+
+    private void InitializeProcessMetadata()
+    {
+        _dependencies.Workspace.MetadataChanged += OnProcessMetadataChanged;
+        _connectionQueries.Completed += OnConnectionQueryCompleted;
+    }
+
     private void OnWorkspaceScanning(bool scanning) { if (!_shuttingDown) IsScanning = scanning; }
+
     private void OnWorkspaceScanFailed(Exception error)
     {
         if (_shuttingDown) return;
+        _watch.MarkGap();
         HasScanError = true;
-        ScanErrorTitle = "扫描失败，当前列表可能已过期";
-        ScanErrorDescription = error.GetBaseException().Message;
-        ReportFailure("扫描失败", error);
+        var lastGood = _dependencies.Workspace.NativeSnapshot?.CapturedAt;
+        ScanErrorTitle = lastGood.HasValue ? "扫描失败，正在显示上次有效快照" : "扫描失败，尚未取得有效快照";
+        string reason = error.GetBaseException().Message;
+        string detail = lastGood.HasValue ? $"上次成功 {lastGood.Value:HH:mm:ss}。{reason}" : reason;
+        if (ScanErrorDescription != detail) { ScanErrorDescription = detail; ReportFailure("扫描失败", error); }
     }
 
-    // ══════════════════════════════════════════════════════════════════
-    //  交互静默闸口：鼠标悬停列表 / 拖动滚动 / 右键菜单打开期间，后台扫描照常跑
-    //  （状态栏计数持续更新），但「列表归并」推迟到交互结束 —— 归并的
-    //  Remove/Insert/Move 会让虚拟化面板重建容器，正是悬停行 hover 背景闪烁、
-    //  右键菜单 anchor 被回收导致菜单消失、焦点行被清空导致菜单动作静默无效
-    //  这三个问题的共同根因。计数制以支持悬停 + 菜单等来源交叠。
-    // ══════════════════════════════════════════════════════════════════
-
-    private int _listHoldCount;
-    private bool _mergePending;
-
-    /// <summary>View 侧配对调用：进入交互（悬停/滚动/菜单打开）+1，结束 -1；归零时补做被推迟的归并。</summary>
     public void SetListInteractionHold(bool held)
     {
         int before = _listHoldCount;
         _listHoldCount = Math.Max(0, _listHoldCount + (held ? 1 : -1));
-        if (before > 0 && _listHoldCount == 0 && _mergePending)
-        {
-            _mergePending = false;
-            ApplyFilter();
-        }
+        if (before > 0 && _listHoldCount == 0 && _mergePending) { _mergePending = false; ApplyFilter(); }
     }
-
-    private bool IsMergeHeld => _listHoldCount > 0;
-
-    /// <summary>只在 UI 线程提交快照，未变化时保留现有集合和选择状态。</summary>
-    internal void ApplyScanResult(ScanResult result, bool force) => _dependencies.Workspace.AcceptScan(result, force);
 
     private void ApplyPublishedScan(ScanResult result, bool force)
     {
         if (_shuttingDown) return;
         bool changed = result.HasChanged || HasScanError || force;
+        ObserveWatchedPorts(result);
         _publishedScans++;
         if (changed) _changedPublishes++;
         TotalCount = result.TotalCount;
         ListeningCount = result.ListeningCount;
-        if (changed) EnteredCountCore(result.Items);
+        if (changed)
+        {
+            int est = 0, tw = 0, kern = 0;
+            foreach (var x in result.Items)
+            {
+                if (x.IsEstablished) est++;
+                else if (x.IsTimeWait) tw++;
+                if (x.IsKernelHeld && (x.IsListening || x.IsHttpSys)) kern++;
+            }
+            EstablishedCount = est;
+            TimeWaitCount = tw;
+            KernelCount = kern;
+        }
         ScanDurationText = $"{result.ElapsedMilliseconds:F1} ms";
-        LastScanAtText = DateTime.Now.ToString("HH:mm:ss");
+        LastScanAtText = result.CapturedAt.ToLocalTime().ToString("HH:mm:ss");
         OnPropertyChanged(nameof(LastScanSummary));
         HasScanError = false;
         ScanErrorTitle = ScanErrorDescription = string.Empty;
@@ -86,68 +132,27 @@ public partial class PortsViewModel
         StatusMessage = $"扫描完成：{TotalCount} 条连接，监听 {ListeningCount}，采集耗时 {ScanDurationText}";
     }
 
-    [RelayCommand]
-    public Task RetryScanAsync() => RefreshCoreAsync(true);
-
-    /// <summary>统计已连接 / 等待释放 / 内核占用三类计数（单遍，原先三次 LINQ 全表）。</summary>
-    private void EnteredCountCore(IReadOnlyList<PortConnection> items)
-    {
-        int est = 0, tw = 0, kern = 0;
-        foreach (var x in items)
-        {
-            if (x.IsEstablished) est++;
-            else if (x.IsTimeWait) tw++;
-            if (x.IsKernelHeld && (x.IsListening || x.IsHttpSys)) kern++;
-        }
-        EstablishedCount = est;
-        TimeWaitCount = tw;
-        KernelCount = kern;
-    }
-
-    // ── 筛选 ────────────────────────────────────────────────────────────
     partial void OnSearchTextChanged(string value)
     {
         _connectionQueries.Invalidate();
         _searchDebounceCts?.Cancel();
         _searchDebounceCts?.Dispose();
-        _searchDebounceCts = new CancellationTokenSource();
-        _ = DebounceSearchAsync(_searchDebounceCts.Token);
-    }
-
-    /// <summary>80ms 防抖。async/await 替代 ContinueWith：异常可观察、回到 UI 线程无需 Post。</summary>
-    private Task DebounceSearchAsync(CancellationToken token)
-     => _dependencies.Tasks.Run(() => DebounceSearchAsyncCore(token));
-    private async Task DebounceSearchAsyncCore(CancellationToken token)
-    {
-        try
+        var cts = _searchDebounceCts = new CancellationTokenSource();
+        _ = _dependencies.Tasks.Run(async () =>
         {
-            await Task.Delay(80, token);
-            if (!_shuttingDown) ApplyFilter();
-        }
-        catch (OperationCanceledException) { }
+            try { await Task.Delay(80, cts.Token); if (!_shuttingDown) ApplyFilter(); }
+            catch (OperationCanceledException) { }
+        });
     }
 
-    partial void OnSelectedCategoryChanged(string value)
-    {
-        ApplyFilter();
-        SyncStatActives();
-    }
+    partial void OnSelectedCategoryChanged(string value) { ApplyFilter(); SyncStatActives(); }
+    partial void OnSelectedStateChanged(string value) { ApplyFilter(); SyncStatActives(); }
+    partial void OnTotalCountChanged(int value) { NotifySystemStates(); OnPropertyChanged(nameof(PortSummaryText)); }
+    partial void OnFilteredCountChanged(int value) => NotifySystemStates();
+    partial void OnIsScanningChanged(bool value) => NotifySystemStates();
+    partial void OnHasScanErrorChanged(bool value) => NotifySystemStates();
+    partial void OnScanDurationTextChanged(string value) => OnPropertyChanged(nameof(SkeletonSubText));
 
-    partial void OnSelectedStateChanged(string value)
-    {
-        ApplyFilter();
-        SyncStatActives();
-    }
-
-    // ── 统计卡片快速筛选 ──────────────────────────────────────────────
-    // 激活态与状态/分类下拉双向同步：点卡片切换筛选，手动改下拉同样刷新高亮。
-    public bool IsStatAllActive => SelectedState == "全部状态" && SelectedCategory == "全部分类";
-    public bool IsStatListenActive => SelectedState == "LISTENING";
-    public bool IsStatEstablishedActive => SelectedState == "ESTABLISHED";
-    public bool IsStatTimeWaitActive => SelectedState == "TIME_WAIT";
-    public bool IsStatKernelActive => SelectedCategory == "内核服务";
-
-    /// <summary>点击统计卡片切换筛选；点击已激活的卡片回到「全部」。</summary>
     [RelayCommand]
     private void FilterByStat(string? kind)
     {
@@ -157,10 +162,7 @@ public partial class PortsViewModel
             case "established": SelectedState = IsStatEstablishedActive ? "全部状态" : "ESTABLISHED"; break;
             case "timewait": SelectedState = IsStatTimeWaitActive ? "全部状态" : "TIME_WAIT"; break;
             case "kernel": SelectedCategory = IsStatKernelActive ? "全部分类" : "内核服务"; break;
-            default:
-                SelectedState = "全部状态";
-                SelectedCategory = "全部分类";
-                break;
+            default: SelectedState = "全部状态"; SelectedCategory = "全部分类"; break;
         }
     }
 
@@ -173,13 +175,6 @@ public partial class PortsViewModel
         OnPropertyChanged(nameof(IsStatKernelActive));
     }
 
-    // ── 系统状态的联动失效 ──────────────────────────────────────────────
-    partial void OnTotalCountChanged(int value) { NotifySystemStates(); OnPropertyChanged(nameof(PortSummaryText)); }
-    partial void OnFilteredCountChanged(int value) => NotifySystemStates();
-    partial void OnIsScanningChanged(bool value) => NotifySystemStates();
-    partial void OnHasScanErrorChanged(bool value) => NotifySystemStates();
-    partial void OnScanDurationTextChanged(string value) => OnPropertyChanged(nameof(SkeletonSubText));
-
     private void NotifySystemStates()
     {
         OnPropertyChanged(nameof(ShowSkeleton));
@@ -188,43 +183,106 @@ public partial class PortsViewModel
         OnPropertyChanged(nameof(SkeletonSubText));
     }
 
-    // 归并使用 PortConnectionItem.Identity；排序与筛选始终基于最新扫描对象。
-
-    [RelayCommand]
-    public void ApplyFilter() => RequestConnectionFilter();
-
     private void RequestConnectionFilter(bool respectHold = false, bool refreshInspector = false)
     {
         if (_shuttingDown) return;
         _queryBypassesHold |= !respectHold;
         _refreshInspectorPending |= refreshInspector;
-        // 新网络/Docker 快照正在关联时保留用户查询意图，避免先提交旧归属再覆盖。
         if (_dockerEnrichmentPending) return;
         if (_backgroundQueriesEnabled && !_isActive) { _queryDirty = true; return; }
         if (!_queryBypassesHold && IsMergeHeld) { _mergePending = true; return; }
         var query = new PortQuery(_allItems, MetadataSnapshot,
             SearchText, SelectedCategory, SelectedState, _sortCol, _sortAsc, !_queryBypassesHold, _refreshInspectorPending,
-            new(ExactLocalPort.Trim(), ExactLocalAddress.Trim(), ExactProtocol, ExactFamily, ExactOwner));
-        if (_backgroundQueriesEnabled)
-        {
-            _queryInFlight = true;
-            _connectionQueries.Enqueue(query);
-        }
+            new(ExactLocalPort.Trim(), ExactLocalAddress.Trim(), ExactProtocol, ExactFamily, ExactOwner),
+            FavoritesOnly ? _watch.CreateFilter() : null, _dependencies.Workspace.ItemsObservedAt, IndexSnapshot: true);
+        if (_backgroundQueriesEnabled) { _queryInFlight = true; _connectionQueries.Enqueue(query); }
         else CommitConnectionQuery(query, PortConnectionQueryService.Evaluate(query));
     }
 
-    private bool _initialFocusApplied;
+    private void OnProcessMetadataChanged()
+    {
+        if (Interlocked.Exchange(ref _metadataPostPending, 1) != 0) return;
+        _ui.Post(() =>
+        {
+            Interlocked.Exchange(ref _metadataPostPending, 0);
+            if (_shuttingDown) return;
+            if (!_isActive) { _queryDirty = true; return; }
+            ApplyProcessMetadata(MetadataSnapshot);
+            if (_queryInFlight || !string.IsNullOrWhiteSpace(SearchText) || _sortCol == 7)
+            { _connectionQueries.Invalidate(); RequestConnectionFilter(respectHold: true); }
+        }, UiPriority.Background);
+    }
 
-    // ══════════════════════════════════════════════════════════════════
-    //  增量归并：减少集合和可视行模板重建；身份匹配仍需线性遍历，筛选排序也处理全表。
-    //  小批变化局部增删，大批变化范围替换；始终保留 ItemsSource 和可视行模板。
-    // ══════════════════════════════════════════════════════════════════
+    private void ApplyProcessMetadata(IReadOnlyDictionary<ProcessIdentity, ProcessMetadata> snapshot)
+    {
+        long start = Stopwatch.GetTimestamp();
+        if (snapshot.Count > 0 || _hadMetadataApplied)
+        {
+            PortsProcessMetadataAdapter.Apply(FilteredItems, snapshot);
+            _hadMetadataApplied = snapshot.Count > 0;
+            IsApplicationMetadataPending = snapshot.Count > 0 && PortsProcessMetadataAdapter.IsPending(_allItems, snapshot);
+        }
+        else if (IsApplicationMetadataPending) IsApplicationMetadataPending = false;
+        Inspector.InspApplicationName = _focusedItem?.ApplicationNameDisplay ?? "—";
+        LastMetadataPublishMilliseconds = Stopwatch.GetElapsedTime(start).TotalMilliseconds;
+    }
 
-    /// <summary>超过阈值改用范围通知，避免大量逐条增删；不再替换集合。</summary>
-    private const int SurgicalMergeLimit = 48;
+    private void OnConnectionQueryCompleted(PortQueryResult result) => _ui.Post(() =>
+    {
+        if (_shuttingDown || result.Version != _connectionQueries.Version) return;
+        _queryInFlight = false;
+        if (!_isActive) { _queryDirty = true; return; }
+        if (result.Query.RespectInteractionHold && IsMergeHeld) { _mergePending = true; return; }
+        CommitConnectionQuery(result.Query, result.Items);
+    }, UiPriority.Background);
 
-    /// <summary>排序变化改用范围更新，避免逐行 Move 的平方级开销。</summary>
-    private (int Col, bool Asc) _mergeSortSignature = (-1, true);
+    private void CommitConnectionQuery(PortQuery query, List<PortConnection> rows)
+    {
+        _queryBypassesHold = _refreshInspectorPending = false;
+        long start = Stopwatch.GetTimestamp();
+        var signature = (query.SortColumn, query.Ascending);
+        bool sortChanged = signature != _mergeSortSignature;
+        _mergeSortSignature = signature;
+        _filteredObservation = query.ObservedAt;
+        MergeFilteredItems(rows, sortChanged, query.RefreshInspector);
+        LastConnectionMergeMilliseconds = Stopwatch.GetElapsedTime(start).TotalMilliseconds;
+        ApplyProcessMetadata(MetadataSnapshot);
+        LastConnectionCommitMilliseconds = Stopwatch.GetElapsedTime(start).TotalMilliseconds;
+    }
+
+    private void ResumePortQueries() { if (_isActive && _queryDirty) { _queryDirty = false; ApplyFilter(); } }
+
+    private void PausePortQueries()
+    {
+        _queryDirty |= _queryInFlight || _mergePending || _refreshInspectorPending;
+        _connectionQueries.Invalidate();
+        _queryInFlight = false;
+    }
+
+    private void DisposeProcessMetadata()
+    {
+        _dependencies.Workspace.DockerChanged -= OnDockerInventoryChanged;
+        _dependencies.Workspace.Enriched -= ApplyDockerEnrichment;
+        _dependencies.Workspace.EnrichmentFailed -= OnEnrichmentFailed;
+        _dependencies.Workspace.MetadataChanged -= OnProcessMetadataChanged;
+        _connectionQueries.Completed -= OnConnectionQueryCompleted;
+        _dependencies.Notifications.TryCleanup("ConnectionQueriesShutdown", _connectionQueries.Dispose);
+        _connectionRowCache.Clear();
+    }
+
+    // ── 增量归并（同序原地更新 / 前后缀连续差分 / 复用缓冲常规归并）────
+    private void DetachRemovedRow(PortConnectionItem item)
+    {
+        item.PropertyChanged -= OnItemPropertyChanged;
+        if (ReferenceEquals(_focusedItem, item)) { item.IsFocused = false; _focusedItem = null; }
+        _connectionRowCache.Store(item);
+    }
+
+    private void AttachRow(PortConnectionItem row)
+    {
+        row.PropertyChanged -= OnItemPropertyChanged;
+        row.PropertyChanged += OnItemPropertyChanged;
+    }
 
     private void MergeFilteredItems(List<PortConnection> ordered, bool sortChanged, bool refreshInspector)
     {
@@ -237,96 +295,123 @@ public partial class PortsViewModel
             return;
         }
 
-        var focusBefore = _focusedItem; // 归并后对比引用：焦点行被沿用则详情面板走轻量路径
+        var focusBefore = _focusedItem;
+        if (!sortChanged && old.Count > 0 && ordered.Count > 0
+            && TryApplyContiguousDiff(old, ordered, focusBefore, refreshInspector))
+            return;
 
-        // 类型键避免每秒为每行拼接 RowKey；索引链仅为重复身份保留一条 int 链。
-        var reuse = new Dictionary<PortConnectionItem.ConnectionIdentity, int>(old.Count);
-        var nextDuplicate = new int[old.Count];
+        if (ordered.Count == 0)
+        {
+            for (int i = 0; i < old.Count; i++) DetachRemovedRow(old[i]);
+            old.ApplySnapshot(Array.Empty<PortConnectionItem>());
+            FinalizeMerge(old, focusBefore, refreshInspector);
+            return;
+        }
+
+        if (old.Count == 0)
+        {
+            _mergeTarget.Clear();
+            _mergeTarget.EnsureCapacity(ordered.Count);
+            _updatingChecks = true;
+            try
+            {
+                for (int i = 0; i < ordered.Count; i++)
+                {
+                    var row = _connectionRowCache.Take(ordered[i]) ?? PortConnectionItem.FromSnapshot(ordered[i]);
+                    AttachRow(row);
+                    _mergeTarget.Add(row);
+                }
+            }
+            finally { _updatingChecks = false; }
+            old.ApplySnapshot(_mergeTarget);
+            FinalizeMerge(_mergeTarget, focusBefore, refreshInspector);
+            _mergeTarget.Clear();
+            return;
+        }
+
+        _mergeReuse.Clear();
+        _mergeReuse.EnsureCapacity(old.Count);
+        if (_mergeNextDuplicate.Length < old.Count) _mergeNextDuplicate = new int[old.Count];
         for (int i = old.Count - 1; i >= 0; i--)
         {
             var key = old[i].Identity;
-            nextDuplicate[i] = reuse.TryGetValue(key, out int next) ? next : -1;
-            reuse[key] = i;
+            _mergeNextDuplicate[i] = _mergeReuse.TryGetValue(key, out int next) ? next : -1;
+            _mergeReuse[key] = i;
         }
 
-        // 2. 身份相同的行同步状态并复用，保留勾选/焦点；重复身份逐条匹配。
-        var target = new List<PortConnectionItem>(ordered.Count);
-        var fresh = new List<PortConnectionItem>();
+        _mergeTarget.Clear();
+        _mergeTarget.EnsureCapacity(ordered.Count);
+        _mergeFresh.Clear();
         bool orderChanged = false;
         int previousIndex = -1;
-        // Docker 实例变化可能取消多行勾选；在归并完成后统一计算一次。
         _updatingChecks = true;
         try
         {
-            foreach (var desired in ordered)
+            for (int i = 0; i < ordered.Count; i++)
             {
+                var desired = ordered[i];
                 var key = desired.Identity;
-                if (reuse.TryGetValue(key, out int index) && index >= 0)
+                if (_mergeReuse.TryGetValue(key, out int index) && index >= 0)
                 {
                     var item = old[index];
                     orderChanged |= index < previousIndex;
                     previousIndex = index;
-                    reuse[key] = nextDuplicate[index];
+                    _mergeReuse[key] = _mergeNextDuplicate[index];
                     item.ApplySnapshot(desired);
-                    target.Add(item);
+                    _mergeTarget.Add(item);
                 }
                 else
                 {
                     var row = _connectionRowCache.Take(desired) ?? PortConnectionItem.FromSnapshot(desired);
-                    target.Add(row);
-                    fresh.Add(row);
+                    _mergeTarget.Add(row);
+                    _mergeFresh.Add(row);
                 }
             }
         }
         finally { _updatingChecks = false; }
 
-        // 3. 未被复用的旧行 = 真正消失的连接：退订事件；焦点行消失则清空焦点
-        var targetSet = new HashSet<PortConnectionItem>(target);
-        int removedCount = 0;
-        foreach (var item in old)
-        {
-            if (!targetSet.Contains(item))
-            {
-                item.PropertyChanged -= OnItemPropertyChanged;
-                if (ReferenceEquals(_focusedItem, item)) { item.IsFocused = false; _focusedItem = null; }
-                _connectionRowCache.Store(item);
-                removedCount++;
-            }
-        }
+        _mergeTargetSet.Clear();
+        _mergeTargetSet.EnsureCapacity(_mergeTarget.Count);
+        for (int i = 0; i < _mergeTarget.Count; i++) _mergeTargetSet.Add(_mergeTarget[i]);
 
-        // 状态和分类也参与排序，变序时使用范围更新。只有相对顺序未变的小批增删才逐条通知。
-        if (sortChanged || orderChanged || removedCount + fresh.Count > SurgicalMergeLimit)
+        int removedCount = 0;
+        for (int i = 0; i < old.Count; i++)
+            if (!_mergeTargetSet.Contains(old[i])) { DetachRemovedRow(old[i]); removedCount++; }
+
+        if (sortChanged || orderChanged || removedCount + _mergeFresh.Count > SurgicalMergeLimit)
         {
-            // 保留集合，ConnectionViewportPanel 原地换绑可视行槽位。
-            foreach (var item in fresh)
-            {
-                item.PropertyChanged -= OnItemPropertyChanged;
-                item.PropertyChanged += OnItemPropertyChanged;
-            }
-            old.ApplySnapshot(target);
+            for (int i = 0; i < _mergeFresh.Count; i++) AttachRow(_mergeFresh[i]);
+            old.ApplySnapshot(_mergeTarget);
         }
         else
         {
-            // 集合差归并：先按引用删除消失的行（共同行相对顺序不变），
-            // 再按目标下标升序插入新增行 —— 插入后 old 与 target 逐位一致
             for (int i = old.Count - 1; i >= 0; i--)
+                if (!_mergeTargetSet.Contains(old[i])) old.RemoveAt(i);
+            if (_mergeFresh.Count > 0)
             {
-                if (!targetSet.Contains(old[i])) old.RemoveAt(i);
-            }
-
-            var freshSet = new HashSet<PortConnectionItem>(fresh);
-            for (int i = 0; i < target.Count; i++)
-            {
-                if (!freshSet.Contains(target[i])) continue;
-                old.Insert(i, target[i]);
-                target[i].PropertyChanged -= OnItemPropertyChanged;
-                target[i].PropertyChanged += OnItemPropertyChanged;
+                _mergeFreshSet.Clear();
+                for (int i = 0; i < _mergeFresh.Count; i++) _mergeFreshSet.Add(_mergeFresh[i]);
+                for (int i = 0; i < _mergeTarget.Count; i++)
+                {
+                    var row = _mergeTarget[i];
+                    if (!_mergeFreshSet.Contains(row)) continue;
+                    old.Insert(i, row);
+                    AttachRow(row);
+                }
+                _mergeFreshSet.Clear();
             }
         }
 
-        FilteredCount = target.Count;
+        FinalizeMerge(_mergeTarget, focusBefore, refreshInspector);
+        _mergeReuse.Clear();
+        _mergeTarget.Clear();
+        _mergeFresh.Clear();
+        _mergeTargetSet.Clear();
+    }
 
-        // 首次载入自动聚焦第一条监听记录，让右侧详情面板立即有内容。
+    private void FinalizeMerge(IReadOnlyList<PortConnectionItem> target, PortConnectionItem? focusBefore, bool refreshInspector)
+    {
+        FilteredCount = target.Count;
         if (!_initialFocusApplied && _focusedItem == null && target.Count > 0)
         {
             var seed = target.FirstOrDefault(x => x.IsListening) ?? target[0];
@@ -334,16 +419,51 @@ public partial class PortsViewModel
             _focusedItem = seed;
             _initialFocusApplied = true;
         }
-
-        // 自动刷新沿用按需加载的进程详情；手动强制刷新在 ApplyScanResult 中使其失效。
         RecomputeInspector(full: refreshInspector || !ReferenceEquals(focusBefore, _focusedItem));
         RecomputeSelection();
+    }
+
+    private bool TryApplyContiguousDiff(ConnectionCollection old, List<PortConnection> ordered,
+        PortConnectionItem? focusBefore, bool refreshInspector)
+    {
+        int oldCount = old.Count, newCount = ordered.Count, minCount = Math.Min(oldCount, newCount);
+        int diff = Math.Abs(oldCount - newCount);
+        if (diff == 0 || diff > SurgicalMergeLimit) return false;
+
+        int prefix = 0;
+        while (prefix < minCount && old[prefix].Identity.Matches(ordered[prefix])) prefix++;
+        int suffix = 0, maxSuffix = minCount - prefix;
+        while (suffix < maxSuffix && old[oldCount - 1 - suffix].Identity.Matches(ordered[newCount - 1 - suffix])) suffix++;
+        if (prefix + suffix != minCount) return false;
+
+        _updatingChecks = true;
+        try
+        {
+            for (int i = 0; i < prefix; i++) old[i].ApplySnapshot(ordered[i]);
+            for (int j = 0; j < suffix; j++) old[oldCount - 1 - j].ApplySnapshot(ordered[newCount - 1 - j]);
+            if (oldCount > newCount)
+            {
+                for (int i = prefix + diff - 1; i >= prefix; i--) { DetachRemovedRow(old[i]); old.RemoveAt(i); }
+            }
+            else
+            {
+                for (int i = 0; i < diff; i++)
+                {
+                    var row = _connectionRowCache.Take(ordered[prefix + i]) ?? PortConnectionItem.FromSnapshot(ordered[prefix + i]);
+                    old.Insert(prefix + i, row);
+                    AttachRow(row);
+                }
+            }
+        }
+        finally { _updatingChecks = false; }
+
+        FinalizeMerge(old, focusBefore, refreshInspector);
+        return true;
     }
 
     private bool TryUpdateRowsInPlace(IReadOnlyList<PortConnection> ordered)
     {
         if (FilteredItems.Count != ordered.Count) return false;
-        // 先核对完整身份和顺序，保证增删、重排及 PID 复用仍走完整归并。
         for (int i = 0; i < ordered.Count; i++)
             if (!FilteredItems[i].Identity.Matches(ordered[i])) return false;
 
@@ -365,23 +485,5 @@ public partial class PortsViewModel
     }
 
     private void OnItemPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
-    {
-        if (!_updatingChecks && e.PropertyName == nameof(PortConnectionItem.IsChecked))
-        {
-            RecomputeSelection();
-        }
-    }
-
-    private static bool TryParsePortRange(string input, out int min, out int max)
-    {
-        min = 0;
-        max = 0;
-        var parts = input.Split('-', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-        if (parts.Length == 2 && int.TryParse(parts[0], out min) && int.TryParse(parts[1], out max))
-        {
-            if (min > max) (min, max) = (max, min);
-            return true;
-        }
-        return false;
-    }
+    { if (!_updatingChecks && e.PropertyName == nameof(PortConnectionItem.IsChecked)) RecomputeSelection(); }
 }

@@ -1,7 +1,10 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:vm="using:PortKiller.Features.Ports" xmlns:m="using:PortKiller.Models"
-             x:Class="PortKiller.Features.Ports.ProcessInspectorView" x:DataType="vm:ProcessInspectorViewModel">
+             xmlns:vm="using:PortKiller.Features.Ports"
+             xmlns:m="using:PortKiller.Models"
+             xmlns:c="using:PortKiller.Presentation.Controls"
+             x:Class="PortKiller.Features.Ports.ProcessInspectorView"
+             x:DataType="vm:ProcessInspectorViewModel">
     <UserControl.Styles>
         <StyleInclude Source="avares://PortKiller/Features/Ports/Styles/InspectorStyles.axaml" />
         <Style Selector="TextBlock.sectionTitle"><Setter Property="FontSize" Value="{DynamicResource TypeCaption}" /><Setter Property="FontWeight" Value="Medium" /><Setter Property="Foreground" Value="{DynamicResource TextMuted}" /></Style>
@@ -18,177 +21,116 @@
         <Style Selector="Border.pill.idle"><Setter Property="Background" Value="{DynamicResource PillIdleBg}" /><Setter Property="BorderBrush" Value="{DynamicResource PillIdleBd}" /></Style>
         <Style Selector="Border.pill.idle > TextBlock"><Setter Property="Foreground" Value="{DynamicResource PillIdleFg}" /></Style>
     </UserControl.Styles>
-                <Border Background="{DynamicResource BgSidebar}"
-                        BorderBrush="{DynamicResource BorderSoft}" BorderThickness="1,0,0,0"
-                        HorizontalAlignment="Stretch">
-                    <Grid RowDefinitions="46,*">
-                        <Border Grid.Row="0" Padding="16,0,12,0"
-                                BorderBrush="{DynamicResource BorderSoft}" BorderThickness="0,0,0,1">
-                            <Grid ColumnDefinitions="*,Auto">
-                                <TextBlock Grid.Column="0" Text="进程详情" FontSize="{DynamicResource TypeCard}" FontWeight="SemiBold"
-                                           Foreground="{DynamicResource TextPrimary}" VerticalAlignment="Center" />
-                                <Button Grid.Column="1" Classes="bare" Theme="{StaticResource BareButtonTheme}" Width="28" Height="28" Padding="0"
-                                        Command="{Binding CloseCommand}" VerticalAlignment="Center" ToolTip.Tip="关闭详情面板">
-                                    <Viewbox Width="14" Height="14">
-                                        <Canvas Width="24" Height="24">
-                                            <Path Classes="ic" StrokeThickness="1.8" Stroke="{DynamicResource TextMuted}"
-                                                  Data="M7 7l10 10M17 7 7 17" />
-                                        </Canvas>
-                                    </Viewbox>
-                                </Button>
+
+    <Border Background="{DynamicResource BgSidebar}" BorderBrush="{DynamicResource BorderSoft}" BorderThickness="1,0,0,0" HorizontalAlignment="Stretch">
+        <Grid RowDefinitions="46,*">
+            <Border Grid.Row="0" Padding="16,0,12,0" BorderBrush="{DynamicResource BorderSoft}" BorderThickness="0,0,0,1">
+                <Grid ColumnDefinitions="*,Auto">
+                    <TextBlock Text="进程详情" FontSize="{DynamicResource TypeCard}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" VerticalAlignment="Center" />
+                    <Button Grid.Column="1" Classes="bare" Theme="{StaticResource BareButtonTheme}" Width="28" Height="28" Padding="0" Command="{Binding CloseCommand}" VerticalAlignment="Center" ToolTip.Tip="关闭详情面板">
+                        <c:IconGlyph Size="14" Thickness="1.8" Stroke="{DynamicResource TextMuted}" Data="M7 7l10 10M17 7 7 17" />
+                    </Button>
+                </Grid>
+            </Border>
+
+            <Grid Grid.Row="1" RowDefinitions="*,Auto">
+                <ScrollViewer>
+                    <StackPanel Margin="16" Spacing="14">
+                        <Border Classes="card" Padding="12" IsVisible="{Binding InspectorDockerText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                            <StackPanel Spacing="8"><TextBlock Text="Docker 容器与归属证据" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" /><TextBlock Text="{Binding InspectorDockerText}" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondary}" /></StackPanel>
+                        </Border>
+
+                        <Border Classes="card" Padding="12">
+                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="11">
+                                <Border Width="38" Height="38" CornerRadius="9" Background="{DynamicResource BgHover}" BorderBrush="{DynamicResource BorderStrong}" BorderThickness="1">
+                                    <c:IconGlyph Size="19" Thickness="1.9" Stroke="{DynamicResource AccentFg}" HorizontalAlignment="Center" VerticalAlignment="Center" Data="M9 8.5 5.5 12 9 15.5 M15 8.5 18.5 12 15 15.5" />
+                                </Border>
+                                <StackPanel Grid.Column="1" Spacing="3" VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding InspName}" FontSize="{DynamicResource TypeCard}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Text="{Binding InspMeta}" FontSize="{DynamicResource TypeMonoCaption}" FontFamily="{DynamicResource AppFontMono}" Foreground="{DynamicResource TextMuted}" />
+                                </StackPanel>
+                                <Border Grid.Column="2" Classes="pill" VerticalAlignment="Center" Classes.listen="{Binding InspPillListening}" Classes.est="{Binding InspPillEstablished}" Classes.wait="{Binding InspPillTimeWait}" Classes.kernel="{Binding InspPillKernel}" Classes.idle="{Binding InspPillIdle}">
+                                    <TextBlock Text="{Binding InspPillText}" FontFamily="{DynamicResource AppFontUi}" FontSize="{DynamicResource TypeTiny}" />
+                                </Border>
                             </Grid>
                         </Border>
 
-                        <Grid Grid.Row="1" RowDefinitions="*,Auto">
-                            <ScrollViewer>
-                                <StackPanel Margin="16" Spacing="14">
-                                    <Border Classes="card" Padding="12"
-                                            IsVisible="{Binding InspectorDockerText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-                                        <StackPanel Spacing="8">
-                                            <TextBlock Text="Docker 容器与归属证据" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" />
-                                            <TextBlock Text="{Binding InspectorDockerText}" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondary}" />
-                                        </StackPanel>
-                                    </Border>
-                                    <!-- 进程卡片 -->
-                                    <Border Classes="card" Padding="12">
-                                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="11">
-                                            <Border Grid.Column="0" Width="38" Height="38" CornerRadius="9"
-                                                    Background="{DynamicResource BgHover}"
-                                                    BorderBrush="{DynamicResource BorderStrong}" BorderThickness="1">
-                                                <Viewbox Width="19" Height="19" HorizontalAlignment="Center"
-                                                         VerticalAlignment="Center">
-                                                    <Canvas Width="24" Height="24">
-                                                        <Path Classes="ic" StrokeThickness="1.9" Stroke="{DynamicResource AccentFg}"
-                                                              Data="M9 8.5 5.5 12 9 15.5" />
-                                                        <Path Classes="ic" StrokeThickness="1.9" Stroke="{DynamicResource AccentFg}"
-                                                              Data="M15 8.5 18.5 12 15 15.5" />
-                                                    </Canvas>
-                                                </Viewbox>
-                                            </Border>
-                                            <StackPanel Grid.Column="1" Spacing="3" VerticalAlignment="Center">
-                                                <TextBlock Text="{Binding InspName}" FontSize="{DynamicResource TypeCard}" FontWeight="SemiBold"
-                                                           Foreground="{DynamicResource TextPrimary}"
-                                                           TextTrimming="CharacterEllipsis" />
-                                                <TextBlock Text="{Binding InspMeta}" FontSize="{DynamicResource TypeMonoCaption}"
-                                                           FontFamily="{DynamicResource AppFontMono}"
-                                                           Foreground="{DynamicResource TextMuted}" />
-                                            </StackPanel>
-                                            <Border Grid.Column="2" Classes="pill" VerticalAlignment="Center"
-                                                    Classes.listen="{Binding InspPillListening}"
-                                                    Classes.est="{Binding InspPillEstablished}"
-                                                    Classes.wait="{Binding InspPillTimeWait}"
-                                                    Classes.kernel="{Binding InspPillKernel}"
-                                                    Classes.idle="{Binding InspPillIdle}">
-                                                <TextBlock Text="{Binding InspPillText}" FontFamily="{DynamicResource AppFontUi}"
-                                                           FontSize="{DynamicResource TypeTiny}" />
-                                            </Border>
-                                        </Grid>
-                                    </Border>
+                        <TextBlock Classes="sectionTitle" Text="进程信息" />
+                        <Border Classes="card" Padding="0" ClipToBounds="True">
+                            <StackPanel>
+                                <StackPanel Margin="14,10" Spacing="3"><TextBlock Classes="kvLabel" Text="应用名称" /><TextBlock Classes="kvValue" Text="{Binding InspApplicationName}" /></StackPanel>
+                                <Border Height="1" Background="{DynamicResource RowLine}" />
+                                <StackPanel Margin="14,10" Spacing="3"><TextBlock Classes="kvLabel" Text="可执行文件" /><TextBlock Classes="kvValue copyable" Text="{Binding InspExePath}" PointerPressed="OnExePathPressed" /></StackPanel>
+                                <Border Height="1" Background="{DynamicResource RowLine}" />
+                                <StackPanel Margin="14,10" Spacing="3"><TextBlock Classes="kvLabel" Text="启动时间" /><TextBlock Classes="kvValue" Text="{Binding InspStartTime}" /></StackPanel>
+                                <Border Height="1" Background="{DynamicResource RowLine}" />
+                                <StackPanel Margin="14,10" Spacing="3"><TextBlock Classes="kvLabel" Text="父进程" /><TextBlock Classes="kvValue" Text="{Binding InspParent}" /></StackPanel>
+                            </StackPanel>
+                        </Border>
 
-                                    <TextBlock Classes="sectionTitle" Text="进程信息" />
-                                    <Border Classes="card" Padding="0" ClipToBounds="True">
-                                        <StackPanel>
-                                            <StackPanel Margin="14,10" Spacing="3">
-                                                <TextBlock Classes="kvLabel" Text="应用名称" />
-                                                <TextBlock Classes="kvValue" Text="{Binding InspApplicationName}" />
-                                            </StackPanel>
-                                            <Border Height="1" Background="{DynamicResource RowLine}" />
-                                            <StackPanel Margin="14,10" Spacing="3">
-                                                <TextBlock Classes="kvLabel" Text="可执行文件" />
-                                                <TextBlock Classes="kvValue copyable" Text="{Binding InspExePath}"
-                                                           PointerPressed="OnExePathPressed" />
-                                            </StackPanel>
-                                            <Border Height="1" Background="{DynamicResource RowLine}" />
-                                            <StackPanel Margin="14,10" Spacing="3">
-                                                <TextBlock Classes="kvLabel" Text="启动时间" />
-                                                <TextBlock Classes="kvValue" Text="{Binding InspStartTime}" />
-                                            </StackPanel>
-                                            <Border Height="1" Background="{DynamicResource RowLine}" />
-                                            <StackPanel Margin="14,10" Spacing="3">
-                                                <TextBlock Classes="kvLabel" Text="父进程" />
-                                                <TextBlock Classes="kvValue" Text="{Binding InspParent}" />
-                                            </StackPanel>
-                                        </StackPanel>
-                                    </Border>
-
-                                    <StackPanel Spacing="8" IsVisible="{Binding HasInspPorts}">
-                                        <TextBlock Classes="sectionTitle" Text="监听端口" />
-                                        <ItemsControl ItemsSource="{Binding InspPorts}">
-                                            <ItemsControl.ItemsPanel>
-                                                <ItemsPanelTemplate>
-                                                    <WrapPanel />
-                                                </ItemsPanelTemplate>
-                                            </ItemsControl.ItemsPanel>
-                                            <ItemsControl.ItemTemplate>
-                                                <DataTemplate x:DataType="m:PortChipItem">
-                                                    <Border Classes="portChip" Margin="0,0,6,6"
-                                                            PointerPressed="OnPortChipPressed"
-                                                            ToolTip.Tip="按此端口筛选（再点一次取消）">
-                                                        <StackPanel Orientation="Horizontal" Spacing="7">
-                                                            <Ellipse Width="6" Height="6" VerticalAlignment="Center"
-                                                                     Fill="{DynamicResource PillListenFg}"
-                                                                     IsVisible="{Binding IsListening}" />
-                                                            <Ellipse Width="6" Height="6" VerticalAlignment="Center"
-                                                                     Fill="{DynamicResource PillEstFg}"
-                                                                     IsVisible="{Binding !IsListening}" />
-                                                            <TextBlock VerticalAlignment="Center">
-                                                                <Run Text="{Binding Port}" />
-                                                                <Run Text=" " />
-                                                                <Run Text="{Binding StateText}" />
-                                                            </TextBlock>
-                                                        </StackPanel>
-                                                    </Border>
-                                                </DataTemplate>
-                                            </ItemsControl.ItemTemplate>
-                                        </ItemsControl>
-                                    </StackPanel>
-
-                                    <StackPanel Spacing="8">
-                                        <TextBlock Classes="sectionTitle" Text="{Binding InspChildCountText}" />
-                                        <Border Classes="card" Padding="6" IsVisible="{Binding HasInspChildren}">
-                                            <ItemsControl ItemsSource="{Binding InspChildren}">
-                                                <ItemsControl.ItemTemplate>
-                                                    <DataTemplate x:DataType="m:ProcessTreeNodeViewModel">
-                                                        <Border Classes="treeRow" Classes.root="{Binding IsRoot}"
-                                                                Padding="{Binding RowPadding}">
-                                                            <StackPanel Orientation="Horizontal" Spacing="8">
-                                                                <Ellipse Width="6" Height="6" VerticalAlignment="Center"
-                                                                         Fill="{DynamicResource PillListenFg}"
-                                                                         IsVisible="{Binding IsRoot}" />
-                                                                <Ellipse Width="6" Height="6" VerticalAlignment="Center"
-                                                                         Fill="{DynamicResource TextDim}"
-                                                                         IsVisible="{Binding !IsRoot}" />
-                                                                <TextBlock Text="{Binding Display}" VerticalAlignment="Center"
-                                                                           TextTrimming="CharacterEllipsis" />
-                                                            </StackPanel>
-                                                        </Border>
-                                                    </DataTemplate>
-                                                </ItemsControl.ItemTemplate>
-                                            </ItemsControl>
-                                        </Border>
-                                        <TextBlock Text="暂无子进程或已完成查询" IsVisible="{Binding !HasInspChildren}"
-                                                   FontSize="{DynamicResource TypeCaption}" Foreground="{DynamicResource TextDim}" />
-                                    </StackPanel>
-                                </StackPanel>
-                            </ScrollViewer>
-
-                            <Border Grid.Row="1" Padding="14,12" BorderBrush="{DynamicResource BorderSoft}" BorderThickness="0,1,0,0">
-                                <StackPanel Spacing="8">
-                                    <Button Classes="danger" Theme="{StaticResource DangerButtonTheme}" Height="34" CornerRadius="6"
-                                            IsVisible="{Binding InspCanKill}" Command="{Binding KillCommand}"
-                                            HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
-                                            Content="{Binding InspectorActionText}" FontSize="{DynamicResource TypeBody}" />
-                                    <Button Classes="primary" Theme="{StaticResource PrimaryButtonTheme}" Height="34"
-                                            IsVisible="{Binding InspCanDiagnose}" Command="{Binding DiagnoseCommand}"
-                                            HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
-                                            Content="查看依赖服务与处置建议" FontSize="{DynamicResource TypeBody}" />
-                                    <Button Classes="tool" Theme="{StaticResource ToolButtonTheme}" Height="32"
-                                            Command="{Binding CopyInspectorCommand}"
-                                            HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
-                                            Content="复制进程详情" FontSize="{DynamicResource TypeCaption}" />
+                        <StackPanel Spacing="6" IsVisible="{Binding ShowProcessResources}">
+                            <Grid ColumnDefinitions="*,Auto">
+                                <TextBlock Classes="sectionTitle" Text="资源与归属" VerticalAlignment="Center" />
+                                <Button Grid.Column="1" Classes="tool" Theme="{StaticResource ToolButtonTheme}" Content="读取" Command="{Binding ReadResourcesCommand}" />
+                            </Grid>
+                            <Border Classes="card" Padding="14,10">
+                                <StackPanel Spacing="4">
+                                    <TextBlock Classes="kvValue" Text="{Binding InspResourceText}" TextWrapping="Wrap" />
+                                    <TextBlock Classes="kvValue" Text="{Binding InspAccountText, StringFormat='用户 · {0}'}" TextWrapping="Wrap" />
+                                    <TextBlock Classes="kvValue" Text="{Binding InspServiceText, StringFormat='关联服务 · {0}'}" TextWrapping="Wrap" />
+                                    <TextBlock Classes="kvLabel" Text="{Binding InspResourceStatus}" TextWrapping="Wrap" />
                                 </StackPanel>
                             </Border>
-                        </Grid>
-                    </Grid>
+                        </StackPanel>
+
+                        <StackPanel Spacing="8" IsVisible="{Binding HasInspPorts}">
+                            <TextBlock Classes="sectionTitle" Text="监听端口" />
+                            <ItemsControl ItemsSource="{Binding InspPorts}">
+                                <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="m:PortChipItem">
+                                        <Border Classes="portChip" Margin="0,0,6,6" PointerPressed="OnPortChipPressed" ToolTip.Tip="按此端口筛选（再点一次取消）">
+                                            <StackPanel Orientation="Horizontal" Spacing="7">
+                                                <Ellipse Width="6" Height="6" VerticalAlignment="Center" Fill="{DynamicResource PillListenFg}" IsVisible="{Binding IsListening}" />
+                                                <Ellipse Width="6" Height="6" VerticalAlignment="Center" Fill="{DynamicResource PillEstFg}" IsVisible="{Binding !IsListening}" />
+                                                <TextBlock VerticalAlignment="Center"><Run Text="{Binding Port}" /><Run Text=" " /><Run Text="{Binding StateText}" /></TextBlock>
+                                            </StackPanel>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+
+                        <StackPanel Spacing="8">
+                            <TextBlock Classes="sectionTitle" Text="{Binding InspChildCountText}" />
+                            <Border Classes="card" Padding="6" IsVisible="{Binding HasInspChildren}">
+                                <ItemsControl ItemsSource="{Binding InspChildren}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="m:ProcessTreeNodeViewModel">
+                                            <Border Classes="treeRow" Classes.root="{Binding IsRoot}" Padding="{Binding RowPadding}">
+                                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                                    <Ellipse Width="6" Height="6" VerticalAlignment="Center" Fill="{DynamicResource PillListenFg}" IsVisible="{Binding IsRoot}" />
+                                                    <Ellipse Width="6" Height="6" VerticalAlignment="Center" Fill="{DynamicResource TextDim}" IsVisible="{Binding !IsRoot}" />
+                                                    <TextBlock Text="{Binding Display}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                                </StackPanel>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </Border>
+                            <TextBlock Text="暂无子进程或已完成查询" IsVisible="{Binding !HasInspChildren}" FontSize="{DynamicResource TypeCaption}" Foreground="{DynamicResource TextDim}" />
+                        </StackPanel>
+                    </StackPanel>
+                </ScrollViewer>
+
+                <Border Grid.Row="1" Padding="14,12" BorderBrush="{DynamicResource BorderSoft}" BorderThickness="0,1,0,0">
+                    <StackPanel Spacing="8">
+                        <Button Classes="danger" Theme="{StaticResource DangerButtonTheme}" Height="34" CornerRadius="6" IsVisible="{Binding InspCanKill}" Command="{Binding KillCommand}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Content="{Binding InspectorActionText}" FontSize="{DynamicResource TypeBody}" />
+                        <Button Classes="primary" Theme="{StaticResource PrimaryButtonTheme}" Height="34" IsVisible="{Binding InspCanDiagnose}" Command="{Binding DiagnoseCommand}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Content="查看依赖服务与处置建议" FontSize="{DynamicResource TypeBody}" />
+                        <Button Classes="tool" Theme="{StaticResource ToolButtonTheme}" Height="32" Command="{Binding CopyInspectorCommand}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Content="复制进程详情" FontSize="{DynamicResource TypeCaption}" />
+                    </StackPanel>
                 </Border>
+            </Grid>
+        </Grid>
+    </Border>
 </UserControl>

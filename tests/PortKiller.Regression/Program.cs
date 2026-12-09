@@ -49,6 +49,7 @@ internal static class Program
                 Run("Mock 页面释放归属与延迟创建", DesktopCoordinatorChecks.PageOwnership);
                 RunAsync("Mock Shell 协调、页面联动与停止保护", DesktopCoordinatorChecks.RoutingAndShutdown).GetAwaiter().GetResult();
                 CheckDesktopPerformanceSemantics();
+                CheckPortAccuracy();
                 Run("Mock 同序刷新保留行身份、选择及状态通知", RefreshChecks.StateAndFlags_KeepRowsAndNotify);
                 Run("Mock 增删、重复身份及变序", RefreshChecks.ChurnDuplicatesAndOrdering_AreAccurate);
                 Run("Mock 筛选往返与退出连接的行缓存", ApplicationNameChecks.RowsSurviveFilteringButNotExit);
@@ -59,6 +60,14 @@ internal static class Program
                     UiChecks.Run(mockScreenshotOutput: args[mockUi + 1]);
                 }
                 Console.WriteLine($"通过 {_passed} 项 Mock/架构检查。{(mockUi >= 0 ? "Mock 离屏截图验证通过。" : "未运行界面验证。")}");
+                return 0;
+            }
+            int soak = Array.IndexOf(args, "--desktop-soak");
+            if (soak >= 0)
+            {
+                Assert(soak + 2 < args.Length && int.TryParse(args[soak + 1], out int seconds) && seconds > 0,
+                    "用法：--desktop-soak 秒数 日志路径");
+                UiChecks.Run(soakSeconds: int.Parse(args[soak + 1]), soakOutput: args[soak + 2], commonSoak: args.Contains("--common"));
                 return 0;
             }
             int dpiProbe = Array.IndexOf(args, "--update-dpi-probe");
@@ -142,6 +151,7 @@ internal static class Program
             RunAsync("更新先检测后下载、进度与签名说明", UpdateChecks.DiscoveryAndProgress).GetAwaiter().GetResult();
             RunAsync("更新暂停续传、Range 回退与并发下载", UpdateChecks.PauseResumeAndRangeFallback).GetAwaiter().GetResult();
             CheckDesktopPerformanceSemantics();
+            CheckPortAccuracy();
             if (args.Contains("--ui")) UiChecks.Run();
             Console.WriteLine($"通过 {_passed} 项后端回归验证。{(args.Contains("--ui") ? "窗口验证通过。" : "未执行窗口验证。")}");
             return 0;
@@ -154,10 +164,22 @@ internal static class Program
         }
     }
 
+    private static void CheckPortAccuracy()
+    {
+        Run("Mock 终止范围与过期端口身份核验", DesktopCoordinationChecks.TerminationScopeAndStaleOrigins);
+        Run("Mock 收藏、配置迁移、采样历史和容量", DeveloperToolsChecks.Watch);
+        RunAsync("Mock CSV、JSON、文本导出与失败清理", DeveloperToolsChecks.Export).GetAwaiter().GetResult();
+        Run("Mock 进程资源与 Kubernetes 本地转发证据", DeveloperToolsChecks.ResourcesAndKubernetes);
+        RunAsync("Mock 复检区分释放、重新占用与取消", PortAccuracyChecks.ReleaseVerification).GetAwaiter().GetResult();
+        Run("Mock Windows 与 WSL 诊断证据解析", PortAccuracyChecks.DiagnosticSources);
+        RunAsync("Mock 扫描故障保留旧快照、恢复、合并及串行取消", PortAccuracyChecks.ScanRecoveryAndCancellation).GetAwaiter().GetResult();
+    }
+
     private static void CheckDesktopPerformanceSemantics()
     {
         RunAsync("扫描快照复用、强制更新及 HUD/诊断隔离", DesktopPerformanceChecks.SnapshotReuseAndProjections).GetAwaiter().GetResult();
         Run("离线归属与 IPv6 精确过滤", DesktopPerformanceChecks.OfflineDockerAndEndpointFilter);
+        Run("按端口索引与线性筛选一致，快照更新后正确失效", DesktopPerformanceChecks.ExactPortIndex);
         Run("进程详情端口上限、排序与监听优先", DesktopPerformanceChecks.InspectorPortLimit);
     }
 
@@ -253,12 +275,16 @@ internal static class Program
             [102] = new() { Pid = 102, ParentPid = 100, ProcessName = "worker.exe" },
             [200] = new() { Pid = 200, ParentPid = 60, ProcessName = "server.exe" }
         };
-        var result = new ProcessManagerService().CollectFamilyTargets(101, "server.exe", snapshot);
+        var roots = new[] { new ProcessTerminationTarget(new(101, 20), "server.exe") };
+        var times = new Dictionary<int, long> { [100] = 10, [101] = 20, [102] = 30, [200] = 40 };
+        var result = ProcessManagerService.CollectTerminationTargets(roots, snapshot, 50, pid => times.GetValueOrDefault(pid), true, default);
         Assert(result.Select(x => x.Pid).SequenceEqual(new[] { 100, 101, 102 }), "家族范围或父先子后顺序不正确。");
-        Assert(new ProcessManagerService().CollectFamilyTargets(999, "server.exe", snapshot).Count == 0, "不存在的根进程不能扩大为同名进程。");
+        roots[0] = new(new(999, 20), "server.exe");
+        Assert(ProcessManagerService.CollectTerminationTargets(roots, snapshot, 50, pid => times.GetValueOrDefault(pid), true, default).Count == 0,
+            "不存在的根进程不能扩大为同名进程。");
     }
 
-    /// <summary>环形父子数据不引起无限递归。</summary>
+    /// <summary>循环父子关系中只接受创建时间顺序有效的边。</summary>
     private static void Family_CyclicSnapshot_Terminates()
     {
         var snapshot = new Dictionary<int, ProcessSnapshotItem>
@@ -266,8 +292,9 @@ internal static class Program
             [100] = new() { Pid = 100, ParentPid = 101, ProcessName = "test.exe" },
             [101] = new() { Pid = 101, ParentPid = 100, ProcessName = "test.exe" }
         };
-        var result = new ProcessManagerService().CollectFamilyTargets(100, "test.exe", snapshot);
-        Assert(result.Count == 2 && result.Select(x => x.Pid).Distinct().Count() == 2, "环形快照结果未去重。");
+        var roots = new[] { new ProcessTerminationTarget(new(100, 100), "test.exe") };
+        var result = ProcessManagerService.CollectTerminationTargets(roots, snapshot, 200, pid => pid, true, default);
+        Assert(result.Select(x => x.Pid).SequenceEqual(new[] { 100, 101 }), "环形快照保留了无效的父子关系。");
     }
 
     /// <summary>独立目录验证真实文件落盘，不接触当前用户的 PortKiller 配置。</summary>
@@ -349,7 +376,7 @@ internal static class Program
     /// <summary>执行边界直接拒绝 PID 4，不触发任何原生终止。</summary>
     private static void KillFamily_ProtectedPid_IsRejected()
     {
-        var targets = new List<(int, string)> { (4, "System") };
+        var targets = new[] { new ProcessTerminationTarget(new(4, 0), "System") };
         var result = new ProcessManagerService().KillFamilyTargets(targets);
         Assert(!result.Success && result.AffectedCount == 0 && result.Failures.Count == 1, "关键进程保护未生效。");
     }
@@ -362,12 +389,17 @@ internal static class Program
         try
         {
             var service = new ProcessManagerService();
-            var cancelled = service.KillProcess(child.Id, child.ProcessName + ".exe", new CancellationToken(true));
+            var target = new ProcessTerminationTarget(new(child.Id, child.StartTime.ToFileTimeUtc()), child.ProcessName + ".exe");
+            var cancelled = service.KillProcess(target, new CancellationToken(true));
             Assert(!cancelled.Success && !child.HasExited, "已取消的操作仍终止了子进程。");
-            var mismatched = service.KillProcess(child.Id, "not-the-owned-child.exe");
+            var reused = target with { Identity = new(child.Id, target.Identity.CreationTime - 1) };
+            var invalidBatch = service.KillFamilyTargets(new[] { target, reused });
+            Assert(!invalidBatch.Success && !child.HasExited && invalidBatch.Failures.Count == 1,
+                "同名 PID 复用时，组内已打开的句柄仍收到了终止请求。");
+            var mismatched = service.KillProcess(target with { Name = "not-the-owned-child.exe" });
             Assert(!mismatched.Success && mismatched.AffectedCount == 0 && !child.HasExited &&
                 mismatched.Failures.Any(x => x.Contains("与目标")), "进程名不匹配时仍执行了终止。");
-            var result = service.KillProcess(child.Id, child.ProcessName + ".exe");
+            var result = service.KillProcess(target);
             Assert(result.Success && result.AffectedCount == 1 && child.WaitForExit(2000), "自有子进程退出未得到确认。");
         }
         finally { if (!child.HasExited) child.Kill(); }

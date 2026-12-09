@@ -1,58 +1,60 @@
-using System;
 using System.ComponentModel;
 using CommunityToolkit.Mvvm.ComponentModel;
+using PortKiller.Docker;
 using PortKiller.Native;
 
 namespace PortKiller.Models;
 
-/// <summary>
-/// 网络连接显示行。基于纯快照添加选中态、属性通知与显示样式。
-/// </summary>
+/// <summary>网络连接显示行：基于纯快照扩展选中态、属性通知与展示派生字段。</summary>
 [ObservableObject]
 public partial class PortConnectionItem : PortConnection
 {
-    public static PortConnectionItem FromSnapshot(PortConnection snapshot)
-    {
-        if (snapshot is PortConnectionItem row) return row;
-        return new PortConnectionItem
-        {
-            Protocol = snapshot.Protocol,
-            IpVersion = snapshot.IpVersion,
-            LocalAddress = snapshot.LocalAddress,
-            LocalPort = snapshot.LocalPort,
-            RemoteAddress = snapshot.RemoteAddress,
-            RemotePort = snapshot.RemotePort,
-            State = snapshot.State,
-            RawState = snapshot.RawState,
-            RawLocalAddr = snapshot.RawLocalAddr,
-            RawLocalPort = snapshot.RawLocalPort,
-            RawRemoteAddr = snapshot.RawRemoteAddr,
-            RawRemotePort = snapshot.RawRemotePort,
-            Pid = snapshot.Pid,
-            ProcessCreationTime = snapshot.ProcessCreationTime,
-            ProcessName = snapshot.ProcessName,
-            ParentPid = snapshot.ParentPid,
-            ProcessPath = snapshot.ProcessPath,
-            IsSystemProtected = snapshot.IsSystemProtected,
-            IsHttpSys = snapshot.IsHttpSys,
-            IsDockerPublication = snapshot.IsDockerPublication,
-            DockerOwnership = snapshot.DockerOwnership,
-        };
-    }
-
-    /// <summary>
-    /// 全字段行键（懒缓存），供比较和诊断使用；ApplySnapshot 更新状态时失效。
-    /// 列表归并使用类型化 Identity，避免每秒拼接全表字符串。
-    /// </summary>
-    private string? _rowKeyCache;
-    private ProcessMetadata? _metadata;
     private static readonly PropertyChangedEventArgs ApplicationNameChanged = new(nameof(ApplicationName));
     private static readonly PropertyChangedEventArgs ApplicationDisplayChanged = new(nameof(ApplicationNameDisplay));
     private static readonly PropertyChangedEventArgs ApplicationTipChanged = new(nameof(ApplicationNameTip));
+    private static readonly PropertyChangedEventArgs StateChangedArgs = new(nameof(State));
+    private static readonly PropertyChangedEventArgs RawStateChangedArgs = new(nameof(RawState));
+    private static readonly PropertyChangedEventArgs ProtectedChangedArgs = new(nameof(IsSystemProtected));
+    private static readonly PropertyChangedEventArgs HttpChangedArgs = new(nameof(IsHttpSys));
+    private static readonly PropertyChangedEventArgs ParentPidChangedArgs = new(nameof(ParentPid));
+    private static readonly PropertyChangedEventArgs ProcessPathChangedArgs = new(nameof(ProcessPath));
+
+    private static readonly PropertyChangedEventArgs[] SnapshotPropertyArgs =
+    [
+        new(nameof(RowKey)), new(nameof(IsTimeWait)), new(nameof(IsListening)), new(nameof(IsEstablished)), new(nameof(IsKernelHeld)),
+        ApplicationNameChanged, ApplicationDisplayChanged, ApplicationTipChanged,
+        new(nameof(PidDisplay)), new(nameof(ProtocolAndIp)), new(nameof(ContextCopyEndpointLabel)), new(nameof(ContextKillLabel)), new(nameof(ContextKillTreeLabel)),
+        new(nameof(ServiceCategory)), new(nameof(IsCatWeb)), new(nameof(IsCatDb)), new(nameof(IsCatDev)), new(nameof(IsCatNet)),
+        new(nameof(IsCatSys)), new(nameof(IsCatApp)), new(nameof(IsPillListen)), new(nameof(IsPillEstablished)), new(nameof(IsPillTimeWait)),
+        new(nameof(IsPillKernel)), new(nameof(IsPillIdle)), new(nameof(StatusBadge)), new(nameof(ProcessDisplay)),
+        new(nameof(ShowKillAction)), new(nameof(ShowReleaseAction)), new(nameof(ShowDiagnoseAction)),
+        new(nameof(ActionLabel)), new(nameof(RowActionLabel)), new(nameof(HasRowAction)), new(nameof(PillTone)), new(nameof(RequiresDockerResolution)),
+        new(nameof(ServiceColor)), new(nameof(ServiceBadgeBg)), new(nameof(StatusBadgeColor)), new(nameof(StatusBadgeBg))
+    ];
+
+    private string? _rowKeyCache, _pidDisplayCache;
+    private int _pidDisplayCachedPid = int.MinValue;
+    private ProcessMetadata? _metadata;
+
+    [ObservableProperty] private bool _isChecked;
+    [ObservableProperty] private bool _isFocused;
+
+    public static PortConnectionItem FromSnapshot(PortConnection s) => s is PortConnectionItem row ? row : new()
+    {
+        Protocol = s.Protocol, IpVersion = s.IpVersion, LocalAddress = s.LocalAddress, LocalPort = s.LocalPort,
+        RemoteAddress = s.RemoteAddress, RemotePort = s.RemotePort, State = s.State, RawState = s.RawState,
+        RawLocalAddr = s.RawLocalAddr, RawLocalPort = s.RawLocalPort, RawRemoteAddr = s.RawRemoteAddr, RawRemotePort = s.RawRemotePort,
+        Pid = s.Pid, ProcessCreationTime = s.ProcessCreationTime, ProcessName = s.ProcessName, ParentPid = s.ParentPid,
+        ProcessPath = s.ProcessPath, IsSystemProtected = s.IsSystemProtected, IsHttpSys = s.IsHttpSys,
+        IsDockerPublication = s.IsDockerPublication, DockerOwnership = s.DockerOwnership,
+    };
+
     public string ApplicationName => !IsTimeWait ? DockerOwnership?.Container?.Name ?? _metadata?.ApplicationName ?? "" : "";
     public string ApplicationNameDisplay => ApplicationName.Length > 0 ? ApplicationName : "—";
-    public string ApplicationNameTip => ApplicationName.Length > 0 ? ApplicationName :
-        !IsTimeWait && _metadata?.State == ProcessMetadataState.Pending ? "应用名称读取中" : "应用名称不可用";
+    public string ApplicationNameTip => ApplicationName.Length > 0 ? ApplicationName
+        : !IsTimeWait && _metadata?.State == ProcessMetadataState.Pending ? "应用名称读取中" : "应用名称不可用";
+    public string RowKey => _rowKeyCache ??= $"{Protocol}|{IpVersion}|{LocalAddress}|{LocalPort}|{RemoteAddress}|{RemotePort}|{State}|{Pid}|{ProcessName}";
+
     internal void ApplyMetadata(ProcessMetadata? metadata)
     {
         if (_metadata == metadata) return;
@@ -61,78 +63,43 @@ public partial class PortConnectionItem : PortConnection
         OnPropertyChanged(ApplicationDisplayChanged);
         OnPropertyChanged(ApplicationTipChanged);
     }
-    public string RowKey => _rowKeyCache ??=
-        $"{Protocol}|{IpVersion}|{LocalAddress}|{LocalPort}|{RemoteAddress}|{RemotePort}|{State}|{Pid}|{ProcessName}";
 
-    /// <summary>只在 UI 线程归并时更新。身份字段不变；状态、保护标志及派生绑定同步失效。</summary>
     internal bool ApplySnapshot(PortConnection next)
     {
-        var previousContainer = DockerOwnership?.Container;
-        var nextContainer = next.DockerOwnership?.Container;
-        bool containerChanged = !ReferenceEquals(previousContainer, nextContainer);
+        var prevC = DockerOwnership?.Container;
+        var nextC = next.DockerOwnership?.Container;
+        bool containerChanged = !ReferenceEquals(prevC, nextC);
         bool ownerChanged = DockerOwnership?.Kind != next.DockerOwnership?.Kind
             || DockerOwnership?.Evidence != next.DockerOwnership?.Evidence
-            || containerChanged && (previousContainer?.Description != nextContainer?.Description
-                || previousContainer?.Identity != nextContainer?.Identity);
-        if (containerChanged && (previousContainer?.Identity != nextContainer?.Identity
-            || previousContainer?.StartedAt != nextContainer?.StartedAt
-            || previousContainer?.RestartCount != nextContainer?.RestartCount
-            || previousContainer?.BindingSignature != nextContainer?.BindingSignature)) IsChecked = false;
+            || (containerChanged && (prevC?.Description != nextC?.Description || prevC?.Identity != nextC?.Identity));
+        if (containerChanged && (prevC?.Identity != nextC?.Identity || prevC?.StartedAt != nextC?.StartedAt
+            || prevC?.RestartCount != nextC?.RestartCount || prevC?.BindingSignature != nextC?.BindingSignature))
+            IsChecked = false;
+
         DockerOwnership = next.DockerOwnership;
         IsDockerPublication = next.IsDockerPublication;
-        bool displayChanged = State != next.State || RawState != next.RawState ||
-            IsSystemProtected != next.IsSystemProtected || IsHttpSys != next.IsHttpSys || ownerChanged;
-        bool stateChanged = State != next.State;
-        bool rawStateChanged = RawState != next.RawState;
-        bool protectedChanged = IsSystemProtected != next.IsSystemProtected;
-        bool httpChanged = IsHttpSys != next.IsHttpSys;
-        State = next.State;
-        RawState = next.RawState;
-        IsSystemProtected = next.IsSystemProtected;
-        IsHttpSys = next.IsHttpSys;
-        RawLocalAddr = next.RawLocalAddr;
-        RawLocalPort = next.RawLocalPort;
-        RawRemoteAddr = next.RawRemoteAddr;
-        RawRemotePort = next.RawRemotePort;
-        if (ParentPid != next.ParentPid) { ParentPid = next.ParentPid; OnPropertyChanged(nameof(ParentPid)); }
-        if (ProcessPath != next.ProcessPath) { ProcessPath = next.ProcessPath; OnPropertyChanged(nameof(ProcessPath)); }
+        bool stateChanged = State != next.State, rawStateChanged = RawState != next.RawState;
+        bool protectedChanged = IsSystemProtected != next.IsSystemProtected, httpChanged = IsHttpSys != next.IsHttpSys;
+        bool displayChanged = stateChanged || rawStateChanged || protectedChanged || httpChanged || ownerChanged;
+
+        State = next.State; RawState = next.RawState;
+        IsSystemProtected = next.IsSystemProtected; IsHttpSys = next.IsHttpSys;
+        RawLocalAddr = next.RawLocalAddr; RawLocalPort = next.RawLocalPort;
+        RawRemoteAddr = next.RawRemoteAddr; RawRemotePort = next.RawRemotePort;
+        if (ParentPid != next.ParentPid) { ParentPid = next.ParentPid; OnPropertyChanged(ParentPidChangedArgs); }
+        if (ProcessPath != next.ProcessPath) { ProcessPath = next.ProcessPath; OnPropertyChanged(ProcessPathChangedArgs); }
         if (!displayChanged) return false;
+
         _rowKeyCache = null;
         InvalidateCategoryCache();
-        if (stateChanged) OnPropertyChanged(nameof(State));
-        if (rawStateChanged) OnPropertyChanged(nameof(RawState));
-        if (protectedChanged) OnPropertyChanged(nameof(IsSystemProtected));
-        if (httpChanged) OnPropertyChanged(nameof(IsHttpSys));
-        foreach (string name in SnapshotProperties) OnPropertyChanged(name);
+        if (stateChanged) OnPropertyChanged(StateChangedArgs);
+        if (rawStateChanged) OnPropertyChanged(RawStateChangedArgs);
+        if (protectedChanged) OnPropertyChanged(ProtectedChangedArgs);
+        if (httpChanged) OnPropertyChanged(HttpChangedArgs);
+        foreach (var args in SnapshotPropertyArgs) OnPropertyChanged(args);
         return true;
     }
 
-    private static readonly string[] SnapshotProperties =
-    {
-        nameof(RowKey), nameof(IsTimeWait), nameof(IsListening), nameof(IsEstablished), nameof(IsKernelHeld),
-        nameof(ApplicationName), nameof(ApplicationNameDisplay), nameof(ApplicationNameTip),
-        nameof(PidDisplay), nameof(ProtocolAndIp), nameof(ContextCopyEndpointLabel), nameof(ContextKillLabel), nameof(ContextKillTreeLabel),
-        nameof(ServiceCategory), nameof(IsCatWeb), nameof(IsCatDb), nameof(IsCatDev), nameof(IsCatNet),
-        nameof(IsCatSys), nameof(IsCatApp), nameof(IsPillListen), nameof(IsPillEstablished), nameof(IsPillTimeWait),
-        nameof(IsPillKernel), nameof(IsPillIdle), nameof(StatusBadge), nameof(ProcessDisplay),
-        nameof(ShowKillAction), nameof(ShowReleaseAction), nameof(ShowDiagnoseAction),
-        nameof(ActionLabel), nameof(RowActionLabel), nameof(HasRowAction), nameof(PillTone), nameof(RequiresDockerResolution),
-        nameof(ServiceColor), nameof(ServiceBadgeBg), nameof(StatusBadgeColor), nameof(StatusBadgeBg)
-    };
-
-    // ── 行状态（由视图模型驱动，非只读绑定） ─────────────────────────────
-    /// <summary>批量勾选态 —— 直接驱动行底色与勾选框外观。</summary>
-    [ObservableProperty]
-    private bool _isChecked;
-
-    /// <summary>焦点态 —— 决定右侧详情面板展示哪一条。</summary>
-    [ObservableProperty]
-    private bool _isFocused;
-
-    // ── 智能服务语义分类 ─────────────────────────────────────────────────
-    // 结果懒缓存：IsCatWeb/IsCatDb/… 6 个样式开关绑定 + 筛选 + 排序都会反复读
-    // ServiceCategory，端口/进程名启发式匹配每行只允许真正跑一次。
-    // 分类 → 样式类开关（视图层据此套用语义色，天然跟随主题切换）
     public bool IsCatWeb => ServiceCategory == "Web / API";
     public bool IsCatDb => ServiceCategory == "数据库";
     public bool IsCatDev => ServiceCategory == "开发工具";
@@ -140,95 +107,45 @@ public partial class PortConnectionItem : PortConnection
     public bool IsCatSys => ServiceCategory == "内核服务";
     public bool IsCatApp => ServiceCategory == "应用";
 
-    // 状态 → 样式类开关
     public bool IsPillListen => !IsKernelHeld && IsListening;
     public bool IsPillEstablished => !IsKernelHeld && !IsListening && IsEstablished;
     public bool IsPillTimeWait => !IsKernelHeld && IsTimeWait;
     public bool IsPillKernel => IsKernelHeld;
     public bool IsPillIdle => !IsKernelHeld && !IsListening && !IsEstablished && !IsTimeWait;
 
-    // ── 状态标记文本 ─────────────────────────────────────────────────────
-    public string StatusBadge
+    public string StatusBadge => IsTimeWait ? "TIME_WAIT" : IsHttpSys ? "HTTP.SYS" : IsSystemProtected ? "SYSTEM"
+        : IsListening ? "LISTENING" : string.IsNullOrWhiteSpace(State) ? "UNKNOWN" : State;
+    public string ProcessDisplay => IsTimeWait ? "连接已关闭 · TIME_WAIT"
+        : IsDockerPublication ? DockerOwnership?.Display ?? "Docker 发布记录" : ProcessName;
+    public string PidDisplay => IsDockerPublication ? "—"
+        : (_pidDisplayCachedPid == Pid ? _pidDisplayCache! : (_pidDisplayCache = (_pidDisplayCachedPid = Pid).ToString()));
+    public string ProtocolAndIp => (Protocol, IpVersion) switch
     {
-        get
-        {
-            if (IsTimeWait) return "TIME_WAIT";
-            if (IsHttpSys) return "HTTP.SYS";
-            if (IsSystemProtected) return "SYSTEM";
-            if (IsListening) return "LISTENING";
-            return string.IsNullOrWhiteSpace(State) ? "UNKNOWN" : State;
-        }
-    }
+        ("TCP", "IPv4") => "TCP · IPv4", ("TCP", "IPv6") => "TCP · IPv6",
+        ("UDP", "IPv4") => "UDP · IPv4", ("UDP", "IPv6") => "UDP · IPv6",
+        _ => $"{Protocol} · {IpVersion}"
+    };
 
-    /// <summary>进程列展示文本：TIME_WAIT 孤儿连接没有存活进程。</summary>
-    public string ProcessDisplay =>
-        IsTimeWait ? "连接已关闭 · TIME_WAIT" : IsDockerPublication ? DockerOwnership?.Display ?? "Docker 发布记录" : ProcessName;
-    public string PidDisplay => IsDockerPublication ? "—" : Pid.ToString();
-    public string ProtocolAndIp => $"{Protocol} · {IpVersion}";
     public string ContextCopyEndpointLabel => IsDockerPublication ? "复制端点与容器 ID" : "仅复制端口与 PID";
     public string ContextKillLabel => RequiresDockerResolution ? "核验并停止整个容器" : "终止该进程";
     public string ContextKillTreeLabel => RequiresDockerResolution ? "核验容器范围（所有服务）" : "终止进程树（含全部子进程）";
     public string EndpointOwnerSummary => IsDockerPublication
-        ? $"{Protocol}/{IpVersion} {LocalEndpoint}\t容器 ID:{DockerOwnership?.Container?.Identity.Id ?? "未确认"}"
-        : $"{LocalPort}\t{Pid}";
+        ? $"{Protocol}/{IpVersion} {LocalEndpoint}\t容器 ID:{DockerOwnership?.Container?.Identity.Id ?? "未确认"}" : $"{LocalPort}\t{Pid}";
     public string CopySummary => $"{Protocol}\t{LocalEndpoint}\t{RemoteEndpoint}\t{State}\tPID:{PidDisplay}\t{ProcessDisplay}"
-        + (DockerOwnership?.Container is { } container ? "\t" + container.Description.Replace('\n', '\t') : "");
+        + (DockerOwnership?.Container is { } c ? "\t" + c.Description.Replace('\n', '\t') : "");
 
-    // ── 操作列语义 ───────────────────────────────────────────────────────
-    /// <summary>普通进程 → 玫瑰色「终止」</summary>
     public bool ShowKillAction => !IsTimeWait && (RequiresDockerResolution || !IsKernelHeld);
-    public string ActionLabel => RequiresDockerResolution
-        ? DockerOwnership?.Kind == PortKiller.Docker.OwnershipKind.Docker ? "停止容器" : "核验容器" : "终止";
-    /// <summary>TIME_WAIT → 橙色「释放」</summary>
+    public string ActionLabel => RequiresDockerResolution ? (DockerOwnership?.Kind == OwnershipKind.Docker ? "停止容器" : "核验容器") : "终止";
     public bool ShowReleaseAction => IsTimeWait;
-    /// <summary>内核占用 → 中性「诊断」</summary>
     public bool ShowDiagnoseAction => IsKernelHeld && !RequiresDockerResolution;
     public string RowActionLabel => ShowKillAction ? ActionLabel : ShowReleaseAction ? "释放" : "诊断";
     public bool HasRowAction => ShowKillAction || ShowReleaseAction || ShowDiagnoseAction;
     public string PillTone => IsPillKernel ? "kernel" : IsPillListen ? "listen" : IsPillEstablished ? "est" : IsPillTimeWait ? "wait" : "idle";
 
-    // ── 兼容旧调用（命令行自检程序引用的色值属性） ───────────────────────
     public string ServiceColor => ServiceCategory switch
-    {
-        "Web / API" => "#38BDF8",
-        "数据库" => "#FBBF24",
-        "开发工具" => "#A78BFA",
-        "代理工具" => "#34D399",
-        "内核服务" => "#FB7185",
-        _ => "#A1A1AA"
-    };
-
+    { "Web / API" => "#38BDF8", "数据库" => "#FBBF24", "开发工具" => "#A78BFA", "代理工具" => "#34D399", "内核服务" => "#FB7185", _ => "#A1A1AA" };
     public string ServiceBadgeBg => ServiceCategory switch
-    {
-        "Web / API" => "#1F0EA5E9",
-        "数据库" => "#1FF59E0B",
-        "开发工具" => "#1F8B5CF6",
-        "代理工具" => "#1F10B981",
-        "内核服务" => "#1FF43F5E",
-        _ => "#1FA1A1AA"
-    };
-
-    public string StatusBadgeColor
-    {
-        get
-        {
-            if (IsKernelHeld) return "#F87171";
-            if (IsListening) return "#34D399";
-            if (IsTimeWait) return "#FB923C";
-            if (IsEstablished) return "#60A5FA";
-            return "#A1A1AA";
-        }
-    }
-
-    public string StatusBadgeBg
-    {
-        get
-        {
-            if (IsKernelHeld) return "#29EF4444";
-            if (IsListening) return "#2910B981";
-            if (IsTimeWait) return "#29F97316";
-            if (IsEstablished) return "#293B82F6";
-            return "#24A1A1AA";
-        }
-    }
+    { "Web / API" => "#1F0EA5E9", "数据库" => "#1FF59E0B", "开发工具" => "#1F8B5CF6", "代理工具" => "#1F10B981", "内核服务" => "#1FF43F5E", _ => "#1FA1A1AA" };
+    public string StatusBadgeColor => IsKernelHeld ? "#F87171" : IsListening ? "#34D399" : IsTimeWait ? "#FB923C" : IsEstablished ? "#60A5FA" : "#A1A1AA";
+    public string StatusBadgeBg => IsKernelHeld ? "#29EF4444" : IsListening ? "#2910B981" : IsTimeWait ? "#29F97316" : IsEstablished ? "#293B82F6" : "#24A1A1AA";
 }

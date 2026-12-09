@@ -1,105 +1,58 @@
-using System;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
-using Avalonia.Media;
-using PortKiller.Models;
 using PortKiller.Features.Ports;
 
 namespace PortKiller.Views;
 
-/// <summary>
-/// 桌面悬浮窗 HUD（设计稿「托盘态与多窗口」344×内容高）。
-/// 置顶但不抢焦点（ShowActivated=false），点击行 / 双击底栏唤起主窗口，标题栏可拖动。
-/// </summary>
+/// <summary>桌面悬浮窗 HUD：置顶不抢焦点，支持拖动、边界夹紧与唤起主窗。</summary>
 public partial class HudWindow : Window
 {
     private HudViewModel? Vm => DataContext as HudViewModel;
 
-    public HudWindow()
-    {
-        InitializeComponent();
-        Deactivated += (_, _) => { /* 保持置顶即可，不做任何抢焦点处理 */ };
-    }
+    public HudWindow() => InitializeComponent();
 
-    /// <summary>按持久化位置摆放；无记录时落到工作区右下角，并对多屏/改分辨率做边界夹紧。</summary>
     public void PositionHud(double x, double y)
     {
         var screen = Screens.ScreenFromWindow(this) ?? Screens.Primary;
         if (!double.IsNaN(x) && !double.IsNaN(y))
         {
-            int targetX = (int)x;
-            int targetY = (int)y;
-            var hitScreen = Screens.ScreenFromPoint(new PixelPoint(targetX, targetY)) ?? screen;
-            if (hitScreen is not null)
+            int tx = (int)x, ty = (int)y;
+            if ((Screens.ScreenFromPoint(new PixelPoint(tx, ty)) ?? screen) is { } hit)
             {
-                var wa = hitScreen.WorkingArea;
-                double scale = hitScreen.Scaling;
-                int w = Math.Max(180, (int)(344 * scale));
-                int h = Math.Max(120, (int)((double.IsNaN(Height) || Height <= 0 ? 220 : Height) * scale));
-                int maxX = Math.Max(wa.X, wa.X + wa.Width - w);
-                int maxY = Math.Max(wa.Y, wa.Y + wa.Height - h);
-                targetX = Math.Clamp(targetX, wa.X, maxX);
-                targetY = Math.Clamp(targetY, wa.Y, maxY);
+                var wa = hit.WorkingArea;
+                int w = Math.Max(180, (int)(344 * hit.Scaling));
+                int h = Math.Max(120, (int)((double.IsNaN(Height) || Height <= 0 ? 220 : Height) * hit.Scaling));
+                tx = Math.Clamp(tx, wa.X, Math.Max(wa.X, wa.X + wa.Width - w));
+                ty = Math.Clamp(ty, wa.Y, Math.Max(wa.Y, wa.Y + wa.Height - h));
             }
-            Position = new PixelPoint(targetX, targetY);
+            Position = new PixelPoint(tx, ty);
             return;
         }
-
         if (screen is null) return;
-
-        var workArea = screen.WorkingArea;
-        double dpiScale = screen.Scaling;
-        int widthPx = (int)(344 * dpiScale);
-        int heightPx = (int)((double.IsNaN(Height) || Height <= 0 ? 260 : Height) * dpiScale);
-        Position = new PixelPoint(
-            workArea.X + workArea.Width - widthPx - 24,
-            workArea.Y + workArea.Height - heightPx - 24);
+        var area = screen.WorkingArea;
+        int wp = (int)(344 * screen.Scaling);
+        int hp = (int)((double.IsNaN(Height) || Height <= 0 ? 260 : Height) * screen.Scaling);
+        Position = new PixelPoint(area.X + area.Width - wp - 24, area.Y + area.Height - hp - 24);
     }
 
     private void OnTitlePressed(object? sender, PointerPressedEventArgs e)
     {
-        if (e.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
-        {
-            BeginMoveDrag(e);
-            SavePosition();
-        }
-    }
-
-    private void OnCloseHud(object? sender, RoutedEventArgs e)
-    {
+        if (!e.GetCurrentPoint(this).Properties.IsLeftButtonPressed) return;
+        BeginMoveDrag(e);
         SavePosition();
-        if (Vm != null) Vm.IsHudVisible = false;
     }
 
-    /// <summary>点击端口行 → 唤起主窗口（HUD 本身不抢焦点语义交给系统处理）。</summary>
-    private void OnRowPressed(object? sender, PointerPressedEventArgs e)
-    {
-        Vm?.ShowMainCommand.Execute(null);
-    }
-
-    private void OnExpandMain(object? sender, RoutedEventArgs e)
-    {
-        Vm?.ShowMainCommand.Execute(null);
-    }
-
-    private void SavePosition()
-    {
-        if (Vm == null) return;
-        Vm.SavePosition(Position.X, Position.Y);
-    }
+    private void OnCloseHud(object? sender, RoutedEventArgs e) { SavePosition(); if (Vm != null) Vm.IsHudVisible = false; }
+    private void OnRowPressed(object? sender, PointerPressedEventArgs e) => Vm?.ShowMainCommand.Execute(null);
+    private void OnExpandMain(object? sender, RoutedEventArgs e) => Vm?.ShowMainCommand.Execute(null);
+    private void SavePosition() => Vm?.SavePosition(Position.X, Position.Y);
 
     protected override void OnClosing(WindowClosingEventArgs e)
     {
-        // 关闭动作一律转成隐藏，由 IsHudVisible 状态驱动
         SavePosition();
-        if (Vm is { IsHudVisible: true })
-        {
-            e.Cancel = true;
-            Hide();
-            return;
-        }
+        if (Vm is { IsHudVisible: true }) { e.Cancel = true; Hide(); return; }
         base.OnClosing(e);
     }
 }

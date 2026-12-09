@@ -1,5 +1,3 @@
-using System;
-
 namespace PortKiller.Features.Updates;
 
 /// <summary>将已签名的纯文本说明映射为展示标签，兼容没有分类的旧清单。</summary>

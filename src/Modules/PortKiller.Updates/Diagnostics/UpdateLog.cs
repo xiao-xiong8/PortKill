@@ -1,5 +1,3 @@
-using System;
-
 namespace PortKiller.Updates;
 
 /// <summary>日志由宿主注入，模块不依赖 Avalonia 或主应用。</summary>

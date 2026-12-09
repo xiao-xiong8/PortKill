@@ -1,5 +1,3 @@
-using System;
-
 namespace PortKiller.Desktop.Application.Coordination;
 
 internal enum DesktopHostAction { ShowMain, ShowUpdates, Shutdown }

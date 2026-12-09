@@ -1,8 +1,3 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
-
 namespace PortKiller.Desktop.Application.Coordination;
 
 /// <summary>先登记再进入异步代码，停止后封闭入口。完成的失败由观察者记录，调用方仍可等待原异常。</summary>

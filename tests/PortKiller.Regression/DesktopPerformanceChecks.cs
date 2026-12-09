@@ -65,6 +65,20 @@ internal static class DesktopPerformanceChecks
         Program.Assert(!scoped.Matches(ordinary), "把不同作用域 IPv6 地址匹配为同一端点。");
     }
 
+    internal static void ExactPortIndex()
+    {
+        var mutable = Enumerable.Range(0, 2000).Select(i => Listening(12000 + i % 1000, 100 + i)).ToArray();
+        var rows = Array.AsReadOnly(mutable);
+        var query = new PortQuery(rows, new Dictionary<ProcessIdentity, ProcessMetadata>(), "", "全部分类",
+            "全部状态", 4, false, EndpointFilter: new("12300", "127.0.0.1", "TCP", "IPv4", "Windows 进程"));
+        var scan = PortConnectionQueryService.Evaluate(query);
+        var indexed = PortConnectionQueryService.Evaluate(query with { IndexSnapshot = true });
+        Program.Assert(scan.Count == 2 && scan.SequenceEqual(indexed), "精确端口索引改变筛选范围、行身份或排序。");
+        var updated = Array.AsReadOnly(mutable.Where(row => row.LocalPort != 12300).ToArray());
+        Program.Assert(PortConnectionQueryService.Evaluate(query with { Items = updated, IndexSnapshot = true }).Count == 0,
+            "新快照沿用了已失效的端口索引。");
+    }
+
     internal static void InspectorPortLimit()
     {
         var established = Listening(82, 100);
